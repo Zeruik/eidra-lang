@@ -1,6 +1,6 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.5.0-alpha.1
+# Eidra Language · 0.6.0-alpha.1
 
 **Define what must hold. Build what can be checked.**
 
@@ -11,6 +11,31 @@ Eidra 是面向人和编程助手的离线语言实验。源码可以直接解�
 [Upgrade and rollback · 升级与回退](docs/UPGRADE.md) · Inspect old images without executing them with `eidra inspect sample.eib --json`.
 
 [Verify at Cursor and diagnose stale receipts](docs/RECEIPTS.md) | [编辑器按需验证与证书失效诊断](docs/RECEIPTS.md)
+
+## Discover groups as rows arrive · 按实际流水自动分组
+
+The [stocktake example](examples/stocktake) now includes a new SKU, C. `foldBy(.sku, rows, totals.begin, totals.add)` visits every row and emits groups in order of first appearance. It checks that each reducer preserves its key. [Semantics and migration](docs/FOLD.md)
+
+在 `examples/stocktake` 打开四个文件。输入 `foldBy(.` 时，在已有表达式中可补全适合作键的标量字段。切换货号不需要改写分组名单。第 8 行缺少货号，计入空键组。修改源码后用新文件名重新链接。
+
+```sh
+eidra link stock.eidra --units totals,entry,limits --out groups.eidra
+eidra run groups.eidra --engine ref
+eidra compile groups.eidra
+eidra run groups.eib --json
+eidra test groups.eib
+eidra verify groups.eidra --function limits.within --out limit.receipt.json
+eidra-audit groups.eidra limits.within limit.receipt.json
+```
+
+| SKU / 货号 | Accepted / 接受 | Rejected / 拒绝 | Net / 净变动 | Last line / 末行 |
+|---|---:|---:|---:|---:|
+| A | 3 | 1 | 5 | 6 |
+| B | 2 | 1 | 15 | 7 |
+| Empty / 空 | 0 | 1 | 0 | 8 |
+| C | 1 | 0 | 27 | 9 |
+
+Only the numeric policy has finite evidence over 201 inputs. 仅数值策略的 201 个输入可独立复核。分组运算及完整程序未被形式证明。
 
 ## Reconcile by SKU · 按货号对账
 

@@ -1,0 +1,9 @@
+edition 1;
+
+module limits {
+    fn within(delta: Int in -100..100) -> Bool
+    ensures range: result == (delta >= -50 && delta <= 50);
+    {
+        return delta > -51 && delta < 51;
+    }
+}

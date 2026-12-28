@@ -338,7 +338,9 @@ func (p *parser) prefix() *Expr {
 		p.i++
 		e.Op = "name"
 		if t.Kind == "name" {
-			if t.Raw == "record" && p.is("(") && p.t[p.i+1].Kind == "name" && p.t[p.i+2].Kind == ":" {
+			if t.Raw == "foldBy" && p.is("(") && p.t[p.i+1].Kind == "." {
+				p.foldExpr(e)
+			} else if t.Raw == "record" && p.is("(") && p.t[p.i+1].Kind == "name" && p.t[p.i+2].Kind == ":" {
 				p.recordExpr(e)
 			} else if p.is(".") && p.t[p.i+1].Kind == "name" && p.t[p.i+2].Kind == "(" {
 				p.i++

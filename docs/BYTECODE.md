@@ -17,6 +17,9 @@ Each assembly pass replaces symbolic labels with absolute instruction indices. A
 | 22 | Append buffered text |
 | 23 | Build a record from N values in source order using the label sequence in the table |
 | 24 | Read canonical zero-based field slot N |
+| 25 | Consume a record list, group on slot N, invoke the checked initializer and step, and push the resulting state list |
+
+For opcode 25, the EIR fold descriptor carries both qualified function names and the zero-based key slot of the state. The input slot can differ from the state slot. The loader reconstructs this descriptor from embedded source. The instruction cannot call a function selected by input data. Existing EIR instructions omit this descriptor and retain their encoding.
 
 Records extend the EIB 1 instruction set as of 0.5. The loader re-derives the field types, label order and slot from source. It rejects altered instructions even when the outer digest was updated. Old opcodes retain their numbers.
 

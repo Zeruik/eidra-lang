@@ -1,9 +1,11 @@
-# 0.5.0-alpha.1 · TechABJ
+# 0.6.0-alpha.1 · TechABJ
 
-[Records](RECORDS.md) | [Results](RESULT.md) | [Multi-file programs](LINK.md) | [Migration](UPGRADE.md)
+[Key-preserving folds](FOLD.md) | [Records](RECORDS.md) | [Migration](UPGRADE.md)
 
-The synthetic reconciliation program combines records from four files. Field order is independent of type identity. Evaluation order remains observable. qa/records.py checks expected summaries, traces, traps, errors, effects and limits in the interpreter and decoded VM. Both share the record constructor. [Windows VS Code 1.135.0](records-host.json) exercised hover, completion on an incomplete selector, navigation and cross-file error repair. A projection has no unique source declaration across all possible structural matches. F12 targets module calls. Historical screenshots predate this feature.
+The 0.5 reconciliation example queried three predefined SKUs. Appending C|27 did not add a group to that report. The new four-file stocktake groups previously unseen SKU labels and accounts for all nine synthetic rows, including the malformed row. The report order is A, B, empty, C.
 
-The altered numeric bound fails at 50. Only the original limits.within over −100..100 has finite evidence here. Record operations, the batch, compiler and VM remain unproved. Persistent cache disabled. Live model calls, TechCode and vulnerability scanning remain unverified.
+qa/fold.py checks both engines against expected summaries and a separate Python calculation for four order-sensitive sensor workloads. Negative controls change the initializer key, step key, precondition, imports, effects, signatures and numeric policy. internal/vm/fold_test.go tests interruption, slot validation and API inputs up to 4096 rows. These are correctness tests. [Windows VS Code 1.135.0](fold-host.json) exercised scalar key completion, reducer navigation, errors and repair.
 
-四文件对账保留货号、原始行号和逐行错误原因。字段按名称匹配，初始化按书写顺序执行。仅数值策略的 201 个输入可独立复核。
+Only limits.within over −100..100 has finite evidence here. The mutant fails at 50. Both engines share key checks, primitive operations and the typed front end. Folding, the whole program and compiled artifacts remain unproved. Persistent cache disabled. No claim of vulnerability scanning, external model calls or TechCode integration.
+
+按实际流水生成分组，新货号不再被示例中的固定名单遗漏。分组初始化和更新都检查键值。仅限额函数的 201 个输入经过有限校验。

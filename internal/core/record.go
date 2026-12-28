@@ -97,17 +97,14 @@ func (c *checker) checkRecord(e *Expr) {
 	}
 	e.Type = shape(fields)
 }
-func (c *checker) project(e *Expr) {
-	t := e.Args[0].Type
+func (c *checker) project(t Type, name string, loc Span) (int, Type) {
 	for i, field := range t.Fields() {
-		if e.Value == field.Name {
-			e.Slot = i
-			e.Type = field.Type
-			c.p.Projections = append(c.p.Projections, Projection{e.NameLoc, t})
-			return
+		if name == field.Name {
+			c.p.Projections = append(c.p.Projections, Projection{loc, t})
+			return i, field.Type
 		}
 	}
-	d := Error("E1314", "type", e.NameLoc, "no field %s on %s", e.Value, t)
+	d := Error("E1314", "type", loc, "no field %s on %s", name, t)
 	d.FieldShape = t
 	panic(d)
 }

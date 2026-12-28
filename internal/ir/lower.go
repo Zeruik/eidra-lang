@@ -28,7 +28,13 @@ type Parameter struct {
 	Range *core.Domain `json:"range,omitempty"`
 	Loc   core.Span    `json:"span"`
 }
+type Fold struct {
+	Init      string `json:"init"`
+	Step      string `json:"step"`
+	StateSlot int    `json:"stateSlot"`
+}
 type Instruction struct {
+	Fold *Fold     `json:"fold,omitempty"`
 	Op   string    `json:"op"`
 	Type core.Type `json:"type,omitempty"`
 	N    int       `json:"n,omitempty"`
@@ -65,7 +71,7 @@ func Lower(p *core.Program) Module {
 func (b *builder) label() int               { b.labels++; return b.labels }
 func (b *builder) mark(id int, s core.Span) { b.add("label", "", id, "", s) }
 func (b *builder) add(op string, t core.Type, n int, text string, loc core.Span) {
-	b.f.Code = append(b.f.Code, Instruction{op, t, n, text, loc})
+	b.f.Code = append(b.f.Code, Instruction{Op: op, Type: t, N: n, Text: text, Loc: loc})
 }
 func (b *builder) contract(kind string, r core.Clause) {
 	b.expr(r.Value)
@@ -132,6 +138,10 @@ func (b *builder) expr(e *core.Expr) {
 		} else {
 			b.add("load", e.Type, e.Slot, "", e.Loc)
 		}
+	case "fold":
+		b.expr(e.Args[0])
+		f := e.Fold
+		b.f.Code = append(b.f.Code, Instruction{Op: "fold", Type: e.Type, N: e.Slot, Text: e.Value, Loc: e.NameLoc, Fold: &Fold{Init: f.Init.Name, Step: f.Step.Name, StateSlot: f.StateSlot}})
 	case "field":
 		b.expr(e.Args[0])
 		b.add("field", e.Type, e.Slot, e.Value, e.Loc)

@@ -1,0 +1,24 @@
+edition 1;
+
+module totals {
+    fn begin(key: Text) -> Record(sku: Text, net: Int, accepted: Int, rejected: Int, lastLine: Int)
+    ensures blank: result.net == 0 && result.accepted == 0 && result.rejected == 0;
+    {
+        return record(sku: key, accepted: 0, rejected: 0, net: 0, lastLine: 0);
+    }
+
+    fn add(acc: Record(sku: Text, net: Int, accepted: Int, rejected: Int, lastLine: Int), item: Record(line: Int, sku: Text, change: IntResult)) -> Record(lastLine: Int, accepted: Int, sku: Text, rejected: Int, net: Int)
+    requires ordered: item.line > acc.lastLine;
+    ensures counted: result.accepted + result.rejected == acc.accepted + acc.rejected + 1;
+    ensures kept: isOk(item.change) || result.net == acc.net;
+    {
+        var good = acc.accepted;
+        var bad = acc.rejected;
+        if isOk(item.change) {
+            set good = good + 1;
+        } else {
+            set bad = bad + 1;
+        }
+        return record(accepted: good, sku: acc.sku, net: acc.net + valueOr(item.change, 0), rejected: bad, lastLine: item.line);
+    }
+}

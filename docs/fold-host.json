@@ -1,0 +1,47 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "stock.eidra",
+      "E1601"
+    ],
+    [
+      "entry.eidra",
+      "E1601"
+    ],
+    [
+      "entry.eidra",
+      "clean"
+    ],
+    [
+      "stock.eidra",
+      "clean"
+    ],
+    "jump begin",
+    "jump add",
+    "key hover",
+    [
+      "stock.eidra",
+      "E1100"
+    ],
+    "scalar keys only",
+    [
+      "stock.eidra",
+      "E1315"
+    ],
+    [
+      "stock.eidra",
+      "clean"
+    ],
+    [
+      "stock.eidra",
+      "E1401"
+    ],
+    [
+      "stock.eidra",
+      "clean"
+    ],
+    "jump add"
+  ],
+  "success": true
+}

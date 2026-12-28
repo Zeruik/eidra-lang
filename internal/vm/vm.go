@@ -61,6 +61,9 @@ func invoke(im *bc.Image, b *value.Budget, name string, args []value.Value) valu
 			right := pop()
 			left := pop()
 			stack = append(stack, b.Binary(loc, meta.Text, left, right))
+		case bc.Fold:
+			rows := pop()
+			stack = append(stack, fold(im, b, meta, n, rows))
 		case bc.Field:
 			v := pop()
 			stack = append(stack, v.L[n])

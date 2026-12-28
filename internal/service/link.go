@@ -126,7 +126,7 @@ func (s *session) partialField(uri string, d *document, off int) core.Type {
 	} else {
 		_, diag = core.Analyze(src)
 	}
-	if diag != nil && diag.Code == "E1314" && diag.Span.Start == start && diag.Span.End == start+len(marker) {
+	if diag != nil && (diag.Code == "E1314"||diag.Code=="E1315") && diag.Span.Start == start && diag.Span.End == start+len(marker) {
 		return diag.FieldShape
 	}
 	return ""

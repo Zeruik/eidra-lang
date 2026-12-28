@@ -199,8 +199,10 @@ func (c *checker) expr(e *Expr, pure bool) Type {
 		e.Type = b.Type
 	case "record":
 		c.checkRecord(e)
+	case "fold":
+		c.checkFold(e)
 	case "field":
-		c.project(e)
+		e.Slot, e.Type = c.project(e.Args[0].Type, e.Value, e.NameLoc)
 	case "list":
 		e.Type = List(e.Args[0].Type)
 		if !e.Args[0].Type.Scalar() && !e.Args[0].Type.Record() {

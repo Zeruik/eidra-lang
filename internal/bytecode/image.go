@@ -41,16 +41,18 @@ const (
 	Show
 	Record
 	Field
+	Fold
 )
 
 var codes = map[string]byte{
 	"tick": Tick, "load": Load, "store": Store, "literal": Literal, "unary": Unary,
 	"binary": Binary, "builtin": Builtin, "call": Call, "list": List, "branchFalse": BranchFalse,
 	"jump": Jump, "short": Short, "requires": Requires, "ensures": Ensures, "assert": Assert,
-	"invariant": Invariant, "reset": Reset, "decrease": Decrease, "save": Save, "result": Result, "finish": Finish, "show": Show, "record": Record, "field": Field,
+	"invariant": Invariant, "reset": Reset, "decrease": Decrease, "save": Save, "result": Result, "finish": Finish, "show": Show, "record": Record, "field": Field, "fold": Fold,
 }
 
 type Meta struct {
+	Fold       *ir.Fold
 	Loc        core.Span
 	Type       core.Type
 	Kind, Text string
@@ -110,7 +112,7 @@ func Assemble(m ir.Module) *Image {
 				}
 				n = target
 			}
-			meta := Meta{Loc: in.Loc, Type: in.Type, Kind: in.Op, Text: in.Text}
+			meta := Meta{Fold: in.Fold, Loc: in.Loc, Type: in.Type, Kind: in.Op, Text: in.Text}
 			if code == Literal {
 				meta.Literal = value.Literal(in.Type, in.Text)
 			}
