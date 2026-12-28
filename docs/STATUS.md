@@ -1,4 +1,4 @@
-# 0.8.0-dev.match · local development only
+# 0.8.0-alpha.1 · TechABJ
 
 [Decision and semantics](MATCH.md) · [Invoice](../examples/invoice) · [Windows VS Code evidence](match-host.json)
 
@@ -9,7 +9,9 @@ Windows amd64, Go 1.27.5. The 0.7 executable traps E2201 on valueOr(okInt(7), 1 
 - Go tests compare every fuel interruption for the chosen branch fixtures, verify 128 versus 129 decisions under the 256-slot limit and reject an altered branch target with a recomputed outer digest. A genuine 0.7 monitor image recompiles byte-for-byte under the new tool.
 - VS Code 1.135.0 tested two module jumps, payload types and definitions, diagnostic edits and recovery. qa/protocols.py checks disjoint rename ranges in a single document, plus local MCP check, verify and error reports without a model.
 
-This branch is not packaged. Existing portable migration scripts target the published 0.7 line. Native Linux, package upgrades, privacy, license and SBOM release checks remain pending for the next integrated candidate. No new dependencies, paid services or model calls. The cache experiment remains disabled.
+The finite checker reports E4000 on the match keyword before visiting any inputs. Five refusal cases exercise unreachable paths, requirements, postconditions, assertions and nested decisions. The independent auditor rejects modified scalar receipts for all five. A changed rejection message makes the earlier linked policy receipt stale. qa/migration.py checks that an incompatible 0.8 decision probe restores 0.8 when switching to 0.7, and a compatible older image still allows rollback.
+
+No new dependencies, paid services or external model calls. No vulnerability scan or binary signing claim. The cache experiment remains disabled.
 
 ## 0.7.0-alpha.1 · TechABJ
 

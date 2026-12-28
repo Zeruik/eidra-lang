@@ -7,7 +7,7 @@ from switch_version import switch, select as activate
 
 WIN = sys.platform == 'win32'
 EXT = '.exe' if WIN else ''
-OLD, NEW = '0.6.0-alpha.1', '0.7.0-alpha.1'
+OLD, NEW = '0.7.0-alpha.1', '0.8.0-alpha.1'
 def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -60,16 +60,16 @@ def exercise(root, oldbin, newbin):
     proof=data/'old.receipt.json'
     run('compile',src,'--out',image)
     run('verify',src,'--out',proof)
-    # Capture a genuine opcode 25 image and compare the new tool's encoding.
-    for unit in Path('examples/stocktake').glob('*.eidra'):
+    # Capture a genuine opcodes 25 and 26 image and compare the new tool's encoding.
+    for unit in Path('examples/monitor').glob('*.eidra'):
         shutil.copyfile(unit,data/unit.name)
     stock=data/'linked.eidra'
     fold=data/'fold.eib'
-    subprocess.run([tool().resolve(),'link','stock.eidra','--units','entry,totals,limits','--out',stock.name],
+    subprocess.run([tool().resolve(),'link','monitor.eidra','--units','sample,stats,policy','--out',stock.name],
                    cwd=data,check=True,capture_output=True,timeout=30)
     run('compile',stock,'--out',fold)
     groups=json.loads(run('run',fold,'--json'))['data']
-    assert groups['value'][3]['net']==27
+    assert groups['value'][0]['sum']==60 and groups['output']=='reject line 3\nreject line 5\nreject line 7\n'
     original={p:sha(p) for p in data.iterdir()}
     expected=run('run',image)
     def upgrade(expected_hash,smoke): return switch(root,NEW,expected_hash,smoke)
@@ -98,7 +98,14 @@ def exercise(root, oldbin, newbin):
     run('compile',src,'--out',newer)
     run('verify',src,'--out',receipt)
     assert sha(newer)==sha(image) and sha(receipt)==sha(proof)
-    assert switch(root,OLD,sha(oldbin/('eidra'+EXT)),newer)=='active'
+    decision=root/'decision.eidra'
+    decision.write_text('edition 1;fn main()->Int{return match(okInt(7),.ok(x)->x,.err(e)->1/0);}')
+    decision_image=root/'decision.eib'
+    run('compile',decision,'--out',decision_image)
+    old_hash=sha(oldbin/('eidra'+EXT))
+    assert switch(root,OLD,old_hash,decision_image)=='rolled-back' and active.read_text()==NEW
+    assert run('run',decision_image)==b'7'
+    assert switch(root,OLD,old_hash,newer)=='active'
     assert run('run',newer)==expected
     run(src,'normalize',receipt,audit=True)
     assert upgrade(valid,image)=='active'
@@ -113,7 +120,7 @@ def exercise(root, oldbin, newbin):
             output,rss=measure(cmd)
             if label=='inventory': assert int(output)==sum(sizes)
             stats[label].append(rss)
-    print(json.dumps(dict(platform=sys.platform,old=OLD,new=NEW,upgrade='passed',rollback='passed',sizes=sizes,peakBytes=stats,oldImage=sha(image),foldImage=sha(fold),receipt=sha(proof))))
+    print(json.dumps(dict(platform=sys.platform,old=OLD,new=NEW,upgrade='passed',rollback='passed',sizes=sizes,peakBytes=stats,oldImage=sha(image),collectImage=sha(fold),receipt=sha(proof))))
 
 if __name__=='__main__':
     if not __debug__: raise RuntimeError('Assertions required')

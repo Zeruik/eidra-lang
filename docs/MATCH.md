@@ -1,4 +1,4 @@
-# Exhaustive result expressions · edition 1 development draft
+# Exhaustive result expressions · edition 1 / 0.8.0-alpha.1
 
 ## Problem and choice
 
@@ -23,6 +23,18 @@ Reserve two ordinary local slots per expression (ok then err) within the existin
 
 No new proof rule. The verifier must return proof_unknown for a function containing a match, including a scalar signature with a matching body. Runtime contract checks, differential tests and independent invoice calculations are separate evidence. The existing independent kernel must still reject unsupported code. No additional file, network or model access.
 
+## Conservative verification boundary
+
+Decision for 0.8. A proof extension that evaluates only the selected alternative for each input could silently enlarge the trusted language to include tagged payloads, text operations and task calls. Independent replay does not model those operations. Keep finite-int-bool/1 unchanged. Before enumeration report E4000 and proof_unknown at the first match keyword in source order in the selected declaration. This includes preconditions, postconditions, nested arguments, assertions and unreachable branches. The diagnostic is an explanation, never a proof of failure. No rows are visited, no witness is produced, no receipt is written. The ordinary function name match is unaffected. Existing structural checks and the independent kernel allowlist remain separate defenses.
+
+A different eligible function in the same program can still be checked. Its receipt covers only its own contract and is bound to the full linked source. Editing even an unselected arm invalidates that snapshot. An old scalar receipt cannot authorize a rewritten function with an unreachable match, even if the expected scalar output has not changed.
+
+## Module boundaries and failures
+
+A target called in either arm must be declared in the current unit or a directly imported unit. An unselected arm cannot hide a missing import or a task in a pure context. No dynamic lookup or transitive file access. An IntResult error selects .err and preserves its code. A trap in the subject selects neither arm. A trap in the selected arm aborts the whole computation and discards pending output. An unselected arm never calls a function, checks its preconditions or emits output. The enclosing frame still reserves slots for both binders. Contract and arm failure spans retain their own source positions.
+
+In the four-unit invoice, billing.amount takes the quantity decision before pricing. An invalid quantity takes priority over an invalid unit price. A valid zero still requires a valid price. ledger.add branches to structurally identical summaries with different field orders. Only invoice.main may report rejections through the reject task.
+
 ## Acceptance
 
-Compare both arms, nested decisions, same-spelling binders, short circuit, output suppression on failure, stop at every fuel boundary, invalid signatures and scope, direct imports, contract mutants, a separate integer oracle and an actual editor. Preserve 0.7 collect bytecode. Keep this as a development branch until distribution gates and independent native package checks are complete.
+Compare both arms, nested decisions, same-spelling binders, short circuit, output suppression on failure, stop at every fuel boundary, invalid signatures and scope, direct imports, contract mutants, a separate integer oracle and an actual editor. Preserve 0.7 collect bytecode.

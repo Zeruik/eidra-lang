@@ -48,6 +48,10 @@ func (p *parser) matchArms(e *Expr, subject *Expr) []*Expr {
 }
 
 func (c *checker) checkMatch(e *Expr, pure bool) Type {
+	// Arms are checked in canonical order, which may differ from source order.
+	if c.f.FirstMatch.End == 0 || e.NameLoc.Start < c.f.FirstMatch.Start {
+		c.f.FirstMatch = e.NameLoc
+	}
 	subject := e.Args[0]
 	if got := c.expr(subject, pure); got != IntResult {
 		panic(Error("E1320", "type", subject.Loc, "match expects IntResult, found %s", got))

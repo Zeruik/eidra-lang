@@ -21,6 +21,7 @@ func Check(p *Program) (d *Diagnostic) {
 			return Error("E1202", "names", f.NameLoc, "reserved builtin %s", f.Name)
 		}
 		f.Slots = nil
+		f.FirstMatch = Span{}
 		c := checker{p: p, f: f, names: map[string]Binding{}, ids: map[string]bool{}}
 		c.functionRef(f.NameLoc, f)
 		for i := range f.Params {

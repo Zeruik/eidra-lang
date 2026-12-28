@@ -105,6 +105,7 @@ with tempfile.TemporaryDirectory(dir='.local') as folder:
         ('match(1,.ok(n)->n,.err(c)->0)','E1320'),
         ('match(okInt(1),.ok(n)->n,.err(c)->c)','E1321'),
         ('match(okInt(1),.ok(x)->x,.err(c)->0)','E1203'),
+        ('match(errInt("skip"),.err(c)->match(okInt(1),.ok(n)->n,.err(c)->0),.ok(x2)->x2)','E1203'),
         ('match(okInt(1),.ok(n)->n,.err(c)->n)','E1205'),
         ('match(okInt(1),.ok(n)->n,.err(c)->0)+n','E1205'),
         ('match(okInt(1),.ok(n)->n,.err(c)->log())','E1401'),
@@ -122,3 +123,53 @@ with tempfile.TemporaryDirectory(dir='.local') as folder:
     source('legacy','edition 1;fn match(x:Int,y:Int)->Int{return x+y;} fn main()->Int{return match(2,3);}')
     assert compare('legacy')['value']==5
     print('match OK | invoice, diagnostics, effects, bounded policy, two mutants, proof_unknown, formatting')
+
+    # Verification must refuse the whole function, including unreachable paths.
+    import hashlib
+    base='edition 1; fn rate(x:Int in 0..1)->Int ensures stable: result==x;{return x;}'
+    source('base',base)
+    cli('verify','base.eidra','--out','base.receipt.json')
+    original=(root/'base.receipt.json').read_bytes()
+    def digest(text):
+        return hashlib.sha256(text.encode()).hexdigest().encode()
+    branch='match(okInt(x),.err(c)->0,.ok(n)->n)'
+    for kind,changed in [
+        ('guard',base.replace('return x;', 'if false {return '+branch+';} return x;')),
+        ('requires',base.replace('ensures','requires all: true || '+branch+'==x; ensures')),
+        ('ensures',base.replace('result==x','result==x || '+branch+'==x')),
+        ('assert',base.replace('return x;', 'assert same: '+branch+'==x; return x;')),
+        ('nested',base.replace('return x;', 'return match(errInt("skip"),.err(outer)->'+branch+',.ok(n)->n);')),
+    ]:
+        source(kind,changed)
+        result=cli('verify',kind+'.eidra','--out','unknown.receipt.json',rc=3)
+        pos=changed.index('match(')
+        assert result['status']=='proof_unknown' and result['trust']=='unproved',result
+        assert result['diagnostic']['span']==dict(start=pos,end=pos+5)
+        assert result['data']['visited']==0 and not result['data'].get('receiptSha256')
+        assert not (root/'unknown.receipt.json').exists()
+        candidate=original.replace(digest(base),digest(changed))
+        assert candidate!=original
+        (root/'candidate.receipt.json').write_bytes(candidate)
+        refusal=cli(kind+'.eidra','rate','candidate.receipt.json',rc=1,audit=True)
+        assert refusal['diagnostic']['code']=='E4100',refusal
+    source('invoice',fixtures['invoice'].replace('-> reject(row.line, reason)','-> reject(row.line, reason + "_note")'))
+    link('edited')
+    assert cli('edited.eidra',target,'units.receipt.json',rc=1,audit=True)['diagnostic']['code']=='E4101'
+    # A transitive dependency is forbidden even behind a constant success.
+    source('invoice',fixtures['invoice'].replace('test priority {','test priority { assert hidden: match(okInt(0),.ok(n)->true,.err(c)->policy.allowed(0));'))
+    err=cli('link','invoice.eidra','--units',','.join(units),'--out','invalid.eidra',rc=1)
+    assert err['diagnostic']['code']=='E1602' and err['data']['unit']=='invoice',err
+
+    # Turn the price helper into a tripwire, keeping its interface and effect.
+    source('billing',fixtures['billing'].replace('raw: Text) -> IntResult {','raw: Text) -> IntResult requires disabled: false; {'))
+    sample=fixtures['invoice']
+    def single(raw,name):
+        source('invoice',sample[:sample.index('let lines =')]+'let lines = ["'+raw+'"]; '+sample[sample.index('let rows ='):])
+        link(name)
+    single('A|bad|bad','skipped')
+    assert compare('skipped')['output']=='line 1 qty_syntax\n'
+    single('A|0|bad','selected')
+    compare('selected','E2101')
+    source('subject','edition 1;fn main()->Int{return match(errInt("!"),.ok(x)->0,.err(c)->1);}')
+    compare('subject','E2211')
+    print('refusal OK | 5 contexts, no receipt, independent rejection, stale snapshot, imports and selected-only pricing')

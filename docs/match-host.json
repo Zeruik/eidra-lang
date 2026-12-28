@@ -45,8 +45,10 @@
       "invoice.eidra",
       "clean"
     ],
-    "jump decode"
+    "jump decode",
+    "charge unknown at match",
+    "allowed 111 inputs"
   ],
-  "activationMs": 141,
+  "activationMs": 335,
   "success": true
 }

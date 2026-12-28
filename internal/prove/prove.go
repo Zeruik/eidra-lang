@@ -65,6 +65,9 @@ func Verify(p *core.Program, name string) Report {
 	}
 	r.Function = target
 	f := p.ByName[target]
+	if f.FirstMatch.End != 0 {
+		return r.unknown(f.FirstMatch, "match is outside "+witness.Rule+" even on an unreachable path. Verify a separate bounded scalar policy.")
+	}
 	if f.Task || f.Test || len(f.Ensures) == 0 || !(f.Return == core.Int || f.Return == core.Bool) {
 		return r.unknown(f.NameLoc, "need a pure Int or Bool function with ensures")
 	}

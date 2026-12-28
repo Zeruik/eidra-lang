@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	Version       = "0.8.0-dev.match"
+	Version       = "0.8.0-alpha.1"
 	Edition       = 1
 	MaxSource     = 256 << 10
 	MaxTokens     = 24000
@@ -145,6 +145,7 @@ type Stmt struct {
 	Decreases  *Expr
 }
 type Func struct {
+	FirstMatch        Span // Diagnostic site only. The kernel checks the tree independently.
 	Name, Module      string
 	Loc, NameLoc      Span
 	Task, Test        bool

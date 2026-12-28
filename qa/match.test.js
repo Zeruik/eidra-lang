@@ -61,6 +61,21 @@ exports.run=async()=>{
   await replace('reject(row.line, amount)','reject(row.line, reason)',null);
   await jump(doc,'decode',billing);
   await v.commands.executeCommand('workbench.action.files.revert');
+  const policyEditor=await v.window.showTextDocument(policy);
+  async function verify(name){
+   const pos=policy.positionAt(policy.getText().indexOf('fn '+name)+3);
+   policyEditor.selection=new v.Selection(pos,pos);
+   return (await v.commands.executeCommand('eidra.verifyAtCursor')).verification;
+  }
+  const unsupported=await verify('charge');
+  assert.equal(unsupported.status,'proof_unknown');
+  assert.equal(unsupported.visited,0);
+  assert.equal(policy.getText(policyEditor.selection),'match');
+  report.steps.push('charge unknown at match');save();
+  const bounded=await verify('allowed');
+  assert.equal(bounded.status,'proved-in-subset');
+  assert.equal(bounded.admissible,111);
+  report.steps.push('allowed 111 inputs');save();
   report.success=true;save();
  }catch(err){report.error=err.message.slice(0,150);save();throw err}
 };

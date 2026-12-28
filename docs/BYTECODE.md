@@ -19,7 +19,7 @@ Each assembly pass replaces symbolic labels with absolute instruction indices. A
 | 24 | Read canonical zero-based field slot N |
 | 25 | Consume a record list, group on slot N, invoke the checked initializer and step, and push the resulting state list |
 | 26 | Consume one list, map and optionally select in ordinal order, then push one typed list |
-| 27 (development) | branchErr consumes IntResult and pushes Int on fallthrough or Text at the failure target |
+| 27 (0.8) | branchErr consumes IntResult and pushes Int on fallthrough or Text at the failure target |
 
 Both successors of opcode 27 store the payload in the corresponding local slot before evaluating their expression. The join has one value of the common type. The error offset is an absolute instruction index. The loader regenerates it from source.
 
