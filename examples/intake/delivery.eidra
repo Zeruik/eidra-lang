@@ -1,0 +1,21 @@
+edition 1;
+import policy;
+
+module delivery {
+    fn quantity(line: Text) -> Int
+    ensures checked: result >= 0 && result <= 100;
+    {
+        let fields = split(line, "|");
+        if len(fields) != 2 || fields[0] == "" {
+            return 0;
+        }
+        let qty = parseInt(fields[1]);
+        if len(qty) == 0 || qty[0] < 0 || qty[0] > 120 {
+            return 0;
+        }
+        if policy.accepted(qty[0]) {
+            return qty[0];
+        }
+        return 0;
+    }
+}

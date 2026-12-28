@@ -1,0 +1,9 @@
+edition 1;
+
+module policy {
+    fn accepted(qty: Int in 0..120) -> Bool
+    ensures window: result == (qty >= 1 && qty <= 100);
+    {
+        return qty > 0 && qty <= 100;
+    }
+}

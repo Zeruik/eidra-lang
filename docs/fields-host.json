@@ -1,0 +1,43 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "intake.eidra",
+      "E1601"
+    ],
+    [
+      "delivery.eidra",
+      "E1601"
+    ],
+    [
+      "delivery.eidra",
+      "clean"
+    ],
+    [
+      "intake.eidra",
+      "clean"
+    ],
+    "jump quantity",
+    "jump accepted",
+    "complete split",
+    "complete parseInt",
+    [
+      "delivery.eidra",
+      "E1301"
+    ],
+    [
+      "intake.eidra",
+      "E1301"
+    ],
+    [
+      "delivery.eidra",
+      "clean"
+    ],
+    [
+      "intake.eidra",
+      "clean"
+    ],
+    "jump quantity"
+  ],
+  "success": true
+}

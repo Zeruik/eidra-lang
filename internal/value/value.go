@@ -283,6 +283,29 @@ func (b *Budget) Builtin(loc core.Span, name string, args []Value) Value {
 			return Int(int64(utf8.RuneCountInString(a.S)))
 		}
 		return Int(int64(len(a.L)))
+	case "$parseInt":
+		if len(a.S) <= 20 {
+			if n, err := strconv.ParseInt(a.S, 10, 64); err == nil && strconv.FormatInt(n, 10) == a.S {
+				return b.List(loc, core.List(core.Int), []Value{Int(n)})
+			}
+		}
+		return Value{T: core.List(core.Int)}
+	case "$split":
+		sep := args[1].S
+		if sep == "" {
+			panic(core.Error("E2210", "runtime", loc, "split requires a nonempty separator"))
+		}
+		b.charge(loc, (len(a.S)+len(sep))/32)
+		n := strings.Count(a.S, sep) + 1
+		if n > core.MaxItems {
+			panic(core.Error("E2006", "limit", loc, "list item limit reached"))
+		}
+		b.Reserve(loc, n*96)
+		items := make([]Value, 0, n)
+		for field := range strings.SplitSeq(a.S, sep) {
+			items = append(items, Text(field))
+		}
+		return Value{T: core.List(core.Text), L: items}
 	case "push":
 		if len(a.L) >= core.MaxItems {
 			panic(core.Error("E2006", "limit", loc, "list item limit reached"))

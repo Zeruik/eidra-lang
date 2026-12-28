@@ -1,6 +1,6 @@
 # Eidra core · edition 1
 
-Normative source behavior for the 0.1 alpha line. A source file starts with `edition 1;`. An implementation must reject unknown editions. Versioning of the tool, IR, artifact and witness is separate. Examples use UTF-8 files with the .eidra suffix.
+Normative source behavior for the 0.3 alpha line. A source file starts with `edition 1;`. An implementation must reject unknown editions. Versioning of the tool, IR, artifact and witness is separate. Examples use UTF-8 files with the .eidra suffix.
 
 ## Grammar
 
@@ -31,6 +31,8 @@ Only ASCII letters and underscore start an identifier. Decimal digits may follow
 Operators from tightest to loosest are indexing, unary, `* / %`, `+ -`, `< <= > >=`, `== !=`, `&&`, `||`. Binary operations group left. Evaluation is left to right with short circuit on logical operators. Integer division truncates toward zero and the remainder follows the dividend. Overflow, division by zero and out-of-range access trap. The minimum integer divided by -1 traps and its remainder modulo -1 is zero. Signed literals range from -9223372036854775808 through 9223372036854775807. No floating point, null, implicit casts, exceptions or locale-sensitive comparisons.
 
 Text equality compares the unchanged UTF-8 sequence. Concatenation uses +. Indexing and len count Unicode scalars, starting at zero. Indexing text returns a single-scalar Text. Lists are immutable and homogeneous, with scalar elements. len counts elements. text converts a scalar to Text. push returns a new list. Equality is defined for matching scalar types only.
+
+See [Text fields](FIELDS.md) for split and parseInt, including name resolution and budget charges.
 
 ## Names and effects
 

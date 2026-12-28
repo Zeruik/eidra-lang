@@ -41,7 +41,9 @@ func Check(p *Program) (d *Diagnostic) {
 	}
 	return nil
 }
-func Builtin(name string) bool { return name == "len" || name == "text" || name == "push" }
+func Builtin(name string) bool {
+	return name == "len" || name == "text" || name == "push" || name == "$parseInt" || name == "$split"
+}
 func Signature(f *Func) string {
 	if f.Test {
 		return "test " + f.Name
@@ -224,6 +226,25 @@ func (c *checker) call(e *Expr, pure bool) Type {
 	count := func(n int) {
 		if len(e.Args) != n {
 			panic(Error("E1308", "type", e.Loc, "%s takes %d arguments, got %d", e.Value, n, len(e.Args)))
+		}
+	}
+	// Preserve existing declarations and effect checks, even in linked modules.
+	if e.Value == "split" || e.Value == "parseInt" {
+		key := e.Value
+		if c.f.Module != "" {
+			key = c.f.Module + "." + key
+		}
+		if c.p.ByName[key] == nil {
+			n, item := 1, Int
+			if e.Value == "split" {
+				n, item = 2, Text
+			}
+			count(n)
+			for _, arg := range e.Args {
+				require(arg.Loc, arg.Type, Text)
+			}
+			e.Value = "$" + e.Value
+			return List(item)
 		}
 	}
 	switch e.Value {

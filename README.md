@@ -1,6 +1,6 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.2.0-alpha.1
+# Eidra Language · 0.3.0-alpha.1
 
 **Define what must hold. Build what can be checked.**
 
@@ -11,6 +11,24 @@ Eidra 是面向人和编程助手的离线语言实验。源码可以直接解�
 [Upgrade and rollback · 升级与回退](docs/UPGRADE.md) · Inspect old images without executing them with `eidra inspect sample.eib --json`.
 
 [Verify at Cursor and diagnose stale receipts](docs/RECEIPTS.md) | [编辑器按需验证与证书失效诊断](docs/RECEIPTS.md)
+
+## Delivery intake · 收货校验
+
+[Text field rules](docs/FIELDS.md) · In `examples/intake`, open all three files for editor navigation. Split each synthetic line at a literal separator, check its shape and accept only canonical signed decimal quantities within the policy. `parseInt` returns a singleton list or an empty list. Check its length before indexing.
+
+在 `examples/intake` 目录运行以下命令。示例按字面分隔符拆分字段，保留空字段，拒绝格式错误、整数溢出和超量的行。8 行中应拒绝第 2、3、4、6、7 行，合计 116 件。输入写在示例中，无文件读取权限。修改任一源码后重新链接，输出请使用新文件名。
+
+```sh
+eidra link intake.eidra --units delivery,policy --out joined.eidra
+eidra run joined.eidra --engine ref
+eidra compile joined.eidra
+eidra run joined.eib
+eidra test joined.eib
+eidra verify joined.eidra --function policy.accepted --out q.receipt.json
+eidra-audit joined.eidra policy.accepted q.receipt.json
+```
+
+Expect five rejected rows and 116 units. Only `policy.accepted` over 0 through 120 has finite evidence. Parsing and the full program remain unproved. 仅数值策略的 121 个输入可独立复核，解析器和完整程序尚未证明。
 
 ## Multi-file projects · 多文件工程
 

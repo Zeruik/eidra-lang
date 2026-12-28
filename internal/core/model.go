@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	Version       = "0.2.0-alpha.1"
+	Version       = "0.3.0-alpha.1"
 	Edition       = 1
 	MaxSource     = 256 << 10
 	MaxTokens     = 24000

@@ -234,7 +234,7 @@ func (s *session) lsp(r request) (any, *rpcError) {
 		return list, nil
 	case "textDocument/completion":
 		items := []M{}
-		for _, word := range []string{"fn", "task", "module", "let", "var", "set", "if", "else", "while", "assert", "return", "requires", "ensures", "invariant", "decreases", "test", "show", "len", "text", "push", "Int", "Text", "Bool", "List"} {
+		for _, word := range []string{"fn", "task", "module", "let", "var", "set", "if", "else", "while", "assert", "return", "requires", "ensures", "invariant", "decreases", "test", "show", "len", "text", "push", "split", "parseInt", "Int", "Text", "Bool", "List"} {
 			items = append(items, M{"label": word, "kind": 14})
 		}
 		if d.p != nil {
@@ -275,7 +275,7 @@ func (s *session) lsp(r request) (any, *rpcError) {
 	return nil, unknown()
 }
 func (d *document) rename(uri string, ref *core.Reference, name string) (any, *rpcError) {
-	if !core.ValidName(name) || core.Builtin(name) || ref.Function && (ref.Name == "main" || name == "main") {
+	if !core.ValidName(name) || core.Builtin(name) || ref.Function && (ref.Name == "main" || name == "main" || name == "split" || name == "parseInt") {
 		return nil, invalidParams()
 	}
 	var spans []core.Span
