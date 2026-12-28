@@ -41,8 +41,27 @@ func Check(p *Program) (d *Diagnostic) {
 	}
 	return nil
 }
+
+// Extension calls can be shadowed by existing declarations.
+type signature struct {
+	out  Type
+	args []Type
+}
+
+var extensions = map[string]signature{
+	"parseInt":  {List(Int), []Type{Text}},
+	"split":     {List(Text), []Type{Text, Text}},
+	"readInt":   {IntResult, []Type{Text}},
+	"okInt":     {IntResult, []Type{Int}},
+	"errInt":    {IntResult, []Type{Text}},
+	"isOk":      {Bool, []Type{IntResult}},
+	"errorCode": {Text, []Type{IntResult}},
+	"valueOr":   {Int, []Type{IntResult, Int}},
+}
+
+func Extension(name string) bool { _, ok := extensions[name]; return ok }
 func Builtin(name string) bool {
-	return name == "len" || name == "text" || name == "push" || name == "$parseInt" || name == "$split"
+	return name == "len" || name == "text" || name == "push" || strings.HasPrefix(name, "$") && Extension(name[1:])
 }
 func Signature(f *Func) string {
 	if f.Test {
@@ -90,6 +109,9 @@ func (c *checker) lookup(name string, loc Span) Binding {
 	return b
 }
 func require(loc Span, got, want Type) {
+	if got == IntResult && want == Int {
+		panic(Error("E1312", "type", loc, "expected Int, found IntResult").Suggest("Check isOk and use valueOr with an explicit fallback."))
+	}
 	if got != want {
 		panic(Error("E1301", "type", loc, "expected %s, found %s", want, got).Suggest("Use matching types. No implicit conversions are performed."))
 	}
@@ -177,7 +199,7 @@ func (c *checker) expr(e *Expr, pure bool) Type {
 	case "list":
 		e.Type = List(e.Args[0].Type)
 		if !e.Args[0].Type.Scalar() {
-			panic(Error("E1305", "type", e.Loc, "nested lists are unsupported"))
+			panic(Error("E1305", "type", e.Loc, "list elements must be Int, Text or Bool"))
 		}
 		for _, x := range e.Args {
 			require(x.Loc, x.Type, e.Args[0].Type)
@@ -229,22 +251,18 @@ func (c *checker) call(e *Expr, pure bool) Type {
 		}
 	}
 	// Preserve existing declarations and effect checks, even in linked modules.
-	if e.Value == "split" || e.Value == "parseInt" {
+	if sig, ok := extensions[e.Value]; ok {
 		key := e.Value
 		if c.f.Module != "" {
 			key = c.f.Module + "." + key
 		}
 		if c.p.ByName[key] == nil {
-			n, item := 1, Int
-			if e.Value == "split" {
-				n, item = 2, Text
-			}
-			count(n)
-			for _, arg := range e.Args {
-				require(arg.Loc, arg.Type, Text)
+			count(len(sig.args))
+			for i, arg := range e.Args {
+				require(arg.Loc, arg.Type, sig.args[i])
 			}
 			e.Value = "$" + e.Value
-			return List(item)
+			return sig.out
 		}
 	}
 	switch e.Value {
@@ -263,7 +281,7 @@ func (c *checker) call(e *Expr, pure bool) Type {
 	case "push":
 		count(2)
 		a, b := e.Args[0], e.Args[1]
-		if a.Type.Scalar() {
+		if a.Type.Scalar() || a.Type == IntResult {
 			panic(Error("E1311", "type", a.Loc, "push requires a List"))
 		}
 		require(b.Loc, b.Type, a.Type.Item())

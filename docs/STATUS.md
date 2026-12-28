@@ -1,9 +1,9 @@
-# 0.3.0-alpha.1 · TechABJ
+# 0.4.0-alpha.1 · TechABJ
 
-[Text fields](FIELDS.md) | [Multi-file projects](LINK.md) | [Migration](UPGRADE.md)
+[IntResult](RESULT.md) | [Text fields](FIELDS.md) | [Multi-file projects](LINK.md) | [Migration](UPGRADE.md)
 
-The synthetic intake produced 116 units in the reference interpreter and loaded EIB. Both share primitive operations. Independent expected-value fixtures in qa/fields.py exercise empty fields, Unicode, signed bounds, malformed input, budget errors, old function names and effect restrictions. [VS Code 1.135.0](fields-host.json) exercised completion, definition, type error propagation and repair. The old screenshot predates this feature.
+The eight synthetic adjustments in examples/adjustments leave 105 units. Zero counts as an accepted adjustment. The reference evaluator and decoded EIB agree and share primitive operations. qa/results.py compares with expected values and exercises malformed data, boundaries, eager fallback, type errors, effects, compatibility and the policy mutant. [VS Code 1.135.0](results-host.json) exercised completion, definition, E1312 and repair. The historical screenshot predates these changes.
 
-Only policy.accepted is checked over 121 inputs in this example. Neither parsing nor compilation has been formally verified. No persistent cache is enabled. Live model calls, TechCode and vulnerability scanning remain unverified.
+Only limits.within over −100..100 has finite evidence in this example. The mutation delta < 50 fails at 50. Text, results, callers, linker, compiler and VM remain unproved. No persistent cache. No claim of vulnerability scanning, live model calls or TechCode integration.
 
-合成收货数据的参考解释和字节码运行结果一致。解析逻辑、链接器、编译器和 VM 均未形式证明。未启用缓存。未进行付费模型调用。
+库存调整示例允许合法零值，错误原因可跨模块传递。限额策略的有限校验只覆盖 201 个输入。解释器和虚拟机共享基础操作，差分结果不能证明编译器正确。

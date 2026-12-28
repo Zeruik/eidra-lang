@@ -1,0 +1,48 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "ledger.eidra",
+      "E1601"
+    ],
+    [
+      "row.eidra",
+      "E1601"
+    ],
+    [
+      "row.eidra",
+      "clean"
+    ],
+    [
+      "ledger.eidra",
+      "clean"
+    ],
+    "jump adjustment",
+    "jump within",
+    "complete IntResult",
+    "complete readInt",
+    "complete okInt",
+    "complete errInt",
+    "complete valueOr",
+    "complete isOk",
+    "complete errorCode",
+    [
+      "row.eidra",
+      "E1312"
+    ],
+    [
+      "ledger.eidra",
+      "E1312"
+    ],
+    [
+      "row.eidra",
+      "clean"
+    ],
+    [
+      "ledger.eidra",
+      "clean"
+    ],
+    "jump adjustment"
+  ],
+  "success": true
+}

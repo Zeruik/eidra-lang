@@ -1,6 +1,6 @@
 # Eidra core · edition 1
 
-Normative source behavior for the 0.3 alpha line. A source file starts with `edition 1;`. An implementation must reject unknown editions. Versioning of the tool, IR, artifact and witness is separate. Examples use UTF-8 files with the .eidra suffix.
+Normative source behavior for the 0.4 alpha line. A source file starts with `edition 1;`. An implementation must reject unknown editions. Versioning of the tool, IR, artifact and witness is separate. Examples use UTF-8 files with the .eidra suffix.
 
 ## Grammar
 
@@ -9,7 +9,7 @@ file    = "edition" "1" ";" { function | "module" name "{" { function } "}" | te
 function= ("fn" | "task") name "(" [ param { "," param } ] ")" "->" type
           { ("requires" | "ensures") clause } block
 param   = name ":" type [ "in" integer ".." integer ]
-type    = atom | "List" "<" atom ">"
+type    = atom | "IntResult" | "List" "<" atom ">"
 atom    = "Int" | "Bool" | "Text"
 test    = "test" name block
 clause  = name ":" expr ";"
@@ -33,6 +33,8 @@ Operators from tightest to loosest are indexing, unary, `* / %`, `+ -`, `< <= > 
 Text equality compares the unchanged UTF-8 sequence. Concatenation uses +. Indexing and len count Unicode scalars, starting at zero. Indexing text returns a single-scalar Text. Lists are immutable and homogeneous, with scalar elements. len counts elements. text converts a scalar to Text. push returns a new list. Equality is defined for matching scalar types only.
 
 See [Text fields](FIELDS.md) for split and parseInt, including name resolution and budget charges.
+
+See [IntResult](RESULT.md) for checked integer results, error codes and explicit fallback evaluation.
 
 ## Names and effects
 

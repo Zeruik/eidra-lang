@@ -1,6 +1,6 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.3.0-alpha.1
+# Eidra Language · 0.4.0-alpha.1
 
 **Define what must hold. Build what can be checked.**
 
@@ -11,6 +11,24 @@ Eidra 是面向人和编程助手的离线语言实验。源码可以直接解�
 [Upgrade and rollback · 升级与回退](docs/UPGRADE.md) · Inspect old images without executing them with `eidra inspect sample.eib --json`.
 
 [Verify at Cursor and diagnose stale receipts](docs/RECEIPTS.md) | [编辑器按需验证与证书失效诊断](docs/RECEIPTS.md)
+
+## Checked stock adjustments · 带错误原因的库存调整
+
+[Result semantics](docs/RESULT.md) · In `examples/adjustments`, open ledger.eidra, row.eidra and limits.eidra. A signed stock correction can legitimately be zero. `readInt` returns an `IntResult` that preserves a quantity or a reason. Inspect `isOk` and `errorCode` or supply an explicit fallback with `valueOr`. The fallback is evaluated even on success.
+
+进入 `examples/adjustments` 运行以下命令。程序从 100 件开始，接受 0、−7 和 12 三笔调整，报告空值、格式错误、溢出、超限和行结构错误，最终库存为 105。错误值可以跨模块传递，不能直接当整数相加。请用新文件名输出，修改后重新链接。
+
+```sh
+eidra link ledger.eidra --units row,limits --out joined.eidra
+eidra run joined.eidra --engine ref
+eidra compile joined.eidra
+eidra run joined.eib
+eidra test joined.eib
+eidra verify joined.eidra --function limits.within --out within.receipt.json
+eidra-audit joined.eidra limits.within within.receipt.json
+```
+
+Expected balance 105, three accepted adjustments and five distinct errors. Only `limits.within` has finite evidence over −100 through 100. 仅限额函数的 201 个输入经过有限校验，文本解析、结果处理和完整程序尚未证明。
 
 ## Delivery intake · 收货校验
 

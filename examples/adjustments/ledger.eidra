@@ -1,0 +1,37 @@
+edition 1;
+import row;
+
+fn apply(balance: Int, change: IntResult) -> Int
+ensures unchanged: isOk(change) || result == balance;
+{
+    return balance + valueOr(change, 0);
+}
+
+task main() -> Int {
+    let lines = ["A|0", "A|-7", "A|", "A|+4", "A|9223372036854775808", "A|51", "A|2|3", "A|12"];
+    var balance = 100;
+    var count = 0;
+    var i = 0;
+    while i < len(lines)
+    invariant cursor: i >= 0 && i <= len(lines);
+    decreases len(lines) - i;
+    {
+        let change = row.adjustment(lines[i]);
+        if isOk(change) {
+            set count = count + 1;
+        } else {
+            show "row " + text(i + 1) + " " + errorCode(change);
+        }
+        set balance = apply(balance, change);
+        set i = i + 1;
+    }
+    show "accepted " + text(count);
+    return balance;
+}
+
+test adjustments {
+    assert zero: isOk(row.adjustment("A|0"));
+    assert low: valueOr(row.adjustment("A|-50"), 0) == -50;
+    assert high: valueOr(row.adjustment("A|50"), 0) == 50;
+    assert reject: errorCode(row.adjustment("A|-101")) == "limit";
+}

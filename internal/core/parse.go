@@ -156,13 +156,20 @@ func (p *parser) bound() int64 {
 	return parseNumber(p.need("number"), negative)
 }
 func (p *parser) typ() Type {
+	if p.is("name") && p.here().Raw == "IntResult" {
+		p.i++
+		return IntResult
+	}
 	list := p.match("List")
 	if list {
 		p.need("<")
 	}
 	t := p.here()
 	if !p.match("Int") && !p.match("Text") && !p.match("Bool") {
-		panic(Error("E1107", "parse", t.Loc, "expected Int, Text or Bool"))
+		if list {
+			panic(Error("E1107", "parse", t.Loc, "List requires Int, Text or Bool"))
+		}
+		panic(Error("E1107", "parse", t.Loc, "expected Int, Text, Bool, IntResult or List"))
 	}
 	if list {
 		p.need(">")

@@ -25,6 +25,11 @@ func Text(s string) Value { return Value{T: core.Text, S: s} }
 
 func (v Value) Data() any {
 	switch v.T {
+	case core.IntResult:
+		if v.B {
+			return map[string]any{"ok": v.I}
+		}
+		return map[string]any{"error": v.S}
 	case core.Int:
 		return v.I
 	case core.Bool:
@@ -43,6 +48,11 @@ func (v Value) Data() any {
 
 func (v Value) String() string {
 	switch v.T {
+	case core.IntResult:
+		if v.B {
+			return "ok(" + strconv.FormatInt(v.I, 10) + ")"
+		}
+		return "error(" + v.S + ")"
 	case core.Int:
 		return strconv.FormatInt(v.I, 10)
 	case core.Bool:
@@ -150,6 +160,9 @@ func (b *Budget) Show(loc core.Span, s string) {
 }
 func (b *Budget) checkOutput(v Value) {
 	cost := b.buf.Len() + len(v.S)
+	if v.T == core.IntResult {
+		cost = b.buf.Len() + len(v.String())
+	}
 	for _, x := range v.L {
 		cost += len(x.S) + 24
 		if cost > core.MaxOutput {
@@ -283,6 +296,25 @@ func (b *Budget) Builtin(loc core.Span, name string, args []Value) Value {
 			return Int(int64(utf8.RuneCountInString(a.S)))
 		}
 		return Int(int64(len(a.L)))
+	case "$readInt":
+		b.charge(loc, len(a.S)/32)
+		return readInt(a.S)
+	case "$okInt":
+		return success(a.I)
+	case "$errInt":
+		if !validCode(a.S) {
+			panic(core.Error("E2211", "runtime", loc, "expected a lowercase error code matching [a-z][a-z0-9_]{0,31}"))
+		}
+		return failure(a.S)
+	case "$isOk":
+		return Bool(a.B)
+	case "$errorCode":
+		return Text(a.S)
+	case "$valueOr":
+		if a.B {
+			return Int(a.I)
+		}
+		return args[1]
 	case "$parseInt":
 		if len(a.S) <= 20 {
 			if n, err := strconv.ParseInt(a.S, 10, 64); err == nil && strconv.FormatInt(n, 10) == a.S {

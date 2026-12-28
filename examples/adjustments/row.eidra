@@ -1,0 +1,23 @@
+edition 1;
+import limits;
+
+module row {
+    fn adjustment(line: Text) -> IntResult
+    ensures bounded: !isOk(result) || (valueOr(result, 0) >= -50 && valueOr(result, 0) <= 50);
+    ensures tagged: isOk(result) == (errorCode(result) == "");
+    {
+        let fields = split(line, "|");
+        if len(fields) != 2 || fields[0] == "" {
+            return errInt("shape");
+        }
+        let parsed: IntResult = readInt(fields[1]);
+        if !isOk(parsed) {
+            return parsed;
+        }
+        let delta = valueOr(parsed, 0);
+        if delta < -100 || delta > 100 || !limits.within(delta) {
+            return errInt("limit");
+        }
+        return okInt(delta);
+    }
+}

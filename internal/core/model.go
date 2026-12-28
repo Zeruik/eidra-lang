@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	Version       = "0.3.0-alpha.1"
+	Version       = "0.4.0-alpha.1"
 	Edition       = 1
 	MaxSource     = 256 << 10
 	MaxTokens     = 24000
@@ -88,9 +88,10 @@ func Digest(src string) string {
 type Type string
 
 const (
-	Int  Type = "Int"
-	Bool Type = "Bool"
-	Text Type = "Text"
+	Int       Type = "Int"
+	Bool      Type = "Bool"
+	Text      Type = "Text"
+	IntResult Type = "IntResult"
 )
 
 func (t Type) Scalar() bool { return t == Int || t == Bool || t == Text }
