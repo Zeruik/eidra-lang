@@ -61,7 +61,10 @@ func invoke(im *bc.Image, b *value.Budget, name string, args []value.Value) valu
 			right := pop()
 			left := pop()
 			stack = append(stack, b.Binary(loc, meta.Text, left, right))
-		case bc.Builtin, bc.Call, bc.List:
+		case bc.Field:
+			v := pop()
+			stack = append(stack, v.L[n])
+		case bc.Builtin, bc.Call, bc.List, bc.Record:
 			start := len(stack) - n
 			operands := stack[start:]
 			var v value.Value
@@ -70,6 +73,8 @@ func invoke(im *bc.Image, b *value.Budget, name string, args []value.Value) valu
 				v = b.Builtin(loc, meta.Text, operands)
 			case bc.Call:
 				v = invoke(im, b, meta.Text, operands)
+			case bc.Record:
+				v = b.Record(loc, meta.Type, meta.Text, operands)
 			case bc.List:
 				v = b.List(loc, meta.Type, operands)
 			}

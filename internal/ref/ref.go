@@ -110,10 +110,15 @@ func (fr *frame) eval(e *core.Expr) value.Value {
 			return fr.result
 		}
 		return fr.slots[e.Slot]
-	case "list", "call":
+	case "field":
+		return fr.eval(e.Args[0]).L[e.Slot]
+	case "record", "list", "call":
 		args := make([]value.Value, len(e.Args))
 		for i, x := range e.Args {
 			args[i] = fr.eval(x)
+		}
+		if e.Op == "record" {
+			return fr.b.Record(e.Loc, e.Type, e.Value, args)
 		}
 		if e.Op == "list" {
 			return fr.b.List(e.Loc, e.Type, args)

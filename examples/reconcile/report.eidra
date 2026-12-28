@@ -1,0 +1,33 @@
+edition 1;
+import entry;
+import batch;
+
+task main() -> List<Record(sku: Text, accepted: Int, rejected: Int, net: Int)> {
+    let lines = ["A|0", "B|-5", "A|+2", "B|51", "A|12", "A|-7", "B|20", "|3"];
+    var rows = [entry.decode(1, lines[0])];
+    var i = 1;
+    while i < len(lines)
+    invariant aligned: len(rows) == i;
+    decreases len(lines) - i;
+    {
+        set rows = push(rows, entry.decode(i + 1, lines[i]));
+        set i = i + 1;
+    }
+    var j = 0;
+    while j < len(rows)
+    decreases len(rows) - j;
+    {
+        let item = rows[j];
+        if !isOk(item.change) {
+            show "line " + text(item.line) + " " + errorCode(item.change);
+        }
+        set j = j + 1;
+    }
+    return [batch.summarize(rows, "A"), batch.summarize(rows, "B"), batch.summarize(rows, "")];
+}
+
+test boundaries {
+    assert kept: isOk(entry.decode(1, "A|50").change);
+    assert reason: errorCode(entry.decode(2, "B|51").change) == "limit";
+    assert origin: entry.decode(3, "A|").line == 3;
+}

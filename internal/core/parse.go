@@ -164,12 +164,20 @@ func (p *parser) typ() Type {
 	if list {
 		p.need("<")
 	}
+	if p.is("name") && p.here().Raw == "Record" {
+		t := p.recordType()
+		if list {
+			p.need(">")
+			return List(t)
+		}
+		return t
+	}
 	t := p.here()
 	if !p.match("Int") && !p.match("Text") && !p.match("Bool") {
 		if list {
-			panic(Error("E1107", "parse", t.Loc, "List requires Int, Text or Bool"))
+			panic(Error("E1107", "parse", t.Loc, "List requires a scalar or Record"))
 		}
-		panic(Error("E1107", "parse", t.Loc, "expected Int, Text, Bool, IntResult or List"))
+		panic(Error("E1107", "parse", t.Loc, "expected Int, Text, Bool, IntResult, Record or List"))
 	}
 	if list {
 		p.need(">")
@@ -330,7 +338,10 @@ func (p *parser) prefix() *Expr {
 		p.i++
 		e.Op = "name"
 		if t.Kind == "name" {
-			if p.match(".") {
+			if t.Raw == "record" && p.is("(") && p.t[p.i+1].Kind == "name" && p.t[p.i+2].Kind == ":" {
+				p.recordExpr(e)
+			} else if p.is(".") && p.t[p.i+1].Kind == "name" && p.t[p.i+2].Kind == "(" {
+				p.i++
 				id := p.need("name")
 				e.NameLoc = id.Loc
 				e.Value += "." + id.Raw
@@ -359,7 +370,13 @@ func (p *parser) prefix() *Expr {
 	}
 	e.Loc = t.Loc.To(p.prev())
 	measured(e)
-	for p.match("[") {
+	for p.is("[") || p.is(".") {
+		if p.match(".") {
+			id := p.need("name")
+			e = measured(&Expr{Op: "field", Loc: e.Loc.To(id.Loc), NameLoc: id.Loc, Value: id.Raw, Args: []*Expr{e}})
+			continue
+		}
+		p.need("[")
 		index := p.expr(1)
 		p.need("]")
 		e = measured(&Expr{Op: "index", Loc: e.Loc.To(p.prev()), Args: []*Expr{e, index}})

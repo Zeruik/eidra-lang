@@ -15,6 +15,7 @@ type checker struct {
 func Check(p *Program) (d *Diagnostic) {
 	defer catch(&d)
 	p.Refs = nil
+	p.Projections = nil
 	for _, f := range p.Functions {
 		if Builtin(f.Name) {
 			return Error("E1202", "names", f.NameLoc, "reserved builtin %s", f.Name)
@@ -196,10 +197,14 @@ func (c *checker) expr(e *Expr, pure bool) Type {
 		b := c.lookup(e.Value, e.NameLoc)
 		e.Slot = b.Slot
 		e.Type = b.Type
+	case "record":
+		c.checkRecord(e)
+	case "field":
+		c.project(e)
 	case "list":
 		e.Type = List(e.Args[0].Type)
-		if !e.Args[0].Type.Scalar() {
-			panic(Error("E1305", "type", e.Loc, "list elements must be Int, Text or Bool"))
+		if !e.Args[0].Type.Scalar() && !e.Args[0].Type.Record() {
+			panic(Error("E1305", "type", e.Loc, "list elements must be scalar or record values"))
 		}
 		for _, x := range e.Args {
 			require(x.Loc, x.Type, e.Args[0].Type)
@@ -281,7 +286,7 @@ func (c *checker) call(e *Expr, pure bool) Type {
 	case "push":
 		count(2)
 		a, b := e.Args[0], e.Args[1]
-		if a.Type.Scalar() || a.Type == IntResult {
+		if a.Type.Scalar() || a.Type.Item() == "" {
 			panic(Error("E1311", "type", a.Loc, "push requires a List"))
 		}
 		require(b.Loc, b.Type, a.Type.Item())

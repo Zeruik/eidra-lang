@@ -132,7 +132,10 @@ func (b *builder) expr(e *core.Expr) {
 		} else {
 			b.add("load", e.Type, e.Slot, "", e.Loc)
 		}
-	case "call", "list":
+	case "field":
+		b.expr(e.Args[0])
+		b.add("field", e.Type, e.Slot, e.Value, e.Loc)
+	case "call", "list", "record":
 		for _, a := range e.Args {
 			b.expr(a)
 		}

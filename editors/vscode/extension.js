@@ -184,7 +184,7 @@ async function activate(context) {
             async provideCompletionItems(doc, position) {
                 const items = await query('completion', doc, position);
                 return items.map(item => {
-                    const opt = new vscode.CompletionItem(item.label, item.kind === 3 ? vscode.CompletionItemKind.Function : vscode.CompletionItemKind.Keyword);
+                    const opt = new vscode.CompletionItem(item.label, item.kind === 5 ? vscode.CompletionItemKind.Field : item.kind === 3 ? vscode.CompletionItemKind.Function : vscode.CompletionItemKind.Keyword);
                     opt.detail = item.detail;
                     return opt;
                 });

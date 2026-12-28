@@ -24,6 +24,13 @@ func Bool(b bool) Value   { return Value{T: core.Bool, B: b} }
 func Text(s string) Value { return Value{T: core.Text, S: s} }
 
 func (v Value) Data() any {
+	if v.T.Record() {
+		obj := map[string]any{}
+		for i, f := range v.T.Fields() {
+			obj[f.Name] = v.L[i].Data()
+		}
+		return obj
+	}
 	switch v.T {
 	case core.IntResult:
 		if v.B {
@@ -47,6 +54,9 @@ func (v Value) Data() any {
 }
 
 func (v Value) String() string {
+	if v.recordOutput() {
+		return v.recordJSON()
+	}
 	switch v.T {
 	case core.IntResult:
 		if v.B {
@@ -159,6 +169,10 @@ func (b *Budget) Show(loc core.Span, s string) {
 	b.buf.WriteByte('\n')
 }
 func (b *Budget) checkOutput(v Value) {
+	if v.recordOutput() {
+		b.checkRecords(v)
+		return
+	}
 	cost := b.buf.Len() + len(v.S)
 	if v.T == core.IntResult {
 		cost = b.buf.Len() + len(v.String())

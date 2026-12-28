@@ -1,6 +1,6 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.4.0-alpha.1
+# Eidra Language · 0.5.0-alpha.1
 
 **Define what must hold. Build what can be checked.**
 
@@ -11,6 +11,24 @@ Eidra 是面向人和编程助手的离线语言实验。源码可以直接解�
 [Upgrade and rollback · 升级与回退](docs/UPGRADE.md) · Inspect old images without executing them with `eidra inspect sample.eib --json`.
 
 [Verify at Cursor and diagnose stale receipts](docs/RECEIPTS.md) | [编辑器按需验证与证书失效诊断](docs/RECEIPTS.md)
+
+## Reconcile by SKU · 按货号对账
+
+[Structural records](docs/RECORDS.md) keep the SKU, line number and checked adjustment together. In `examples/reconcile`, open report.eidra, entry.eidra, batch.eidra and limits.eidra. Try field completion after `item.` in the report. A record such as `record(line: 1, sku: "A", change: okInt(0))` has the same type when its fields are reordered. Initializers still run in written order.
+
+在 `examples/reconcile` 中运行以下命令。每条记录携带货号、原始行号和调整结果。程序按货号汇总八行合成流水，A 净增 5 件，B 净增 15 件。第 3、4、8 行分别为格式错误、超限和结构错误。空货号组保留无法归类的行。修改后请用新文件名重新链接。
+
+```sh
+eidra link report.eidra --units batch,limits,entry --out summary.eidra
+eidra run summary.eidra --engine ref
+eidra compile summary.eidra
+eidra run summary.eib --json
+eidra test summary.eib
+eidra verify summary.eidra --function limits.within --out range.receipt.json
+eidra-audit summary.eidra limits.within range.receipt.json
+```
+
+Expect net changes of +5 for A and +15 for B. The blank SKU group contains the malformed row. Only the numeric policy has finite evidence for 201 inputs. 有限校验仅覆盖限额函数。记录和汇总程序尚未证明。
 
 ## Checked stock adjustments · 带错误原因的库存调整
 

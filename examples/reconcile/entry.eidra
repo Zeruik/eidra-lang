@@ -1,0 +1,20 @@
+edition 1;
+import limits;
+
+module entry {
+    fn decode(line: Int, raw: Text) -> Record(sku: Text, line: Int, change: IntResult)
+    ensures trace: result.line == line;
+    ensures identified: !isOk(result.change) || result.sku != "";
+    {
+        let cols = split(raw, "|");
+        if len(cols) != 2 || cols[0] == "" {
+            return record(line: line, change: errInt("shape"), sku: "");
+        }
+        var change = readInt(cols[1]);
+        let n = valueOr(change, 0);
+        if isOk(change) && (n < -100 || n > 100 || !limits.within(n)) {
+            set change = errInt("limit");
+        }
+        return record(sku: cols[0], change: change, line: line);
+    }
+}

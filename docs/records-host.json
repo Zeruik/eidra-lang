@@ -1,0 +1,58 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "report.eidra",
+      "E1601"
+    ],
+    [
+      "entry.eidra",
+      "E1601"
+    ],
+    [
+      "entry.eidra",
+      "clean"
+    ],
+    [
+      "report.eidra",
+      "clean"
+    ],
+    "jump decode",
+    "jump summarize",
+    "hover change: IntResult",
+    [
+      "report.eidra",
+      "E1100"
+    ],
+    "after dot sku",
+    "after dot change",
+    "after dot line",
+    [
+      "report.eidra",
+      "E1314"
+    ],
+    [
+      "report.eidra",
+      "clean"
+    ],
+    "jump decode",
+    [
+      "batch.eidra",
+      "E1314"
+    ],
+    [
+      "report.eidra",
+      "E1314"
+    ],
+    [
+      "batch.eidra",
+      "clean"
+    ],
+    [
+      "report.eidra",
+      "clean"
+    ],
+    "jump summarize"
+  ],
+  "success": true
+}

@@ -15,6 +15,10 @@ Each assembly pass replaces symbolic labels with absolute instruction indices. A
 | 17–18 | Reset or check a loop measure |
 | 19–21 | Save return value, read result, finish frame |
 | 22 | Append buffered text |
+| 23 | Build a record from N values in source order using the label sequence in the table |
+| 24 | Read canonical zero-based field slot N |
+
+Records extend the EIB 1 instruction set as of 0.5. The loader re-derives the field types, label order and slot from source. It rejects altered instructions even when the outer digest was updated. Old opcodes retain their numbers.
 
 EIB layout is the eight bytes 45 49 42 00 01 00 00 00, source byte length (u32 LE), raw source, SHA-256 of compact EIR JSON, one byte length (u32 LE) and instruction stream per function in source order, followed by SHA-256 over all preceding bytes. The artifact carries the entire source, including comments. Distribute it only if the source is safe to share. SHA-256 gives a reproducibility check, without signer identity.
 

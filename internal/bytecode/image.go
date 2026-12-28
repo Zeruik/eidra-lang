@@ -39,13 +39,15 @@ const (
 	Result
 	Finish
 	Show
+	Record
+	Field
 )
 
 var codes = map[string]byte{
 	"tick": Tick, "load": Load, "store": Store, "literal": Literal, "unary": Unary,
 	"binary": Binary, "builtin": Builtin, "call": Call, "list": List, "branchFalse": BranchFalse,
 	"jump": Jump, "short": Short, "requires": Requires, "ensures": Ensures, "assert": Assert,
-	"invariant": Invariant, "reset": Reset, "decrease": Decrease, "save": Save, "result": Result, "finish": Finish, "show": Show,
+	"invariant": Invariant, "reset": Reset, "decrease": Decrease, "save": Save, "result": Result, "finish": Finish, "show": Show, "record": Record, "field": Field,
 }
 
 type Meta struct {

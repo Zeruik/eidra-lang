@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	Version       = "0.4.0-alpha.1"
+	Version       = "0.5.0-alpha.1"
 	Edition       = 1
 	MaxSource     = 256 << 10
 	MaxTokens     = 24000
@@ -45,6 +45,7 @@ func Locate(source string, at int) Position {
 }
 
 type Diagnostic struct {
+	FieldShape Type      `json:"-"`
 	Code       string    `json:"code"`
 	Phase      string    `json:"phase"`
 	Message    string    `json:"message"`
@@ -100,7 +101,7 @@ func (t Type) Item() Type {
 	if t == Text {
 		return Text
 	}
-	if t == List(Int) || t == List(Bool) || t == List(Text) {
+	if t == List(Int) || t == List(Bool) || t == List(Text) || strings.HasPrefix(string(t), "List<Record(") {
 		return t[5 : len(t)-1]
 	}
 	return ""
@@ -165,10 +166,11 @@ type Reference struct {
 	Function            bool
 }
 type Program struct {
-	Source    string
-	Functions []*Func
-	ByName    map[string]*Func
-	Refs      []Reference
+	Projections []Projection
+	Source      string
+	Functions   []*Func
+	ByName      map[string]*Func
+	Refs        []Reference
 }
 
 func Analyze(source string) (*Program, *Diagnostic) {

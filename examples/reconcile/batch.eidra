@@ -1,0 +1,29 @@
+edition 1;
+
+module batch {
+    fn summarize(rows: List<Record(line: Int, sku: Text, change: IntResult)>, key: Text) -> Record(sku: Text, net: Int, accepted: Int, rejected: Int)
+    ensures identity: result.sku == key;
+    ensures counted: result.accepted + result.rejected <= len(rows);
+    {
+        var i = 0;
+        var net = 0;
+        var good = 0;
+        var bad = 0;
+        while i < len(rows)
+        invariant counts: good + bad <= i;
+        decreases len(rows) - i;
+        {
+            let item = rows[i];
+            if item.sku == key {
+                if isOk(item.change) {
+                    set net = net + valueOr(item.change, 0);
+                    set good = good + 1;
+                } else {
+                    set bad = bad + 1;
+                }
+            }
+            set i = i + 1;
+        }
+        return record(net: net, rejected: bad, accepted: good, sku: key);
+    }
+}

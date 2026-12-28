@@ -20,12 +20,13 @@ type textRange struct {
 	End   point `json:"end"`
 }
 type document struct {
-	imports bool
-	defs    []definition
-	source  string
-	version int
-	p       *core.Program
-	points  []point
+	projections []core.Projection
+	imports     bool
+	defs        []definition
+	source      string
+	version     int
+	p           *core.Program
+	points      []point
 }
 
 func (d *document) index() {
@@ -91,6 +92,9 @@ func (s *session) update(uri, src string, version int) {
 	}
 	p, diag := core.Analyze(src)
 	doc := &document{source: src, p: p, version: version}
+	if p != nil {
+		doc.projections = p.Projections
+	}
 	doc.index()
 	s.documents[uri] = doc
 	if dir, name := sibling(uri); diag != nil && dir != "" && linker.Name(name) && linker.HasImports(src) {
@@ -233,8 +237,17 @@ func (s *session) lsp(r request) (any, *rpcError) {
 		}
 		return list, nil
 	case "textDocument/completion":
+		off := d.offset(a.Position)
+		for _, pr := range d.projections {
+			if off >= pr.Loc.Start && off <= pr.Loc.End {
+				return fieldItems(pr.Shape), nil
+			}
+		}
+		if shape := s.partialField(uri, d, off); shape.Record() {
+			return fieldItems(shape), nil
+		}
 		items := []M{}
-		for _, word := range []string{"fn", "task", "module", "let", "var", "set", "if", "else", "while", "assert", "return", "requires", "ensures", "invariant", "decreases", "test", "show", "len", "text", "push", "split", "parseInt", "IntResult", "readInt", "okInt", "errInt", "isOk", "errorCode", "valueOr", "Int", "Text", "Bool", "List"} {
+		for _, word := range []string{"fn", "task", "module", "let", "var", "set", "if", "else", "while", "assert", "return", "requires", "ensures", "invariant", "decreases", "test", "show", "len", "text", "push", "split", "parseInt", "record", "Record", "IntResult", "readInt", "okInt", "errInt", "isOk", "errorCode", "valueOr", "Int", "Text", "Bool", "List"} {
 			items = append(items, M{"label": word, "kind": 14})
 		}
 		if d.p != nil {
@@ -246,6 +259,18 @@ func (s *session) lsp(r request) (any, *rpcError) {
 		}
 		return items, nil
 	case "textDocument/hover", "textDocument/definition", "textDocument/prepareRename", "textDocument/rename":
+		if r.Method == "textDocument/hover" {
+			off := d.offset(a.Position)
+			for _, pr := range d.projections {
+				if off >= pr.Loc.Start && off < pr.Loc.End {
+					for _, f := range pr.Shape.Fields() {
+						if f.Name == d.source[pr.Loc.Start:pr.Loc.End] {
+							return M{"contents": M{"kind": "plaintext", "value": f.Name + ": " + string(f.Type)}, "range": d.span(pr.Loc)}, nil
+						}
+					}
+				}
+			}
+		}
 		if d.imports && r.Method == "textDocument/definition" {
 			off := d.offset(a.Position)
 			for _, def := range d.defs {

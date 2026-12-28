@@ -39,6 +39,7 @@ func (s *session) relink(changed string) {
 		uri := dir + name + ".eidra"
 		doc := s.documents[uri]
 		doc.defs = nil
+		doc.projections = nil
 		graph, issue := linker.Link(name, texts)
 		if issue != nil {
 			d := issue.D
@@ -53,6 +54,12 @@ func (s *session) relink(changed string) {
 			}
 			s.publish(uri, []M{{"range": doc.span(loc), "severity": 1, "source": "eidra", "code": d.Code, "message": msg}})
 			continue
+		}
+		for _, pr := range graph.AST.Projections {
+			unit, loc := graph.Locate(pr.Loc)
+			if unit == name {
+				doc.projections = append(doc.projections, core.Projection{Loc: loc, Shape: pr.Shape})
+			}
 		}
 		for _, r := range graph.References(name) {
 			dep, loc := graph.Locate(r.Decl)
@@ -69,4 +76,58 @@ type definition struct {
 	use core.Span
 	uri string
 	loc textRange
+}
+
+func fieldItems(t core.Type) []M {
+	var items []M
+	for _, field := range t.Fields() {
+		items = append(items, M{"label": field.Name, "detail": field.Type, "kind": 5})
+	}
+	return items
+}
+
+// Probe an unfinished selector with an impossible label. Only accept a type
+// error at exactly that label. Never mutate open documents or load files.
+func (s *session) partialField(uri string, d *document, off int) core.Type {
+	if off < 1 {
+		return ""
+	}
+	id := func(c byte) bool {
+		return c == '_' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
+	}
+	start, end := off, off
+	for start > 0 && id(d.source[start-1]) {
+		start--
+	}
+	if start == 0 || d.source[start-1] != '.' {
+		return ""
+	}
+	for end < len(d.source) && id(d.source[end]) {
+		end++
+	}
+	marker := strings.Repeat("_", 25)
+	src := d.source[:start] + marker + d.source[end:]
+	var diag *core.Diagnostic
+	if d.imports {
+		dir, name := sibling(uri)
+		texts := map[string]string{}
+		for key, other := range s.documents {
+			prefix, n := sibling(key)
+			if prefix == dir && linker.Name(n) {
+				texts[n] = other.source
+			}
+		}
+		texts[name] = src
+		_, issue := linker.Link(name, texts)
+		if issue == nil || issue.Unit != name {
+			return ""
+		}
+		diag = issue.D
+	} else {
+		_, diag = core.Analyze(src)
+	}
+	if diag != nil && diag.Code == "E1314" && diag.Span.Start == start && diag.Span.End == start+len(marker) {
+		return diag.FieldShape
+	}
+	return ""
 }
