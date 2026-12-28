@@ -1,0 +1,44 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "monitor.eidra",
+      "E1601"
+    ],
+    [
+      "sample.eidra",
+      "E1601"
+    ],
+    [
+      "sample.eidra",
+      "clean"
+    ],
+    [
+      "monitor.eidra",
+      "clean"
+    ],
+    "jump decode",
+    "jump retain",
+    "jump positive",
+    "jump update",
+    [
+      "monitor.eidra",
+      "E1401"
+    ],
+    [
+      "monitor.eidra",
+      "clean"
+    ],
+    [
+      "monitor.eidra",
+      "E1319"
+    ],
+    [
+      "monitor.eidra",
+      "clean"
+    ],
+    "jump retain"
+  ],
+  "activationMs": 228,
+  "success": true
+}

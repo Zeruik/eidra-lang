@@ -1,0 +1,37 @@
+edition 1;
+import policy;
+
+module sample {
+    fn decode(line: Int, raw: Text) -> Record(station: Text, line: Int, reading: IntResult)
+    ensures trace: result.line == line;
+    ensures labelled: !isOk(result.reading) || result.station != "";
+    {
+        let cells = split(raw, "|");
+        if len(cells) != 2 || cells[0] == "" {
+            return record(station: "", line: line, reading: errInt("shape"));
+        }
+        var reading = readInt(cells[1]);
+        let n = valueOr(reading, 0);
+        if isOk(reading) && (n < -100 || n > 100 || !policy.usable(n)) {
+            set reading = errInt("range");
+        }
+        return record(station: cells[0], line: line, reading: reading);
+    }
+
+    fn retain(line: Int, item: Record(station: Text, line: Int, reading: IntResult)) -> Bool
+    requires original: line == item.line;
+    {
+        return item.station != "CAL" || !isOk(item.reading);
+    }
+
+    fn rejected(position: Int, item: Record(station: Text, line: Int, reading: IntResult)) -> Int {
+        if isOk(item.reading) {
+            return 0;
+        }
+        return item.line;
+    }
+
+    fn positive(position: Int, line: Int) -> Bool {
+        return line > 0;
+    }
+}

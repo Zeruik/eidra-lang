@@ -18,6 +18,9 @@ Each assembly pass replaces symbolic labels with absolute instruction indices. A
 | 23 | Build a record from N values in source order using the label sequence in the table |
 | 24 | Read canonical zero-based field slot N |
 | 25 | Consume a record list, group on slot N, invoke the checked initializer and step, and push the resulting state list |
+| 26 | Consume one list, map and optionally select in ordinal order, then push one typed list |
+
+For opcode 26, the loader reconstructs the qualified mapper and optional predicate from checked source. The EIR collect descriptor is omitted on earlier instructions. The immediate is zero.
 
 For opcode 25, the EIR fold descriptor carries both qualified function names and the zero-based key slot of the state. The input slot can differ from the state slot. The loader reconstructs this descriptor from embedded source. The instruction cannot call a function selected by input data. Existing EIR instructions omit this descriptor and retain their encoding.
 

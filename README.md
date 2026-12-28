@@ -1,6 +1,6 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.6.0-alpha.1
+# Eidra Language · 0.7.0-alpha.1
 
 **Define what must hold. Build what can be checked.**
 
@@ -11,6 +11,22 @@ Eidra 是面向人和编程助手的离线语言实验。源码可以直接解�
 [Upgrade and rollback · 升级与回退](docs/UPGRADE.md) · Inspect old images without executing them with `eidra inspect sample.eib --json`.
 
 [Verify at Cursor and diagnose stale receipts](docs/RECEIPTS.md) | [编辑器按需验证与证书失效诊断](docs/RECEIPTS.md)
+
+## Keep source lines through filtering · 保留原始行号
+
+Open all four files in [monitor](examples/monitor) together. A pure mapper receives the original one-based ordinal and raw text. The optional predicate skips valid calibration controls but retains failures. The task reports rejected lines 3, 5 and 7. Station A contributes three measurements totaling 60. [Decision, costs and migration](docs/COLLECT.md)
+
+在 `examples/monitor` 目录运行以下命令。程序将原始行号、测点与解析结果放进记录，只排除合格的校准行。即使筛选后位置改变，拒收报告仍指向原始第 3、5、7 行。只有数值策略可以在指定的 201 个输入上复核。整条处理流程由执行测试覆盖。
+
+```sh
+eidra link monitor.eidra --units sample,policy,stats --out joined.eidra
+eidra run joined.eidra --engine ref
+eidra compile joined.eidra
+eidra run joined.eib --json
+eidra test joined.eib
+eidra verify joined.eidra --function policy.usable --out policy.receipt.json
+eidra-audit joined.eidra policy.usable policy.receipt.json
+```
 
 ## Discover groups as rows arrive · 按实际流水自动分组
 

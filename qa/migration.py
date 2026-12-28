@@ -7,7 +7,7 @@ from switch_version import switch, select as activate
 
 WIN = sys.platform == 'win32'
 EXT = '.exe' if WIN else ''
-OLD, NEW = '0.5.0-alpha.1', '0.6.0-alpha.1'
+OLD, NEW = '0.6.0-alpha.1', '0.7.0-alpha.1'
 def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -60,6 +60,16 @@ def exercise(root, oldbin, newbin):
     proof=data/'old.receipt.json'
     run('compile',src,'--out',image)
     run('verify',src,'--out',proof)
+    # Capture a genuine opcode 25 image and compare the new tool's encoding.
+    for unit in Path('examples/stocktake').glob('*.eidra'):
+        shutil.copyfile(unit,data/unit.name)
+    stock=data/'linked.eidra'
+    fold=data/'fold.eib'
+    subprocess.run([tool().resolve(),'link','stock.eidra','--units','entry,totals,limits','--out',stock.name],
+                   cwd=data,check=True,capture_output=True,timeout=30)
+    run('compile',stock,'--out',fold)
+    groups=json.loads(run('run',fold,'--json'))['data']
+    assert groups['value'][3]['net']==27
     original={p:sha(p) for p in data.iterdir()}
     expected=run('run',image)
     def upgrade(expected_hash,smoke): return switch(root,NEW,expected_hash,smoke)
@@ -70,6 +80,10 @@ def exercise(root, oldbin, newbin):
     assert upgrade(valid,broken)=='rolled-back' and active.read_text()==OLD
     assert run('run',image)==expected
     assert upgrade(valid,image)=='active'
+    assert json.loads(run('run',fold,'--json'))['data']==groups
+    rebuilt=root/'rebuilt.eib'
+    run('compile',stock,'--out',rebuilt)
+    assert sha(rebuilt)==sha(fold)
     run(src,'normalize',proof,audit=True)
     assert json.loads(run('inspect',image,'--json'))['data']['executed'] is False
     run('compile',src,'--out',image,rc=2)
@@ -99,7 +113,7 @@ def exercise(root, oldbin, newbin):
             output,rss=measure(cmd)
             if label=='inventory': assert int(output)==sum(sizes)
             stats[label].append(rss)
-    print(json.dumps(dict(platform=sys.platform,old=OLD,new=NEW,upgrade='passed',rollback='passed',sizes=sizes,peakBytes=stats,oldImage=sha(image),receipt=sha(proof))))
+    print(json.dumps(dict(platform=sys.platform,old=OLD,new=NEW,upgrade='passed',rollback='passed',sizes=sizes,peakBytes=stats,oldImage=sha(image),foldImage=sha(fold),receipt=sha(proof))))
 
 if __name__=='__main__':
     if not __debug__: raise RuntimeError('Assertions required')

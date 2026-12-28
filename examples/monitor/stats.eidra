@@ -1,0 +1,18 @@
+edition 1;
+
+module stats {
+    fn begin(key: Text) -> Record(station: Text, sum: Int, count: Int, invalid: Int, last: Int) {
+        return record(station: key, sum: 0, count: 0, invalid: 0, last: 0);
+    }
+
+    fn update(acc: Record(station: Text, sum: Int, count: Int, invalid: Int, last: Int), item: Record(station: Text, line: Int, reading: IntResult)) -> Record(station: Text, sum: Int, count: Int, invalid: Int, last: Int)
+    requires ordered: item.line > acc.last;
+    ensures counted: result.count + result.invalid == acc.count + acc.invalid + 1;
+    ensures preserved: isOk(item.reading) || result.sum == acc.sum;
+    {
+        if isOk(item.reading) {
+            return record(station: acc.station, sum: acc.sum + valueOr(item.reading, 0), count: acc.count + 1, invalid: acc.invalid, last: item.line);
+        }
+        return record(station: acc.station, sum: acc.sum, count: acc.count, invalid: acc.invalid + 1, last: item.line);
+    }
+}

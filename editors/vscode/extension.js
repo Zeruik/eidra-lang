@@ -89,7 +89,7 @@ class Client {
             const timer = setTimeout(() => {
                 this.pending.delete(id);
                 reject(new Error('Eidra request timed out'));
-            }, 5000);
+            }, method === 'initialize' ? 20000 : 5000);
             this.pending.set(id, { resolve, reject, timer });
             this.send({ method, id, params });
         });
@@ -142,7 +142,12 @@ async function activate(context) {
     const diagnostics = vscode.languages.createDiagnosticCollection('eidra');
     const client = active = new Client(executable, diagnostics);
     context.subscriptions.push(diagnostics, { dispose: () => client.stop() });
-    await client.request('initialize', { processId: null, capabilities: {} });
+    try {
+        await client.request('initialize', { processId: null, capabilities: {} });
+    } catch (error) {
+        client.stop();
+        throw error;
+    }
     client.send({ method: 'initialized', params: {} });
     const query = (method, doc, position, extra = {}) => client.request('textDocument/' + method, {
         textDocument: { uri: uri(doc) }, position, ...extra

@@ -110,6 +110,8 @@ func (fr *frame) eval(e *core.Expr) value.Value {
 			return fr.result
 		}
 		return fr.slots[e.Slot]
+	case "collect":
+		return fr.collect(e)
 	case "fold":
 		return fr.fold(e)
 	case "field":

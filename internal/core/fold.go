@@ -2,19 +2,19 @@ package core
 
 import "strings"
 
-// Reducer references are declarations resolved by Check, never runtime data.
-type Reducer struct {
+// Target references are declarations resolved by Check, never runtime data.
+type Target struct {
 	Name string
 	Loc  Span
 }
 type Fold struct {
-	Init, Step Reducer
+	Init, Step Target
 	StateSlot  int
 }
 
-func (p *parser) reducer() Reducer {
+func (p *parser) target() Target {
 	id := p.need("name")
-	r := Reducer{id.Raw, id.Loc}
+	r := Target{id.Raw, id.Loc}
 	if p.match(".") {
 		id = p.need("name")
 		r.Name += "." + id.Raw
@@ -32,23 +32,23 @@ func (p *parser) foldExpr(e *Expr) {
 	p.need(",")
 	e.Args = []*Expr{p.expr(1)}
 	p.need(",")
-	init := p.reducer()
+	init := p.target()
 	p.need(",")
-	step := p.reducer()
+	step := p.target()
 	p.need(")")
 	e.Fold = &Fold{Init: init, Step: step}
 }
 
-func (c *checker) reducer(r *Reducer) *Func {
+func (c *checker) pureTarget(r *Target, form string) *Func {
 	if c.f.Module != "" && !strings.Contains(r.Name, ".") {
 		r.Name = c.f.Module + "." + r.Name
 	}
 	f := c.p.ByName[r.Name]
 	if f == nil || f.Test {
-		panic(Error("E1207", "names", r.Loc, "unknown reducer %s", r.Name))
+		panic(Error("E1207", "names", r.Loc, "unknown function %s", r.Name))
 	}
 	if f.Task {
-		panic(Error("E1401", "effect", r.Loc, "foldBy requires a pure function, found task %s", r.Name))
+		panic(Error("E1401", "effect", r.Loc, "%s requires a pure function, found task %s", form, r.Name))
 	}
 	c.functionRef(r.Loc, f)
 	return f
@@ -84,7 +84,7 @@ func (c *checker) checkFold(e *Expr) {
 	}
 	c.p.Projections = append(c.p.Projections, Projection{e.NameLoc, choices})
 	f := e.Fold
-	init := c.reducer(&f.Init)
+	init := c.pureTarget(&f.Init, "foldBy")
 	state := init.Return
 	if len(init.Params) != 1 || init.Params[0].Type != key || !state.Record() {
 		panic(Error("E1316", "type", f.Init.Loc, "expected initializer (%s) -> Record, found %s", key, Signature(init)))
@@ -99,7 +99,7 @@ func (c *checker) checkFold(e *Expr) {
 	if f.StateSlot < 0 {
 		panic(Error("E1317", "type", f.Init.Loc, "initializer must return a record containing %s: %s", e.Value, key))
 	}
-	step := c.reducer(&f.Step)
+	step := c.pureTarget(&f.Step, "foldBy")
 	if len(step.Params) != 2 || step.Params[0].Type != state || step.Params[1].Type != row || step.Return != state {
 		panic(Error("E1316", "type", f.Step.Loc, "expected step (%s, %s) -> %s, found %s", state, row, state, Signature(step)))
 	}

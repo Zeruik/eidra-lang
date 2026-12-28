@@ -33,13 +33,18 @@ type Fold struct {
 	Step      string `json:"step"`
 	StateSlot int    `json:"stateSlot"`
 }
+type Collection struct {
+	Mapper string `json:"mapper"`
+	Keep   string `json:"keep,omitempty"`
+}
 type Instruction struct {
-	Fold *Fold     `json:"fold,omitempty"`
-	Op   string    `json:"op"`
-	Type core.Type `json:"type,omitempty"`
-	N    int       `json:"n,omitempty"`
-	Text string    `json:"text,omitempty"`
-	Loc  core.Span `json:"span"`
+	Collect *Collection `json:"collect,omitempty"`
+	Fold    *Fold       `json:"fold,omitempty"`
+	Op      string      `json:"op"`
+	Type    core.Type   `json:"type,omitempty"`
+	N       int         `json:"n,omitempty"`
+	Text    string      `json:"text,omitempty"`
+	Loc     core.Span   `json:"span"`
 }
 type builder struct {
 	f            *Function
@@ -138,6 +143,10 @@ func (b *builder) expr(e *core.Expr) {
 		} else {
 			b.add("load", e.Type, e.Slot, "", e.Loc)
 		}
+	case "collect":
+		b.expr(e.Args[0])
+		plan := e.Collect
+		b.f.Code = append(b.f.Code, Instruction{Op: "collect", Type: e.Type, Loc: e.Loc, Collect: &Collection{Mapper: plan.Mapper.Name, Keep: plan.Keep.Name}})
 	case "fold":
 		b.expr(e.Args[0])
 		f := e.Fold

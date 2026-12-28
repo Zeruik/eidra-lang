@@ -1,0 +1,9 @@
+edition 1;
+
+module policy {
+    fn usable(n: Int in -100..100) -> Bool
+    ensures calibrated: result == (n >= -40 && n <= 80);
+    {
+        return n > -41 && n < 81;
+    }
+}
