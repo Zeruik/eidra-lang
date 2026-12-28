@@ -1,0 +1,23 @@
+edition 1;
+
+module deposit {
+    fn refund(days: Int in -1..31, cups: Int in 0..20, damaged: Bool) -> IntResult
+    requires dated: days >= 0;
+    ensures settlement: match(result,
+        .ok(cents) -> cups > 0 && days <= 30 && !damaged && cents == 25 * cups,
+        .err(code) -> (cups == 0 && code == "empty") ||
+            (cups > 0 && days > 30 && code == "late") ||
+            (cups > 0 && days <= 30 && damaged && code == "damaged"));
+    {
+        if cups == 0 {
+            return errInt("empty");
+        }
+        if days > 30 {
+            return errInt("late");
+        }
+        if damaged {
+            return errInt("damaged");
+        }
+        return okInt(cups * 25);
+    }
+}

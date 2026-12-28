@@ -7,7 +7,7 @@ from switch_version import switch, select as activate
 
 WIN = sys.platform == 'win32'
 EXT = '.exe' if WIN else ''
-OLD, NEW = '0.7.0-alpha.1', '0.8.0-alpha.1'
+OLD, NEW = '0.8.0-alpha.1', '0.9.0-alpha.1'
 def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -98,17 +98,29 @@ def exercise(root, oldbin, newbin):
     run('compile',src,'--out',newer)
     run('verify',src,'--out',receipt)
     assert sha(newer)==sha(image) and sha(receipt)==sha(proof)
+    outcome=root/'deposit.eidra'
+    shutil.copyfile('examples/returns/deposit.eidra',outcome)
+    tagged=root/'tagged.receipt.json'
+    run('verify',outcome,'--function','deposit.refund','--out',tagged)
+    run(outcome,'deposit.refund',tagged,audit=True)
     decision=root/'decision.eidra'
     decision.write_text('edition 1;fn main()->Int{return match(okInt(7),.ok(x)->x,.err(e)->1/0);}')
     decision_image=root/'decision.eib'
     run('compile',decision,'--out',decision_image)
     old_hash=sha(oldbin/('eidra'+EXT))
-    assert switch(root,OLD,old_hash,decision_image)=='rolled-back' and active.read_text()==NEW
+    assert switch(root,OLD,old_hash,decision_image)=='active'
+    assert run('version').decode()=='eidra '+OLD
+    previous=root/'previous.eib'
+    run('compile',decision,'--out',previous)
+    assert sha(previous)==sha(decision_image)
+    run(outcome,'deposit.refund',tagged,rc=1,audit=True)
+    run('verify',outcome,'--function','deposit.refund',rc=3)
     assert run('run',decision_image)==b'7'
-    assert switch(root,OLD,old_hash,newer)=='active'
+
     assert run('run',newer)==expected
     run(src,'normalize',receipt,audit=True)
     assert upgrade(valid,image)=='active'
+    run(outcome,'deposit.refund',tagged,audit=True)
     # Compute actual release asset size totals from the verified binary files.
     sizes=[p.stat().st_size for p in [oldbin/('eidra'+EXT),newbin/('eidra'+EXT),oldbin/('eidra-audit'+EXT),newbin/('eidra-audit'+EXT)]]
     work=root/'inventory.eidra'
@@ -120,7 +132,7 @@ def exercise(root, oldbin, newbin):
             output,rss=measure(cmd)
             if label=='inventory': assert int(output)==sum(sizes)
             stats[label].append(rss)
-    print(json.dumps(dict(platform=sys.platform,old=OLD,new=NEW,upgrade='passed',rollback='passed',sizes=sizes,peakBytes=stats,oldImage=sha(image),collectImage=sha(fold),receipt=sha(proof))))
+    print(json.dumps(dict(platform=sys.platform,old=OLD,new=NEW,upgrade='passed',rollback='passed',sizes=sizes,peakBytes=stats,oldImage=sha(image),collectImage=sha(fold),decisionImage=sha(decision_image),outcomeReceipt=sha(tagged),receipt=sha(proof))))
 
 if __name__=='__main__':
     if not __debug__: raise RuntimeError('Assertions required')

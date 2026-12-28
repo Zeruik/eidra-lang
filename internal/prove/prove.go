@@ -13,6 +13,21 @@ import (
 	"github.com/Zeruik/eidra-lang/internal/witness"
 )
 
+func validLiteral(code string) bool {
+	if len(code) < 1 || len(code) > 32 {
+		return false
+	}
+	for i, c := range code {
+		if c >= 'a' && c <= 'z' {
+			continue
+		}
+		if i == 0 || !(c == '_' || c >= '0' && c <= '9') {
+			return false
+		}
+	}
+	return true
+}
+
 type Failure struct {
 	Inputs map[string]any `json:"inputs"`
 	Call   string         `json:"call"`
@@ -65,11 +80,15 @@ func Verify(p *core.Program, name string) Report {
 	}
 	r.Function = target
 	f := p.ByName[target]
-	if f.FirstMatch.End != 0 {
+	tagged := f.Return == core.IntResult
+	if tagged {
+		r.Rule = witness.OutcomeRule
+	}
+	if !tagged && f.FirstMatch.End != 0 {
 		return r.unknown(f.FirstMatch, "match is outside "+witness.Rule+" even on an unreachable path. Verify a separate bounded scalar policy.")
 	}
-	if f.Task || f.Test || len(f.Ensures) == 0 || !(f.Return == core.Int || f.Return == core.Bool) {
-		return r.unknown(f.NameLoc, "need a pure Int or Bool function with ensures")
+	if f.Task || f.Test || len(f.Ensures) == 0 || !(tagged || f.Return == core.Int || f.Return == core.Bool) {
+		return r.unknown(f.NameLoc, "need a pure Int, Bool or IntResult function with ensures")
 	}
 	total := 1
 	widths := make([]int, len(f.Params))
@@ -94,9 +113,18 @@ func Verify(p *core.Program, name string) Report {
 	}
 	r.Size = total
 	work := 1
+	var codeBinding *core.Binding
 	var expr func(*core.Expr) bool
 	expr = func(x *core.Expr) bool {
 		work++
+		if codeBinding != nil && (x.Op == "==" || x.Op == "!=") && x.Args[0].Type == core.Text {
+			work += 2
+			a, b := x.Args[0], x.Args[1]
+			if a.Op == "text" {
+				a, b = b, a
+			}
+			return a.Op == "name" && a.Slot == codeBinding.Slot && b.Op == "text" && validLiteral(b.Value)
+		}
 		if x.Op == "match" || x.Op == "call" || x.Op == "index" || x.Op == "list" || x.Type != core.Int && x.Type != core.Bool {
 			return false
 		}
@@ -107,9 +135,26 @@ func Verify(p *core.Program, name string) Report {
 		}
 		return true
 	}
-	for _, cs := range [][]core.Clause{f.Requires, f.Ensures} {
+	for group, cs := range [][]core.Clause{f.Requires, f.Ensures} {
 		for _, cl := range cs {
 			r.Obligations = append(r.Obligations, f.Obligation(cl.ID))
+			if tagged && group == 1 {
+				x := cl.Value
+				if x.Op != "match" || x.Args[0].Op != "name" || x.Args[0].Value != "result" {
+					return r.unknown(x.Loc, "each IntResult postcondition must match result directly")
+				}
+				work += 2
+				if !expr(x.Args[1]) {
+					return r.unknown(x.Args[1].Loc, "unsupported success predicate")
+				}
+				codeBinding = &x.Match.Err
+				good := expr(x.Args[2])
+				codeBinding = nil
+				if !good {
+					return r.unknown(x.Args[2].Loc, "unsupported error predicate. Compare the error binder to a literal code.")
+				}
+				continue
+			}
 			if !expr(cl.Value) {
 				return r.unknown(cl.Loc, "unsupported expression in contract")
 			}
@@ -125,6 +170,27 @@ func Verify(p *core.Program, name string) Report {
 				r.Obligations = append(r.Obligations, f.Obligation(s.ID))
 			default:
 				return s
+			}
+			if tagged && s.Op == "return" {
+				x := s.Value
+				if x.Op != "call" || len(x.Args) != 1 {
+					return s
+				}
+				work++
+				switch x.Value {
+				case "$okInt":
+					if !expr(x.Args[0]) {
+						return s
+					}
+				case "$errInt":
+					work++
+					if x.Args[0].Op != "text" || !validLiteral(x.Args[0].Value) {
+						return s
+					}
+				default:
+					return s
+				}
+				continue
 			}
 			if !expr(s.Value) {
 				return s
@@ -145,9 +211,10 @@ func Verify(p *core.Program, name string) Report {
 		return r.unknown(f.NameLoc, "finite replay work limit exceeded")
 	}
 	rec := witness.Receipt{
-		Schema: witness.Schema, Rule: witness.Rule, Edition: core.Edition, Source: core.Digest(p.Source),
+		Schema: witness.Schema, Rule: r.Rule, Edition: core.Edition, Source: core.Digest(p.Source),
 		Function: f.Key(), Obligations: r.Obligations, Size: total,
 	}
+	successes := 0
 	args := make([]value.Value, len(f.Params))
 	for row := 0; row < total; row++ {
 		k := row
@@ -181,11 +248,17 @@ func Verify(p *core.Program, name string) Report {
 			rec.Rows = append(rec.Rows, "-")
 			continue
 		}
+		if tagged && res.Value.B {
+			successes++
+		}
 		rec.Rows = append(rec.Rows, res.Value.String())
 		r.Accepted++
 	}
 	if r.Accepted == 0 {
 		return r.unknown(f.NameLoc, "no input satisfies the preconditions")
+	}
+	if tagged && (successes == 0 || successes == r.Accepted) {
+		return r.unknown(f.NameLoc, "finite-int-result/1 needs both success and error among admitted inputs")
 	}
 	rec.Accepted = r.Accepted
 	raw := rec.Bytes()

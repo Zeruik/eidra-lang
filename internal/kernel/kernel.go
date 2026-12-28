@@ -1,4 +1,4 @@
-// Package kernel independently checks the finite-int-bool/1 rule.
+// Package kernel independently checks the scalar and tagged finite rules.
 // It intentionally avoids value, ref, ir, bytecode, vm and prove.
 package kernel
 
@@ -41,10 +41,12 @@ func Verify(src, name string, raw []byte) (witness.Receipt, *core.Diagnostic) {
 // All supported paths are checked before considering any input. An unsupported
 // statement hidden behind a false guard cannot be smuggled into the fragment.
 type audit struct {
-	f     *core.Func
-	env   map[string]scalar
-	nodes int
-	ids   []string
+	f               *core.Func
+	env             map[string]scalar
+	nodes           int
+	ids             []string
+	reason          string
+	sawOK, sawError bool
 }
 
 func (a *audit) exprOK(x *core.Expr) bool {
@@ -52,6 +54,15 @@ func (a *audit) exprOK(x *core.Expr) bool {
 		return false
 	}
 	a.nodes++
+	if a.reason != "" && (x.Op == "==" || x.Op == "!=") && x.Args[0].Type == core.Text {
+		a.nodes += 2
+		for i, operand := range x.Args {
+			if operand.Op == "name" && operand.Value == a.reason && codeLiteral(x.Args[1-i]) {
+				return true
+			}
+		}
+		return false
+	}
 	switch x.Op {
 	case "int", "bool", "name", "neg", "!", "+", "-", "*", "/", "%", "==", "!=", "<", "<=", ">", ">=", "&&", "||":
 	default:
@@ -68,7 +79,14 @@ func (a *audit) bodyOK(body []*core.Stmt) bool {
 	for _, s := range body {
 		a.nodes++
 		switch s.Op {
-		case "let", "return":
+		case "return":
+			if a.f.Return == core.IntResult {
+				if !a.constructorOK(s.Value) {
+					return false
+				}
+				continue
+			}
+		case "let":
 		case "assert":
 			a.ids = append(a.ids, a.f.Obligation(s.ID))
 		case "if":
@@ -87,7 +105,7 @@ func (a *audit) bodyOK(body []*core.Stmt) bool {
 
 func derive(p *core.Program, name string) (rec witness.Receipt, d *core.Diagnostic) {
 	f := p.ByName[name]
-	if f == nil || f.Task || f.Test || len(f.Ensures) == 0 || (f.Return != core.Int && f.Return != core.Bool) {
+	if f == nil || f.Task || f.Test || len(f.Ensures) == 0 || (f.Return != core.Int && f.Return != core.Bool && f.Return != core.IntResult) {
 		return rec, invalid("ineligible function")
 	}
 	a := audit{f: f, nodes: 1, env: make(map[string]scalar)}
@@ -110,9 +128,15 @@ func derive(p *core.Program, name string) (rec witness.Receipt, d *core.Diagnost
 	if !size.IsInt64() || size.Int64() > witness.MaxCases {
 		return rec, invalid("domain limit reached")
 	}
-	for _, group := range [][]core.Clause{f.Requires, f.Ensures} {
+	for i, group := range [][]core.Clause{f.Requires, f.Ensures} {
 		for _, c := range group {
 			a.ids = append(a.ids, f.Obligation(c.ID))
+			if i == 1 && f.Return == core.IntResult {
+				if !a.outcomeOK(c.Value) {
+					return rec, invalid("unsupported outcome contract")
+				}
+				continue
+			}
 			if !a.exprOK(c.Value) {
 				return rec, invalid("unsupported contract")
 			}
@@ -122,6 +146,9 @@ func derive(p *core.Program, name string) (rec witness.Receipt, d *core.Diagnost
 		return rec, invalid("unsupported body or work limit")
 	}
 	rec = witness.Receipt{Schema: witness.Schema, Rule: witness.Rule, Edition: core.Edition, Source: core.Digest(p.Source), Function: f.Key(), Obligations: a.ids, Size: int(size.Int64())}
+	if f.Return == core.IntResult {
+		rec.Rule = witness.OutcomeRule
+	}
 	defer func() {
 		if failure := recover(); failure != nil {
 			if diag, ok := failure.(*core.Diagnostic); ok {
@@ -163,12 +190,16 @@ func derive(p *core.Program, name string) (rec witness.Receipt, d *core.Diagnost
 	if len(rec.Rows) != rec.Size || rec.Accepted == 0 {
 		return witness.Receipt{}, invalid("vacuous or incomplete domain")
 	}
+	if f.Return == core.IntResult && !(a.sawOK && a.sawError) {
+		return witness.Receipt{}, invalid("both admitted outcome variants are required")
+	}
 	return rec, nil
 }
 
 type scalar struct {
-	n *big.Int
-	b bool
+	n    *big.Int
+	b    bool
+	code string
 }
 
 func number(n int64) scalar { return scalar{n: big.NewInt(n)} }
@@ -192,11 +223,28 @@ func (a *audit) row() string {
 	}
 	a.env["result"] = result
 	for _, c := range a.f.Ensures {
-		if !a.eval(c.Value).b {
+		var holds bool
+		if a.f.Return == core.IntResult {
+			holds = a.checkOutcome(c.Value, result)
+		} else {
+			holds = a.eval(c.Value).b
+		}
+		if !holds {
 			panic(core.Error("E4102", "audit", c.Loc, "false postcondition").For(a.f.Obligation(c.ID)))
 		}
 	}
 	delete(a.env, "result")
+	if a.f.Return == core.IntResult {
+		if result.n != nil {
+			a.sawOK = true
+			return "ok(" + result.n.String() + ")"
+		}
+		if result.code == "" {
+			panic(invalid("missing outcome payload"))
+		}
+		a.sawError = true
+		return "error(" + result.code + ")"
+	}
 	if result.n != nil {
 		return result.n.String()
 	}
@@ -211,6 +259,13 @@ func (a *audit) block(body []*core.Stmt) (scalar, bool) {
 		}
 	}()
 	for _, s := range body {
+		if s.Op == "return" && a.f.Return == core.IntResult {
+			x := s.Value
+			if x.Value == "$errInt" {
+				return scalar{code: x.Args[0].Value}, true
+			}
+			return a.eval(x.Args[0]), true
+		}
 		v := a.eval(s.Value)
 		switch s.Op {
 		case "let":
@@ -245,6 +300,8 @@ func (a *audit) eval(x *core.Expr) scalar {
 			panic(invalid("undefined variable"))
 		}
 		return v
+	case "text":
+		return scalar{code: x.Value}
 	case "bool":
 		return truth(x.Value == "true")
 	case "int":
@@ -292,6 +349,9 @@ func (a *audit) eval(x *core.Expr) scalar {
 		return truth(l.n.Cmp(r.n) >= 0)
 	case "==", "!=":
 		eq := l.b == r.b
+		if x.Args[0].Type == core.Text {
+			eq = l.code == r.code
+		}
 		if l.n != nil {
 			eq = l.n.Cmp(r.n) == 0
 		}

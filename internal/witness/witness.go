@@ -4,10 +4,11 @@ package witness
 import "encoding/json"
 
 const (
-	Schema   = "eidra.receipt/1"
-	Rule     = "finite-int-bool/1"
-	MaxCases = 4096
-	MaxWork  = 1000000
+	Schema      = "eidra.receipt/1"
+	Rule        = "finite-int-bool/1"
+	OutcomeRule = "finite-int-result/1"
+	MaxCases    = 4096
+	MaxWork     = 1000000
 )
 
 type Receipt struct {
@@ -23,7 +24,7 @@ type Receipt struct {
 }
 
 // Rows are in lexicographic parameter order. A dash marks a false precondition.
-// All other entries are canonical decimal Int or lowercase Bool results.
+// Other entries encode a scalar, or ok(decimal) / error(code) under OutcomeRule.
 func (r Receipt) Bytes() []byte {
 	data, err := json.Marshal(r)
 	if err != nil {

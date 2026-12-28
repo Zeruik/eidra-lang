@@ -1,3 +1,16 @@
+# 0.9.0-alpha.1 · TechABJ
+
+[Outcome replay](OUTCOME.md) · [Returns](../examples/returns) · [Editor evidence](outcome-host.json)
+
+The 0.8 CLI rejected the deposit contract at the first match. Under finite-int-result/1 a separate evaluator verifies typed outcomes on both arms. The original scalar rule and VM semantics remain unchanged. This rule checks the written contract. It cannot decide whether a policy itself is desirable.
+
+- internal/prove/outcome_test.go checks 1,386 rows against both engines, including 42 excluded calls that trap when run normally. It checks code literals, shadowed constructors, multiple postconditions, one-sided coverage, unsupported dead code, the 4,096 limit and an arithmetic trap.
+- qa/outcome.py compares every row against a Python calculation. It rejects changes to the rule, tag, code, amount, exclusions and length. Reordering checks exposes the late empty return. Changing both the policy and its contract then passes verification separately but comparing tables still reports the first changed reason.
+- Windows VS Code 1.135.0 resolved the refund declaration and showed the new rule. It invalidated a result on edit, exposed a one-cent multiplier mutant, reported unsupported text length as unknown and recovered the original digest after repair. The old unbounded invoice charge remains unknown at its unbounded parameter.
+- No new execution opcode or external dependency. No claim of verified callers, compiler correctness, model invocation, signing or vulnerability scanning.
+
+退款策略的 1,344 个有效输入覆盖 620 次成功和 724 次拒绝。42 个排除项不计入分支覆盖。标量规则继续拒绝包含 match 的函数。
+
 # 0.8.0-alpha.1 · TechABJ
 
 [Decision and semantics](MATCH.md) · [Invoice](../examples/invoice) · [Windows VS Code evidence](match-host.json)

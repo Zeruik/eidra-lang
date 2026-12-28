@@ -1,6 +1,6 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.8.0-alpha.1
+# Eidra Language · 0.9.0-alpha.1
 
 **Define what must hold. Build what can be checked.**
 
@@ -8,11 +8,28 @@ Eidra is a small, offline programming language with checked arithmetic, named co
 
 Eidra 是面向人和编程助手的离线语言实验。源码可以直接解释，也可以编译成可移植字节码。失败时可以定位到具体契约，把反例生成回归用例，再用独立程序复核新证书。
 
+## Verify both outcomes · 同时核验成功和失败
+
+The [deposit example](examples/returns) refunds 25 cents per eligible cup. Empty returns take priority over lateness. A price-only comparison would miss a change from `empty` to `late`. The [finite-int-result/1 rule](docs/OUTCOME.md) checks the exact tag and payload for every admitted input and requires both success and failure to occur. The example policy has 1,344 admitted inputs and 42 exclusions. Only the policy is certified.
+
+在 examples/returns 中使用 0.9 工具。退款策略需要同时核验金额和拒绝原因。即使所有成功退款金额相同，compare 也能找出错误码优先级的差异。只有指定的有限函数获得证书。运行整个程序时仍检查契约。
+
+```sh
+eidra link returns.eidra --units deposit --out batch.eidra
+eidra run batch.eidra --engine ref
+eidra compile batch.eidra
+eidra run batch.eib --json
+eidra verify batch.eidra --function deposit.refund --out refund.receipt.json
+eidra-audit batch.eidra deposit.refund refund.receipt.json
+```
+
+In VS Code open deposit.eidra and verify refund at the cursor. Change the multiplier from 25 to 24 in its return statement. Verify again to find deposit.refund(0, 1, false). Restore the multiplier to reproduce the original receipt digest.
+
 ## Exhaustive result matching · 穷尽匹配
 
-Eidra 0.8 adds [exhaustive IntResult matching](docs/MATCH.md). Published 0.7 tools do not parse the new form. The four [invoice](examples/invoice) files use integer cents, retain the first error and distinguish an accepted zero from rejection. Run these commands inside examples/invoice using the 0.8 tools.
+Eidra 0.8 adds [exhaustive IntResult matching](docs/MATCH.md). Published 0.7 tools do not parse the new form. The four [invoice](examples/invoice) files use integer cents, retain the first error and distinguish an accepted zero from rejection. Run these commands inside examples/invoice using 0.8 or newer.
 
-0.8 支持穷尽匹配。请使用 0.8 工具，在 examples/invoice 中运行。程序先检查数量，再处理单价。无效数量不会触发单价计算。第 2 行金额为零，仍计入成功交易。旧版本可继续使用原有的 valueOr，备用值仍会求值。
+0.8 支持穷尽匹配。请使用 0.8 或更新版本，在 examples/invoice 中运行。程序先检查数量，再处理单价。无效数量不会触发单价计算。第 2 行金额为零，仍计入成功交易。旧版本可继续使用原有的 valueOr，备用值仍会求值。
 
 ```sh
 eidra link invoice.eidra --units billing,policy,ledger --out combined.eidra
@@ -24,7 +41,7 @@ eidra verify combined.eidra --function policy.allowed --out quantity.receipt.jso
 eidra-audit combined.eidra policy.allowed quantity.receipt.json
 ```
 
-Only the numeric quantity policy is eligible for finite replay here. The matching logic is tested by execution. 仅数量策略的 111 个输入经过独立有限复核。含 match 的函数返回 proof_unknown。
+Only the numeric quantity policy is eligible for finite replay here. The matching logic is tested by execution. 仅数量策略的 111 个输入经过独立有限复核。此示例中的匹配函数超出范围，返回 proof_unknown。
 
 [Upgrade and rollback · 升级与回退](docs/UPGRADE.md) · Inspect old images without executing them with `eidra inspect sample.eib --json`.
 

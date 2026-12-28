@@ -79,6 +79,7 @@
   },
   "proof": {
     "rule": "finite-int-bool/1",
+    "rules": ["finite-int-bool/1", "finite-int-result/1"],
     "maxCases": 4096,
     "maxWork": 1000000,
     "accepted": "proved-in-subset",

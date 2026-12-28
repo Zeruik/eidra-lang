@@ -70,8 +70,8 @@ exports.run=async()=>{
   const unsupported=await verify('charge');
   assert.equal(unsupported.status,'proof_unknown');
   assert.equal(unsupported.visited,0);
-  assert.equal(policy.getText(policyEditor.selection),'match');
-  report.steps.push('charge unknown at match');save();
+  assert.equal(policy.getText(policyEditor.selection),'units');
+  report.steps.push('charge unknown at unbounded units');save();
   const bounded=await verify('allowed');
   assert.equal(bounded.status,'proved-in-subset');
   assert.equal(bounded.admissible,111);

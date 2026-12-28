@@ -1,0 +1,53 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "returns.eidra",
+      "E1601"
+    ],
+    [
+      "returns.eidra",
+      "clean"
+    ],
+    "jump refund",
+    [
+      "deposit.eidra",
+      "finite-int-result/1"
+    ],
+    [
+      "deposit.eidra",
+      "W4102"
+    ],
+    [
+      "deposit.eidra",
+      "E2101"
+    ],
+    "deposit.refund(0, 1, false)",
+    [
+      "deposit.eidra",
+      "W4102"
+    ],
+    [
+      "deposit.eidra",
+      "finite-int-result/1"
+    ],
+    [
+      "deposit.eidra",
+      "W4102"
+    ],
+    [
+      "deposit.eidra",
+      "E4000"
+    ],
+    [
+      "deposit.eidra",
+      "W4102"
+    ],
+    [
+      "deposit.eidra",
+      "finite-int-result/1"
+    ]
+  ],
+  "activationMs": 1206,
+  "success": true
+}

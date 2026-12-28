@@ -1,0 +1,38 @@
+edition 1;
+import deposit;
+
+fn assess(line: Int, claim: Record(days: Int, cups: Int, damaged: Bool)) -> Record(line: Int, payment: IntResult)
+ensures original: result.line == line;
+{
+    if claim.days < 0 || claim.days > 31 || claim.cups < 0 || claim.cups > 20 {
+        return record(line: line, payment: errInt("review"));
+    }
+    return record(line: line, payment: deposit.refund(claim.days, claim.cups, claim.damaged));
+}
+
+task main() -> Int {
+    let claims = [
+        record(days: 30, cups: 20, damaged: false),
+        record(days: 31, cups: 0, damaged: true),
+        record(days: 31, cups: 2, damaged: true),
+        record(days: 15, cups: 2, damaged: true),
+        record(days: -1, cups: 4, damaged: false),
+        record(days: 0, cups: 1, damaged: false)
+    ];
+    let rows = collect(-> assess, claims);
+    var total = 0;
+    var i = 0;
+    while i < len(rows)
+    decreases len(rows) - i;
+    {
+        let item = rows[i];
+        show text(item.line) + " " + match(item.payment, .ok(n) -> text(n) + " cents", .err(c) -> c);
+        set total = total + match(item.payment, .ok(n) -> n, .err(c) -> 0);
+        set i = i + 1;
+    }
+    return total;
+}
+
+test lateEmpty {
+    assert priority: match(deposit.refund(31, 0, false), .ok(n) -> false, .err(c) -> c == "empty");
+}

@@ -246,7 +246,7 @@ async function activate(context) {
                 v.diagnostic ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Information;
             const note = new vscode.Diagnostic(loc, message, severity);
             note.source = 'eidra';
-            note.code = v.diagnostic?.code || 'finite-int-bool/1';
+            note.code = v.diagnostic?.code || v.rule;
             checks.set(doc.uri, [note]);
             if (v.diagnostic && editor === vscode.window.activeTextEditor) {
                 editor.selection = new vscode.Selection(loc.start, loc.end);
