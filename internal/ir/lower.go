@@ -1,0 +1,158 @@
+// Package ir lowers edition 1 trees to a typed, symbolic stack IR.
+// The IR owns all control flow, including short circuit and postcondition joins.
+package ir
+
+import "github.com/Zeruik/eidra-lang/internal/core"
+
+const Version = 1
+
+type Module struct {
+	Version   int        `json:"ir"`
+	Edition   int        `json:"edition"`
+	Digest    string     `json:"sourceSha256"`
+	Functions []Function `json:"functions"`
+}
+type Function struct {
+	Name     string        `json:"name"`
+	Loc      core.Span     `json:"span"`
+	Params   []Parameter   `json:"params,omitempty"`
+	Slots    []core.Type   `json:"slots,omitempty"`
+	Result   core.Type     `json:"result,omitempty"`
+	IsTask   bool          `json:"task,omitempty"`
+	IsTest   bool          `json:"test,omitempty"`
+	Measures int           `json:"measures,omitempty"`
+	Code     []Instruction `json:"code"`
+}
+type Parameter struct {
+	Name  string       `json:"name"`
+	Range *core.Domain `json:"range,omitempty"`
+	Loc   core.Span    `json:"span"`
+}
+type Instruction struct {
+	Op   string    `json:"op"`
+	Type core.Type `json:"type,omitempty"`
+	N    int       `json:"n,omitempty"`
+	Text string    `json:"text,omitempty"`
+	Loc  core.Span `json:"span"`
+}
+type builder struct {
+	f            *Function
+	labels, exit int
+}
+
+func Lower(p *core.Program) Module {
+	m := Module{Version: Version, Edition: core.Edition, Digest: core.Digest(p.Source)}
+	for _, fn := range p.Functions {
+		f := Function{Name: fn.Key(), Loc: fn.NameLoc, Slots: append([]core.Type(nil), fn.Slots...), Result: fn.Return, IsTask: fn.Task, IsTest: fn.Test}
+		for _, param := range fn.Params {
+			f.Params = append(f.Params, Parameter{param.Name, param.Range, param.Loc})
+		}
+		b := builder{f: &f}
+		b.exit = b.label()
+		for _, r := range fn.Requires {
+			b.contract("requires", r)
+		}
+		b.body(fn.Body)
+		b.mark(b.exit, fn.NameLoc)
+		for _, r := range fn.Ensures {
+			b.contract("ensures", r)
+		}
+		b.add("finish", fn.Return, 0, "", fn.NameLoc)
+		m.Functions = append(m.Functions, f)
+	}
+	return m
+}
+func (b *builder) label() int               { b.labels++; return b.labels }
+func (b *builder) mark(id int, s core.Span) { b.add("label", "", id, "", s) }
+func (b *builder) add(op string, t core.Type, n int, text string, loc core.Span) {
+	b.f.Code = append(b.f.Code, Instruction{op, t, n, text, loc})
+}
+func (b *builder) contract(kind string, r core.Clause) {
+	b.expr(r.Value)
+	b.add(kind, core.Bool, 0, b.f.Name+"#"+r.ID, r.Loc)
+}
+func (b *builder) body(ss []*core.Stmt) {
+	for _, s := range ss {
+		b.add("tick", "", 0, "", s.Loc)
+		switch s.Op {
+		case "let", "var", "set":
+			b.expr(s.Value)
+			b.add("store", s.Binding.Type, s.Binding.Slot, "", s.Loc)
+		case "return":
+			b.expr(s.Value)
+			b.add("save", s.Value.Type, 0, "", s.Loc)
+			b.add("jump", "", b.exit, "", s.Loc)
+		case "assert":
+			b.contract("assert", core.Clause{ID: s.ID, Loc: s.Loc, Value: s.Value})
+		case "show":
+			b.expr(s.Value)
+			b.add("show", core.Text, 0, "", s.Loc)
+		case "if":
+			no, done := b.label(), b.label()
+			b.expr(s.Value)
+			b.add("branchFalse", core.Bool, no, "", s.Loc)
+			b.body(s.Then)
+			b.add("jump", "", done, "", s.Loc)
+			b.mark(no, s.Loc)
+			b.body(s.Else)
+			b.mark(done, s.Loc)
+		case "while":
+			head, end := b.label(), b.label()
+			measure := b.f.Measures
+			if s.Decreases != nil {
+				b.f.Measures++
+				b.add("reset", core.Int, measure, "", s.Loc)
+			}
+			b.mark(head, s.Loc)
+			for _, c := range s.Invariants {
+				b.contract("invariant", c)
+			}
+			b.expr(s.Value)
+			b.add("branchFalse", core.Bool, end, "", s.Loc)
+			if e := s.Decreases; e != nil {
+				b.expr(e)
+				b.add("decrease", core.Int, measure, b.f.Name+"#decreases", e.Loc)
+			}
+			b.body(s.Then)
+			b.add("jump", "", head, "", s.Loc)
+			b.mark(end, s.Loc)
+		default:
+			panic("unhandled statement")
+		}
+	}
+}
+func (b *builder) expr(e *core.Expr) {
+	b.add("tick", "", 0, "", e.Loc)
+	switch e.Op {
+	case "int", "text", "bool":
+		b.add("literal", e.Type, 0, e.Value, e.Loc)
+	case "name":
+		if e.Slot == -1 {
+			b.add("result", e.Type, 0, "", e.Loc)
+		} else {
+			b.add("load", e.Type, e.Slot, "", e.Loc)
+		}
+	case "call", "list":
+		for _, a := range e.Args {
+			b.expr(a)
+		}
+		kind := e.Op
+		if kind == "call" && core.Builtin(e.Value) {
+			kind = "builtin"
+		}
+		b.add(kind, e.Type, len(e.Args), e.Value, e.Loc)
+	case "neg", "!":
+		b.expr(e.Args[0])
+		b.add("unary", e.Type, 0, e.Op, e.Loc)
+	case "&&", "||":
+		join := b.label()
+		b.expr(e.Args[0])
+		b.add("short", core.Bool, join, e.Op, e.Loc)
+		b.expr(e.Args[1])
+		b.mark(join, e.Loc)
+	default:
+		b.expr(e.Args[0])
+		b.expr(e.Args[1])
+		b.add("binary", e.Type, 0, e.Op, e.Loc)
+	}
+}

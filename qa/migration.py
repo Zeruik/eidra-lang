@@ -1,0 +1,107 @@
+"""Exercise two trusted, versioned portable installations and read real OS high water marks."""
+from pathlib import Path
+import ctypes, hashlib, json, os, shutil, subprocess, sys, tempfile
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
+from switch_version import switch, select as activate
+
+WIN = sys.platform == 'win32'
+EXT = '.exe' if WIN else ''
+OLD, NEW = '0.1.0-alpha', '0.1.1-alpha.1'
+def sha(p):
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+def peak(proc):
+    class Memory(ctypes.Structure):
+        _fields_ = [('cb',ctypes.c_uint32),('faults',ctypes.c_uint32),('peak',ctypes.c_size_t),('rest',ctypes.c_size_t*7)]
+    mem = Memory()
+    mem.cb = ctypes.sizeof(mem)
+    if not ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.c_void_p(int(proc._handle)),ctypes.byref(mem),mem.cb):
+        raise ctypes.WinError()
+    return mem.peak
+
+def measure(command):
+    if not WIN:
+        command=['/usr/bin/time','-f','%M',*command]
+    with subprocess.Popen(command,stdout=subprocess.PIPE,stderr=subprocess.PIPE) as p:
+        out,err=p.communicate(timeout=30)
+        assert p.returncode==0,(command,err)
+        rss=peak(p) if WIN else int(err.strip())*1024
+        assert rss>0
+        return out,rss
+
+def exercise(root, oldbin, newbin):
+    active=root/'active'
+    def select(version): activate(root,version)
+    def tool(audit=False):
+        version=active.read_text(encoding='ascii')
+        assert version in (OLD,NEW)
+        return root/version/'bin'/(('eidra-audit' if audit else 'eidra')+EXT)
+    def run(*args, rc=0, audit=False):
+        p=subprocess.run([tool(audit), *args],capture_output=True,timeout=30)
+        assert p.returncode==rc,(args,p.stdout,p.stderr)
+        return p.stdout.strip()
+    for version,src in [(OLD,oldbin),(NEW,newbin)]:
+        dest=root/version/'bin'
+        dest.mkdir(parents=True)
+        for name in ('eidra','eidra-audit'):
+            original=src/(name+EXT)
+            target=dest/original.name
+            shutil.copyfile(original,target)
+            if not os.access(target,os.X_OK): target.chmod(0o755)
+            assert sha(original)==sha(target)
+    select(OLD)
+    assert run('version').decode()=='eidra '+OLD
+    data=root/'用户 数据'
+    data.mkdir()
+    src=data/'signal.eidra'
+    shutil.copyfile('examples/signal.eidra',src)
+    image=data/'old.eib'
+    proof=data/'old.receipt.json'
+    run('compile',src,'--out',image)
+    run('verify',src,'--out',proof)
+    original={p:sha(p) for p in data.iterdir()}
+    expected=run('run',image)
+    def upgrade(expected_hash,smoke): return switch(root,NEW,expected_hash,smoke)
+    broken=root/'broken.eib'
+    broken.write_bytes(image.read_bytes()[:-1])
+    valid=sha(newbin/('eidra'+EXT))
+    assert upgrade('0'*64,image)=='rejected' and active.read_text()==OLD
+    assert upgrade(valid,broken)=='rolled-back' and active.read_text()==OLD
+    assert run('run',image)==expected
+    assert upgrade(valid,image)=='active'
+    run(src,'normalize',proof,audit=True)
+    assert json.loads(run('inspect',image,'--json'))['data']['executed'] is False
+    run('compile',src,'--out',image,rc=2)
+    assert all(sha(p)==digest for p,digest in original.items())
+    # A program that would fail if inspect attempted execution.
+    trap=root/'trap.eib'
+    run('compile','examples/fail/ceiling.eidra','--out',trap)
+    run('inspect',trap)
+    run('run',trap,rc=1)
+    newer=root/'new.eib'
+    receipt=root/'new.receipt.json'
+    run('compile',src,'--out',newer)
+    run('verify',src,'--out',receipt)
+    assert sha(newer)==sha(image) and sha(receipt)==sha(proof)
+    assert switch(root,OLD,sha(oldbin/('eidra'+EXT)),newer)=='active'
+    assert run('run',newer)==expected
+    run(src,'normalize',receipt,audit=True)
+    assert upgrade(valid,image)=='active'
+    # Compute actual release asset size totals from the verified binary files.
+    sizes=[p.stat().st_size for p in [oldbin/('eidra'+EXT),newbin/('eidra'+EXT),oldbin/('eidra-audit'+EXT),newbin/('eidra-audit'+EXT)]]
+    work=root/'inventory.eidra'
+    work.write_text('edition 1;\nfn main()->Int {let files='+json.dumps(sizes)+';var i=0;var bytes=0;while i<len(files){set bytes=bytes+files[i];set i=i+1;}return bytes;}\n')
+    stats={}
+    for label,cmd in [('inventory',[tool(),'run',work]),('inspect',[tool(),'inspect',image]),('audit',[tool(True),src,'normalize',proof])]:
+        stats[label]=[]
+        for _ in range(3):
+            output,rss=measure(cmd)
+            if label=='inventory': assert int(output)==sum(sizes)
+            stats[label].append(rss)
+    print(json.dumps(dict(platform=sys.platform,old=OLD,new=NEW,upgrade='passed',rollback='passed',sizes=sizes,peakBytes=stats,oldImage=sha(image),receipt=sha(proof))))
+
+if __name__=='__main__':
+    if not __debug__: raise RuntimeError('Assertions required')
+    with tempfile.TemporaryDirectory(dir='.local',prefix='migration-') as td:
+        exercise(Path(td).resolve().relative_to(Path.cwd()), *map(Path,sys.argv[1:]))

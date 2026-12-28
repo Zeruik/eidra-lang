@@ -1,0 +1,23 @@
+# EIR 1 and EIB 1
+
+The lowerer maps a checked module to structured JSON with typed slots, module-qualified names, symbols for control flow and byte spans. One return block per function evaluates all postconditions. A short-circuit branch retains its operand on the taken edge and pops on the other edge. A loop tests invariants before the guard. A measure register is reset on entry to each loop, including nested loops re-entered by an outer loop.
+
+Each assembly pass replaces symbolic labels with absolute instruction indices. A five-byte instruction has a one-byte opcode and one little-endian unsigned 32-bit immediate. The latter is a slot, argument count, measure index or jump address, depending on the opcode. Source positions, literals, types, operator names and contract IDs are in a parallel table reconstructed by the loader.
+
+| Opcode | Operation |
+|---|---|
+| 1 | Charge one semantic tick |
+| 2–4 | Load slot, store slot, push typed literal |
+| 5–6 | Apply unary or binary primitive |
+| 7–9 | Builtin, function call, immutable list construction |
+| 10–12 | Branch on false, jump, short-circuit |
+| 13–16 | Check requires, ensures, assert, invariant |
+| 17–18 | Reset or check a loop measure |
+| 19–21 | Save return value, read result, finish frame |
+| 22 | Append buffered text |
+
+EIB layout is the eight bytes 45 49 42 00 01 00 00 00, source byte length (u32 LE), raw source, SHA-256 of compact EIR JSON, one byte length (u32 LE) and instruction stream per function in source order, followed by SHA-256 over all preceding bytes. The artifact carries the entire source, including comments. Distribute it only if the source is safe to share. SHA-256 gives a reproducibility check, without signer identity.
+
+The alpha loader checks size, magic, length, checksum and bounded source, recompiles the embedded program, and requires byte-for-byte agreement before dispatching the validated instructions from the file. No external IR is executable. Revalidation costs startup time and trusts the compiler. A matching image is no evidence of correct lowering. A party able to replace an entire image can also replace its program. Compare a trusted digest before use.
+
+Each frame, statement and expression charges a tick, including repeated guards. Text traversal incurs a supplementary charge per 32 bytes. Calls, text construction, output and collection growth have separate limits. The runtime accounts logical allocations rather than measuring process RSS. The VM and reference interpreter share primitive operations and limits. Differential tests are especially useful for translation errors. The independent finite kernel takes a separate arithmetic path.

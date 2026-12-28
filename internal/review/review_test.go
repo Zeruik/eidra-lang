@@ -1,0 +1,85 @@
+package review
+
+import (
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/Zeruik/eidra-lang/internal/core"
+	"github.com/Zeruik/eidra-lang/internal/prove"
+)
+
+func checked(t *testing.T, s string) *core.Program {
+	t.Helper()
+	p, d := core.Analyze(s)
+	if d != nil {
+		t.Fatal(d)
+	}
+	return p
+}
+func file(t *testing.T, name string) *core.Program {
+	b, e := os.ReadFile("../../examples/" + name + ".eidra")
+	if e != nil {
+		t.Fatal(e)
+	}
+	return checked(t, string(b))
+}
+func TestUnderspecification(t *testing.T) {
+	a, b := file(t, "review/baseline"), file(t, "review/mutant")
+	changes := Diff(a, b)
+	if len(changes) != 1 || changes[0].Review || changes[0].Key != "normalize/body" {
+		t.Fatal(changes)
+	}
+	diff, d := Compare(a, b, "normalize")
+	if d != nil || diff.Inputs["raw"] != int64(9) || diff.Before != "8" || diff.After != "7" {
+		t.Fatal(d, diff)
+	}
+	strong := file(t, "signal")
+	wrong := checked(t, strings.Replace(strong.Source, "return 8;", "return 7;", 1))
+	if r := prove.Verify(wrong, "normalize"); r.Status != "counterexample" || r.Diagnostic.Obligation != "normalize#above" {
+		t.Fatal(r)
+	}
+	if _, d := Compare(strong, wrong, "normalize"); d == nil {
+		t.Fatal("cannot compare an unverified row")
+	}
+}
+func TestProtectedEdits(t *testing.T) {
+	old := file(t, "signal")
+	for _, edit := range [][2]string{
+		{"result <= 8", "true"}, {"raw != -3", "raw > 3"}, {"-4..12", "-2..10"},
+		{"assert mid: normalize(5) == 5;", ""}, {"decreases len(samples) - i;", ""},
+		{"invariant cursor: i >= 0 && i <= len(samples);", ""},
+		{"assert high: normalize(12) == 8;", "if false {assert high: normalize(12) == 8;}"},
+	} {
+		candidate := checked(t, strings.Replace(old.Source, edit[0], edit[1], 1))
+		flagged := false
+		for _, change := range Diff(old, candidate) {
+			flagged = flagged || change.Review
+		}
+		if !flagged {
+			t.Errorf("missed %q", edit)
+		}
+	}
+	whitespace := checked(t, "// a comment\n"+strings.ReplaceAll(old.Source, "return ", "return  "))
+	if changes := Diff(old, whitespace); len(changes) != 0 {
+		t.Fatal(changes)
+	}
+	if diff, d := Compare(old, whitespace, "normalize"); d != nil || diff.Checked != 17 || diff.Before != "" {
+		t.Fatal(diff, d)
+	}
+}
+func TestBodyClause(t *testing.T) {
+	for _, c := range []string{"requires body: true; {return 1;}", "ensures body: true; {return 1;}", "{assert body: true;return 1;}", "{while false invariant body: true; {}return 1;}"} {
+		s := "edition 1; fn f()->Int " + c
+		edits := Diff(checked(t, s), checked(t, strings.Replace(s, "body: true", "body: false", 1)))
+		found := false
+		for _, item := range edits {
+			if item.Key != "f/body" && item.Review {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal(edits)
+		}
+	}
+}

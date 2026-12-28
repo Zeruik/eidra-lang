@@ -1,0 +1,11 @@
+Eidra programming language
+Copyright (c) 2026 TechABJ <zeruik@qq.com>
+
+Original compiler, reference evaluator, virtual machine, proof checker,
+examples, documentation and artwork. Independent project. No affiliation
+with other organizations using the name Eidra.
+
+The compiled tools include the Go runtime and standard library.
+Go, Copyright 2009 The Go Authors. See licenses/Go.txt and the release
+SBOM. The evaluation license does not replace third-party license terms.
+No code from Rattle is included.

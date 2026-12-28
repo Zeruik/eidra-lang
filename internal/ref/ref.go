@@ -1,0 +1,134 @@
+// Package ref interprets typed syntax directly, without a lowering pass.
+package ref
+
+import (
+	"github.com/Zeruik/eidra-lang/internal/core"
+	"github.com/Zeruik/eidra-lang/internal/value"
+)
+
+type frame struct {
+	p      *core.Program
+	f      *core.Func
+	b      *value.Budget
+	slots  []value.Value
+	result value.Value
+}
+
+func Run(p *core.Program, name string, args []value.Value, fuel int) value.Result {
+	return value.Run(fuel, func(b *value.Budget) value.Value { return call(p, b, name, args, false, nil) })
+}
+
+// Trial excludes an input only when the function's own precondition returns false.
+// A trap in a precondition or a nested call is an error, never an exclusion.
+func Trial(p *core.Program, name string, args []value.Value, fuel int) (value.Result, bool) {
+	excluded := false
+	r := value.Run(fuel, func(b *value.Budget) value.Value { return call(p, b, name, args, true, &excluded) })
+	return r, excluded
+}
+
+func call(p *core.Program, b *value.Budget, name string, args []value.Value, trial bool, excluded *bool) value.Value {
+	f := p.ByName[name]
+	if f == nil || len(args) != len(f.Params) {
+		panic(core.Error("E2203", "runtime", core.Span{}, "invalid entry or argument count"))
+	}
+	b.Enter(f.NameLoc, len(f.Slots))
+	defer b.Leave()
+	fr := frame{p: p, b: b, f: f, slots: make([]value.Value, len(f.Slots))}
+	for i, param := range f.Params {
+		if args[i].T != param.Type {
+			panic(core.Error("E2204", "runtime", param.Loc, "argument type mismatch"))
+		}
+		value.CheckRange(f.Obligation("domain."+param.Name), param.Range, args[i], param.Loc)
+		fr.slots[i] = args[i]
+	}
+	for _, c := range f.Requires {
+		v := fr.eval(c.Value)
+		if trial && !v.B {
+			*excluded = true
+			return value.Value{}
+		}
+		value.Check("requires", f.Obligation(c.ID), v, c.Loc)
+	}
+	fr.body(f.Body)
+	for _, c := range f.Ensures {
+		value.Check("ensures", f.Obligation(c.ID), fr.eval(c.Value), c.Loc)
+	}
+	return fr.result
+}
+
+func (fr *frame) body(ss []*core.Stmt) bool {
+	for _, s := range ss {
+		fr.b.Tick(s.Loc)
+		switch s.Op {
+		case "let", "var", "set":
+			fr.slots[s.Binding.Slot] = fr.eval(s.Value)
+		case "assert":
+			value.Check("assert", fr.f.Obligation(s.ID), fr.eval(s.Value), s.Loc)
+		case "return":
+			fr.result = fr.eval(s.Value)
+			return true
+		case "show":
+			fr.b.Show(s.Loc, fr.eval(s.Value).S)
+		case "if":
+			branch := s.Else
+			if fr.eval(s.Value).B {
+				branch = s.Then
+			}
+			if fr.body(branch) {
+				return true
+			}
+		case "while":
+			prev := int64(-1)
+			for {
+				for _, c := range s.Invariants {
+					value.Check("invariant", fr.f.Obligation(c.ID), fr.eval(c.Value), c.Loc)
+				}
+				if !fr.eval(s.Value).B {
+					break
+				}
+				if e := s.Decreases; e != nil {
+					value.Decrease(e.Loc, fr.f.Obligation("decreases"), &prev, fr.eval(e).I)
+				}
+				if fr.body(s.Then) {
+					return true
+				}
+			}
+		default:
+			panic("bad statement")
+		}
+	}
+	return false
+}
+
+func (fr *frame) eval(e *core.Expr) value.Value {
+	fr.b.Tick(e.Loc)
+	switch e.Op {
+	case "int", "bool", "text":
+		return value.Literal(e.Type, e.Value)
+	case "name":
+		if e.Slot < 0 {
+			return fr.result
+		}
+		return fr.slots[e.Slot]
+	case "list", "call":
+		args := make([]value.Value, len(e.Args))
+		for i, x := range e.Args {
+			args[i] = fr.eval(x)
+		}
+		if e.Op == "list" {
+			return fr.b.List(e.Loc, e.Type, args)
+		}
+		if core.Builtin(e.Value) {
+			return fr.b.Builtin(e.Loc, e.Value, args)
+		}
+		return call(fr.p, fr.b, e.Value, args, false, nil)
+	case "neg", "!":
+		return value.Unary(e.Loc, e.Op, fr.eval(e.Args[0]))
+	default:
+		a := fr.eval(e.Args[0])
+		if (e.Op == "&&" && !a.B) || (e.Op == "||" && a.B) {
+			return a
+		}
+		return fr.b.Binary(e.Loc, e.Op, a, fr.eval(e.Args[1]))
+	}
+}

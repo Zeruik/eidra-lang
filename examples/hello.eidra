@@ -1,0 +1,11 @@
+edition 1;
+
+fn main() -> Text {
+    let greeting = "你好，Eidra";
+    return greeting + "!";
+}
+
+test scalars {
+    assert count: len("𐐀π") == 2;
+    assert first: "𐐀π"[0] == "𐐀";
+}

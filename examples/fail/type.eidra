@@ -1,0 +1,5 @@
+edition 1;
+
+fn main() -> Int {
+    return "42";
+}

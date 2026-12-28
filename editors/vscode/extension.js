@@ -1,0 +1,220 @@
+'use strict';
+
+// A small LSP client for the bundled feature set. No npm runtime dependencies.
+const vscode = require('vscode');
+const { spawn } = require('node:child_process');
+const path = require('node:path');
+const fs = require('node:fs');
+
+const selector = { language: 'eidra', scheme: 'file' };
+const uri = doc => doc.uri.toString();
+const range = x => new vscode.Range(x.start.line, x.start.character, x.end.line, x.end.character);
+const textEdit = x => vscode.TextEdit.replace(range(x.range), x.newText);
+const supported = doc => doc.languageId === 'eidra' && doc.uri.scheme === 'file';
+let active;
+
+class Client {
+    constructor(executable, diagnostics) {
+        this.diagnostics = diagnostics;
+        this.pending = new Map();
+        this.documents = new Set();
+        this.next = 0;
+        this.buffer = Buffer.alloc(0);
+        this.dead = false;
+        const env = {};
+        for (const k of ['SystemRoot', 'WINDIR', 'TEMP', 'TMP', 'TMPDIR', 'LANG', 'LC_ALL']) {
+            if (process.env[k]) env[k] = process.env[k];
+        }
+        this.child = spawn(executable, ['lsp'], {
+            cwd: path.dirname(executable), shell: false, windowsHide: true, env,
+            stdio: ['pipe', 'pipe', 'ignore']
+        });
+        this.child.on('error', () => this.stop());
+        this.child.on('exit', () => this.stop());
+        this.child.stdin.on('error', () => this.stop());
+        this.child.stdout.on('data', bytes => this.read(bytes));
+    }
+
+    read(bytes) {
+        this.buffer = Buffer.concat([this.buffer, bytes]);
+        while (this.buffer.length) {
+            const end = this.buffer.indexOf('\r\n\r\n');
+            if (end === -1) {
+                if (this.buffer.length > 4096) this.stop();
+                return;
+            }
+            const m = /^Content-Length: (\d+)$/i.exec(this.buffer.subarray(0, end).toString('ascii'));
+            if (!m || Number(m[1]) > 4 * 1024 * 1024) return this.stop();
+            const stop = end + 4 + Number(m[1]);
+            if (this.buffer.length < stop) return;
+            try {
+                const reply = JSON.parse(this.buffer.subarray(end + 4, stop).toString('utf8'));
+                this.buffer = this.buffer.subarray(stop);
+                if (reply.method === 'textDocument/publishDiagnostics') {
+                    const p = reply.params;
+                    if (!this.documents.has(p.uri)) continue;
+                    this.diagnostics.set(vscode.Uri.parse(p.uri), p.diagnostics.map(d => {
+                        const item = new vscode.Diagnostic(range(d.range), d.message, vscode.DiagnosticSeverity.Error);
+                        item.code = d.code;
+                        item.source = 'eidra';
+                        return item;
+                    }));
+                } else if (this.pending.has(reply.id)) {
+                    const ticket = this.pending.get(reply.id);
+                    clearTimeout(ticket.timer);
+                    this.pending.delete(reply.id);
+                    if (reply.error) ticket.reject(new Error(reply.error.message));
+                    else ticket.resolve(reply.result);
+                }
+            } catch {
+                return this.stop();
+            }
+        }
+    }
+
+    send(message) {
+        if (this.dead) throw new Error('Eidra language service is offline');
+        const data = Buffer.from(JSON.stringify({ jsonrpc: '2.0', ...message }));
+        if (data.length > 2 * 1024 * 1024 || this.child.stdin.writableLength > 4 * 1024 * 1024) {
+            this.stop();
+            throw new Error('Eidra input queue exceeded the local limit');
+        }
+        this.child.stdin.write(Buffer.concat([Buffer.from('Content-Length: ' + data.length + '\r\n\r\n'), data]));
+    }
+
+    request(method, params) {
+        if (this.dead || this.pending.size >= 64) return Promise.reject(new Error('Eidra is unavailable'));
+        const id = ++this.next;
+        return new Promise((resolve, reject) => {
+            const timer = setTimeout(() => {
+                this.pending.delete(id);
+                reject(new Error('Eidra request timed out'));
+            }, 5000);
+            this.pending.set(id, { resolve, reject, timer });
+            this.send({ method, id, params });
+        });
+    }
+
+    sync(doc, close = false) {
+        if (this.dead || !supported(doc)) return;
+        const key = uri(doc);
+        const known = this.documents.has(key);
+        const tooBig = !close && (doc.lineCount > 262144 || Buffer.byteLength(doc.getText()) > 262144);
+        if (close || tooBig) {
+            if (known) this.send({ method: 'textDocument/didClose', params: { textDocument: { uri: key } } });
+            this.documents.delete(key);
+            this.diagnostics.delete(doc.uri);
+            if (tooBig) this.diagnostics.set(doc.uri, [new vscode.Diagnostic(
+                new vscode.Range(0, 0, 0, 0), 'Eidra source exceeds 256 KiB', vscode.DiagnosticSeverity.Error
+            )]);
+            return;
+        }
+        this.documents.add(key);
+        const textDocument = { uri: key, version: doc.version };
+        const text = doc.getText();
+        if (!known) {
+            this.send({ method: 'textDocument/didOpen', params: { textDocument: { ...textDocument, languageId: 'eidra', text } } });
+        } else {
+            this.send({ method: 'textDocument/didChange', params: { textDocument, contentChanges: [{ text }] } });
+        }
+    }
+
+    stop() {
+        if (this.dead) return;
+        this.dead = true;
+        for (const ticket of this.pending.values()) {
+            clearTimeout(ticket.timer);
+            ticket.reject(new Error('Eidra language service stopped'));
+        }
+        this.pending.clear();
+        if (this.child.exitCode == null) this.child.kill();
+    }
+}
+
+async function activate(context) {
+    if (!vscode.workspace.isTrusted) return;
+    const settings = vscode.workspace.getConfiguration('eidra').inspect('executable');
+    const executable = settings?.globalValue;
+    if (!executable) return;
+    if (!path.isAbsolute(executable) || !fs.statSync(executable).isFile()) {
+        throw new Error('Choose an absolute path to your trusted Eidra executable in user settings');
+    }
+    const diagnostics = vscode.languages.createDiagnosticCollection('eidra');
+    const client = active = new Client(executable, diagnostics);
+    context.subscriptions.push(diagnostics, { dispose: () => client.stop() });
+    await client.request('initialize', { processId: null, capabilities: {} });
+    client.send({ method: 'initialized', params: {} });
+    const query = (method, doc, position, extra = {}) => client.request('textDocument/' + method, {
+        textDocument: { uri: uri(doc) }, position, ...extra
+    });
+    const lang = vscode.languages;
+    const work = vscode.workspace;
+    context.subscriptions.push(
+        work.onDidOpenTextDocument(d => client.sync(d)),
+        work.onDidChangeTextDocument(e => client.sync(e.document)),
+        work.onDidCloseTextDocument(d => client.sync(d, true)),
+        lang.registerHoverProvider(selector, {
+            async provideHover(doc, position) {
+                const item = await query('hover', doc, position);
+                if (item) return new vscode.Hover(new vscode.MarkdownString().appendCodeblock(item.contents.value, 'eidra'), range(item.range));
+            }
+        }),
+        lang.registerDefinitionProvider(selector, {
+            async provideDefinition(doc, position) {
+                const loc = await query('definition', doc, position);
+                if (loc) return new vscode.Location(doc.uri, range(loc.range));
+            }
+        }),
+        lang.registerRenameProvider(selector, {
+            async prepareRename(doc, position) {
+                const target = await query('prepareRename', doc, position);
+                if (!target) throw new Error('Select a local or function name');
+                return { range: range(target.range), placeholder: target.placeholder };
+            },
+            async provideRenameEdits(doc, position, newName) {
+                const version = doc.version;
+                const edit = await query('rename', doc, position, { newName });
+                if (!edit || version !== doc.version) return;
+                const changes = new vscode.WorkspaceEdit();
+                changes.set(doc.uri, edit.changes[uri(doc)].map(textEdit));
+                return changes;
+            }
+        }),
+        lang.registerCompletionItemProvider(selector, {
+            async provideCompletionItems(doc, position) {
+                const items = await query('completion', doc, position);
+                return items.map(item => {
+                    const opt = new vscode.CompletionItem(item.label, item.kind === 3 ? vscode.CompletionItemKind.Function : vscode.CompletionItemKind.Keyword);
+                    opt.detail = item.detail;
+                    return opt;
+                });
+            }
+        }, '.'),
+        lang.registerDocumentFormattingEditProvider(selector, {
+            async provideDocumentFormattingEdits(doc) {
+                const version = doc.version;
+                const edits = await query('formatting', doc);
+                return version === doc.version ? edits.map(textEdit) : [];
+            }
+        }),
+        lang.registerDocumentSymbolProvider(selector, {
+            async provideDocumentSymbols(doc) {
+                const items = await query('documentSymbol', doc);
+                return items.map(x => new vscode.DocumentSymbol(x.name, '', vscode.SymbolKind.Function, range(x.range), range(x.selectionRange)));
+            }
+        })
+    );
+    work.textDocuments.forEach(doc => client.sync(doc));
+    return { ready: true };
+}
+
+async function deactivate() {
+    if (!active || active.dead) return;
+    try {
+        await active.request('shutdown', null);
+        active.send({ method: 'exit' });
+        active.child.stdin.end();
+    } catch { active.stop(); }
+}
+
+module.exports = { activate, deactivate };

@@ -1,0 +1,101 @@
+{
+  "schema": "eidra.agent/1",
+  "edition": 1,
+  "tool": "eidra",
+  "offline": true,
+  "source": "explicit-relative-path-or-inline",
+  "network": false,
+  "automaticExecution": false,
+  "requiresKey": false,
+  "coordinateSystem": {
+    "start": 0,
+    "end": "exclusive",
+    "unit": "utf8-byte",
+    "lsp": "utf16"
+  },
+  "stdio": {
+    "mcp": [
+      "eidra",
+      "mcp"
+    ],
+    "lsp": [
+      "eidra",
+      "lsp"
+    ]
+  },
+  "mcp": {
+    "version": "2025-06-18",
+    "inlineOnly": true,
+    "tools": [
+      "eidra_check",
+      "eidra_verify",
+      "eidra_format"
+    ]
+  },
+  "commands": {
+    "check": [
+      "eidra",
+      "check",
+      "{source}",
+      "--json"
+    ],
+    "verify": [
+      "eidra",
+      "verify",
+      "{source}",
+      "--function",
+      "{function}",
+      "--json"
+    ],
+    "review": [
+      "eidra",
+      "guard",
+      "{baseline}",
+      "{source}",
+      "--json"
+    ],
+    "compare": [
+      "eidra",
+      "compare",
+      "{baseline}",
+      "{source}",
+      "--function",
+      "{function}",
+      "--json"
+    ],
+    "audit": [
+      "eidra-audit",
+      "{source}",
+      "{function}",
+      "{receipt}"
+    ]
+  },
+  "exit": {
+    "0": "success-in-reported-scope",
+    "1": "diagnostic-or-counterexample",
+    "2": "usage-or-io",
+    "3": "proof_unknown",
+    "4": "review-required"
+  },
+  "proof": {
+    "rule": "finite-int-bool/1",
+    "maxCases": 4096,
+    "maxWork": 1000000,
+    "accepted": "proved-in-subset",
+    "trust": "shared frontend and independent kernel",
+    "scope": "one source function only"
+  },
+  "policy": {
+    "protect": [
+      "signature",
+      "requires",
+      "ensures",
+      "assert",
+      "invariant",
+      "decreases",
+      "tests"
+    ],
+    "artifactIncludesSource": true,
+    "outputFiles": "create-new-only"
+  }
+}

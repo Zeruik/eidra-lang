@@ -1,0 +1,29 @@
+edition 1;
+
+module series {
+    fn triangular(n: Int) -> Int
+    requires natural: n >= 0;
+    ensures formula: result * 2 == n * (n + 1);
+    {
+        var k = n;
+        var sum = 0;
+        while k > 0
+        invariant positive: k >= 0;
+        decreases k;
+        {
+            set sum = sum + k;
+            set k = k - 1;
+        }
+        return sum;
+    }
+}
+
+fn main() -> List<Int> {
+    let values = [series.triangular(1), series.triangular(5)];
+    return push(values, series.triangular(10));
+}
+
+test triangular_numbers {
+    assert empty: series.triangular(0) == 0;
+    assert sixth: series.triangular(6) == 21;
+}

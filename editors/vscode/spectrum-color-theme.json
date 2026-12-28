@@ -1,0 +1,88 @@
+{
+  "name": "Eidra Spectrum",
+  "type": "dark",
+  "colors": {
+    "editor.background": "#141020",
+    "editor.foreground": "#F2EFFF",
+    "editorCursor.foreground": "#5CC8FF",
+    "editor.selectionBackground": "#46346C",
+    "editor.lineHighlightBackground": "#1F1931",
+    "editorLineNumber.foreground": "#9286B1",
+    "editorLineNumber.activeForeground": "#F2EFFF",
+    "sideBar.background": "#110E1C",
+    "activityBar.background": "#100C1A",
+    "activityBar.foreground": "#C5ABFF",
+    "statusBar.background": "#241A3A",
+    "statusBar.foreground": "#F2EFFF",
+    "titleBar.activeBackground": "#181324",
+    "tab.activeBackground": "#141020",
+    "tab.inactiveBackground": "#20192F",
+    "tab.activeBorderTop": "#A889FF",
+    "focusBorder": "#A889FF",
+    "terminal.background": "#141020",
+    "terminal.foreground": "#F2EFFF",
+    "terminal.ansiBlue": "#5CC8FF",
+    "terminal.ansiMagenta": "#A889FF",
+    "editorError.foreground": "#FF839D",
+    "editorWarning.foreground": "#FFC681"
+  },
+  "tokenColors": [
+    {
+      "scope": "comment",
+      "settings": {
+        "foreground": "#9C92B8",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "scope": "keyword",
+      "settings": {
+        "foreground": "#BC9EFF"
+      }
+    },
+    {
+      "scope": "keyword.control.contract",
+      "settings": {
+        "foreground": "#5CC8FF",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "scope": "entity.name.tag",
+      "settings": {
+        "foreground": "#A5E1FF"
+      }
+    },
+    {
+      "scope": "entity.name.function",
+      "settings": {
+        "foreground": "#E3D5FF",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "scope": "storage.type",
+      "settings": {
+        "foreground": "#86DDFC"
+      }
+    },
+    {
+      "scope": "constant.numeric",
+      "settings": {
+        "foreground": "#FFC98F"
+      }
+    },
+    {
+      "scope": "string",
+      "settings": {
+        "foreground": "#98E7CC"
+      }
+    },
+    {
+      "scope": "constant.language",
+      "settings": {
+        "foreground": "#FF9CD2"
+      }
+    }
+  ]
+}

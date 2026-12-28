@@ -1,0 +1,7 @@
+edition 1;
+
+fn main() -> Int {
+    while true {
+    }
+    return 0;
+}

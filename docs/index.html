@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Eidra · Local CLI report</title><link rel="icon" href="../assets/mark.svg">
+<style>body{background:#141020;color:#F2EFFF;max-width:970px;margin:54px auto;font:18px 'Segoe UI',sans-serif}header{display:flex;align-items:center;gap:22px}h1{font-size:48px;margin:0}small{letter-spacing:3px;color:#a889ff}section{border-left:3px solid #A889ff;padding:16px 26px;background:#201931;margin:16px 0;font:20px Consolas,monospace}b,a{color:#5CC8FF}pre{margin:10px 0 0;font:inherit}footer{display:flex;gap:28px;margin-top:30px}</style>
+<header><img src="../assets/mark.svg" width="92" alt=""><div><small>EDITION 1 · WINDOWS CLI REPORT</small><h1>Eidra Language</h1></div></header>
+<p>One executable. One finite contract. One reproducible counterexample.</p>
+<section><b>› eidra run examples/signal.eidra</b><pre>samples = 5
+21</pre></section>
+<section><b>› eidra verify examples/signal.eidra</b><pre>proved-in-subset normalize | 16/17 admissible | independent replay OK</pre></section>
+<section><b>› eidra verify examples/fail/ceiling.eidra</b><pre>counterexample: normalize(9)
+6:9 E2101 [contract] ensures failed (normalize#ceiling)</pre></section>
+<footer>TechABJ · 0.1.0-alpha <a href="SPEC.md">Syntax</a><a href="VERIFICATION.md">Verification limits</a><a href="../README.md">Quick start</a></footer></html>

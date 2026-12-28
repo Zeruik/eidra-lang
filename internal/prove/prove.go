@@ -1,0 +1,197 @@
+// Package prove proposes a complete finite table using the reference interpreter.
+// A successful public result requires acceptance by the separate kernel.
+package prove
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/Zeruik/eidra-lang/internal/core"
+	"github.com/Zeruik/eidra-lang/internal/kernel"
+	"github.com/Zeruik/eidra-lang/internal/ref"
+	"github.com/Zeruik/eidra-lang/internal/value"
+	"github.com/Zeruik/eidra-lang/internal/witness"
+)
+
+type Failure struct {
+	Inputs map[string]any `json:"inputs"`
+	Call   string         `json:"call"`
+}
+type Report struct {
+	Function       string           `json:"function"`
+	Status         string           `json:"status"`
+	Rule           string           `json:"rule"`
+	Size           int              `json:"domainSize"`
+	Checked        int              `json:"visited"`
+	Accepted       int              `json:"admissible"`
+	Obligations    []string         `json:"obligations,omitempty"`
+	Counterexample *Failure         `json:"counterexample,omitempty"`
+	ReceiptDigest  string           `json:"receiptSha256,omitempty"`
+	Receipt        []byte           `json:"-"`
+	Diagnostic     *core.Diagnostic `json:"diagnostic,omitempty"`
+}
+
+func (r Report) unknown(loc core.Span, reason string) Report {
+	r.Status = "proof_unknown"
+	r.Diagnostic = core.Error("E4000", "verify", loc, "%s", reason)
+	return r
+}
+func Select(p *core.Program, name string) (string, *core.Diagnostic) {
+	if name != "" {
+		if p.ByName[name] == nil {
+			return "", core.Error("E4001", "verify", core.Span{}, "unknown verification target")
+		}
+		return name, nil
+	}
+	for _, f := range p.Functions {
+		if len(f.Ensures) > 0 {
+			if name != "" {
+				return "", core.Error("E4001", "verify", core.Span{}, "multiple targets").Suggest("Select one contract with --function NAME.")
+			}
+			name = f.Key()
+		}
+	}
+	if name == "" {
+		return "", core.Error("E4001", "verify", core.Span{}, "no function with an ensures clause")
+	}
+	return name, nil
+}
+func Verify(p *core.Program, name string) Report {
+	r := Report{Function: name, Status: "proof_unknown", Rule: witness.Rule}
+	target, d := Select(p, name)
+	if d != nil {
+		r.Diagnostic = d
+		return r
+	}
+	r.Function = target
+	f := p.ByName[target]
+	if f.Task || f.Test || len(f.Ensures) == 0 || !(f.Return == core.Int || f.Return == core.Bool) {
+		return r.unknown(f.NameLoc, "need a pure Int or Bool function with ensures")
+	}
+	total := 1
+	widths := make([]int, len(f.Params))
+	for i, b := range f.Params {
+		width := 2
+		if b.Type == core.Int && b.Range != nil {
+			// Unsigned subtraction is exact modulo 2^64. Check before adding one.
+			delta := uint64(b.Range.Hi) - uint64(b.Range.Lo)
+			if delta >= witness.MaxCases {
+				return r.unknown(b.Loc, "interval exceeds finite profile")
+			}
+			width = int(delta) + 1
+			r.Obligations = append(r.Obligations, f.Obligation("domain."+b.Name))
+		} else if b.Type != core.Bool {
+			return r.unknown(b.Loc, "parameters must be Bool or bounded Int")
+		}
+		if width > witness.MaxCases/total {
+			return r.unknown(b.Loc, "domain product exceeds finite profile")
+		}
+		widths[i] = width
+		total *= width
+	}
+	r.Size = total
+	work := 1
+	var expr func(*core.Expr) bool
+	expr = func(x *core.Expr) bool {
+		work++
+		if x.Op == "call" || x.Op == "index" || x.Op == "list" || x.Type != core.Int && x.Type != core.Bool {
+			return false
+		}
+		for _, a := range x.Args {
+			if !expr(a) {
+				return false
+			}
+		}
+		return true
+	}
+	for _, cs := range [][]core.Clause{f.Requires, f.Ensures} {
+		for _, cl := range cs {
+			r.Obligations = append(r.Obligations, f.Obligation(cl.ID))
+			if !expr(cl.Value) {
+				return r.unknown(cl.Loc, "unsupported expression in contract")
+			}
+		}
+	}
+	var body func([]*core.Stmt) *core.Stmt
+	body = func(ss []*core.Stmt) *core.Stmt {
+		for _, s := range ss {
+			work++
+			switch s.Op {
+			case "let", "if", "return":
+			case "assert":
+				r.Obligations = append(r.Obligations, f.Obligation(s.ID))
+			default:
+				return s
+			}
+			if !expr(s.Value) {
+				return s
+			}
+			if x := body(s.Then); x != nil {
+				return x
+			}
+			if x := body(s.Else); x != nil {
+				return x
+			}
+		}
+		return nil
+	}
+	if s := body(f.Body); s != nil {
+		return r.unknown(s.Loc, "unsupported statement or expression in finite profile")
+	}
+	if work > witness.MaxWork/total {
+		return r.unknown(f.NameLoc, "finite replay work limit exceeded")
+	}
+	rec := witness.Receipt{
+		Schema: witness.Schema, Rule: witness.Rule, Edition: core.Edition, Source: core.Digest(p.Source),
+		Function: f.Key(), Obligations: r.Obligations, Size: total,
+	}
+	args := make([]value.Value, len(f.Params))
+	for row := 0; row < total; row++ {
+		k := row
+		for j := len(args) - 1; j >= 0; j-- {
+			v := k % widths[j]
+			k /= widths[j]
+			if f.Params[j].Type == core.Bool {
+				args[j] = value.Bool(v == 1)
+			} else {
+				args[j] = value.Int(f.Params[j].Range.Lo + int64(v))
+			}
+		}
+		res, excluded := ref.Trial(p, target, args, core.MaxSteps)
+		r.Checked++
+		if res.Err != nil {
+			if res.Err.Phase == "limit" {
+				return r.unknown(res.Err.Span, "producer resource limit")
+			}
+			r.Diagnostic = res.Err
+			r.Status = "counterexample"
+			inputs := make(map[string]any)
+			var literals []string
+			for j, arg := range args {
+				inputs[f.Params[j].Name] = arg.Data()
+				literals = append(literals, arg.String())
+			}
+			r.Counterexample = &Failure{inputs, fmt.Sprintf("%s(%s)", target, strings.Join(literals, ", "))}
+			return r
+		}
+		if excluded {
+			rec.Rows = append(rec.Rows, "-")
+			continue
+		}
+		rec.Rows = append(rec.Rows, res.Value.String())
+		r.Accepted++
+	}
+	if r.Accepted == 0 {
+		return r.unknown(f.NameLoc, "no input satisfies the preconditions")
+	}
+	rec.Accepted = r.Accepted
+	raw := rec.Bytes()
+	if _, d := kernel.Verify(p.Source, target, raw); d != nil {
+		r.Diagnostic = d
+		return r
+	}
+	r.Receipt = raw
+	r.ReceiptDigest = core.Digest(string(raw))
+	r.Status = "proved-in-subset"
+	return r
+}

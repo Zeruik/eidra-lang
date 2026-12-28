@@ -1,0 +1,16 @@
+# Local charter and working instructions stay on their original machine.
+/AGENTS.md
+/PROJECT-MISSION.md
+/.local/
+/dist/
+/bin/
+*.eir
+*.eib
+*.receipt.json
+*.build.json
+*.vsix
+*.exe
+__pycache__/
+.DS_Store
+.vscode/
+.env*

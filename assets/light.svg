@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Eidra">
+<rect width="128" height="128" rx="30" fill="#F2EFFF"/>
+<path fill="#592AB6" d="M38 25H104L93 41H46L39 51H20Z M32 56H71L60 72H21Z M32 77H51L44 87H102L91 103H14Z"/>
+<circle cx="91" cy="64" r="11" stroke="#00648B" stroke-width="8" fill="none"/>
+</svg>

@@ -1,0 +1,40 @@
+edition 1;
+
+// A complete finite domain for one synthetic reading.
+fn normalize(raw: Int in -4..12) -> Int
+requires accepted: raw != -3;
+ensures floor: result >= 0;
+ensures ceiling: result <= 8;
+ensures below: raw >= 0 || result == 0;
+ensures above: raw <= 8 || result == 8;
+ensures stable: raw < 0 || raw > 8 || result == raw;
+{
+    if raw < 0 {
+        return 0;
+    }
+    if raw > 8 {
+        return 8;
+    }
+    return raw;
+}
+
+task main() -> Int {
+    let samples = [-2, 1, 4, 9, 12];
+    var total = 0;
+    var i = 0;
+    while i < len(samples)
+    invariant cursor: i >= 0 && i <= len(samples);
+    decreases len(samples) - i;
+    {
+        set total = total + normalize(samples[i]);
+        set i = i + 1;
+    }
+    show "samples = " + text(i);
+    return total;
+}
+
+test endpoints {
+    assert low: normalize(-4) == 0;
+    assert high: normalize(12) == 8;
+    assert mid: normalize(5) == 5;
+}

@@ -1,0 +1,16 @@
+{
+  "version": "1.135.0",
+  "trusted": true,
+  "checks": [
+    "activation",
+    "diagnostics",
+    "edit-recheck",
+    "hover",
+    "definition",
+    "rename-preview",
+    "symbols",
+    "completion",
+    "format"
+  ],
+  "success": true
+}

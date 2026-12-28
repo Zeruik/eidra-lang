@@ -1,0 +1,88 @@
+{
+  "win": {
+    "migration": {
+      "platform": "win32",
+      "old": "0.1.0-alpha",
+      "new": "0.1.1-alpha.1",
+      "upgrade": "passed",
+      "rollback": "passed",
+      "sizes": [
+        5111296,
+        5113344,
+        4723712,
+        4723712
+      ],
+      "peakBytes": {
+        "inventory": [
+          6926336,
+          6914048,
+          6918144
+        ],
+        "inspect": [
+          7159808,
+          7127040,
+          7106560
+        ],
+        "audit": [
+          6856704,
+          6860800,
+          6848512
+        ]
+      },
+      "oldImage": "50ec0d2349cdc930bd37f4407f07ebef24c76500f6c97e7fbbf36791be6b90a3",
+      "receipt": "b50b159b4358636d9b80ef2cdffe2121b13208f3fb8df6227635925052de7869"
+    },
+    "editor": {
+      "platform": "win32",
+      "documents": 8,
+      "peakBytes": [
+        7413760,
+        7360512,
+        7364608
+      ]
+    }
+  },
+  "linux": {
+    "migration": {
+      "platform": "linux",
+      "old": "0.1.0-alpha",
+      "new": "0.1.1-alpha.1",
+      "upgrade": "passed",
+      "rollback": "passed",
+      "sizes": [
+        4980598,
+        4984878,
+        4602426,
+        4602426
+      ],
+      "peakBytes": {
+        "inventory": [
+          3674112,
+          3588096,
+          3670016
+        ],
+        "inspect": [
+          3915776,
+          3661824,
+          3760128
+        ],
+        "audit": [
+          3379200,
+          3723264,
+          3682304
+        ]
+      },
+      "oldImage": "50ec0d2349cdc930bd37f4407f07ebef24c76500f6c97e7fbbf36791be6b90a3",
+      "receipt": "b50b159b4358636d9b80ef2cdffe2121b13208f3fb8df6227635925052de7869"
+    },
+    "editor": {
+      "platform": "linux",
+      "documents": 8,
+      "peakBytes": [
+        4050944,
+        3813376,
+        3903488
+      ]
+    }
+  }
+}

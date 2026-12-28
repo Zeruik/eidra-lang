@@ -1,0 +1,57 @@
+{
+  "scopeName": "source.eidra",
+  "name": "Eidra",
+  "patterns": [
+    {
+      "name": "comment.line.double-slash.eidra",
+      "match": "//.*$"
+    },
+    {
+      "name": "string.quoted.double.eidra",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.eidra",
+          "match": "\\\\[\\\"\\\\ntr]"
+        }
+      ]
+    },
+    {
+      "name": "meta.contract.eidra",
+      "match": "\\b(requires|ensures|invariant|assert)\\s+([A-Za-z_]\\w*)\\s*:",
+      "captures": {
+        "1": {
+          "name": "keyword.control.contract.eidra"
+        },
+        "2": {
+          "name": "entity.name.tag.eidra"
+        }
+      }
+    },
+    {
+      "name": "keyword.control.eidra",
+      "match": "\\b(edition|module|fn|task|test|if|else|while|let|var|set|return|show|in|decreases)\\b"
+    },
+    {
+      "name": "storage.type.eidra",
+      "match": "\\b(Int|Text|List|Bool)\\b"
+    },
+    {
+      "name": "constant.language.eidra",
+      "match": "\\b(true|false|result)\\b"
+    },
+    {
+      "name": "constant.numeric.eidra",
+      "match": "\\b[0-9]+\\b"
+    },
+    {
+      "name": "entity.name.function.eidra",
+      "match": "\\b[A-Za-z_]\\w*(?=\\s*\\()"
+    },
+    {
+      "name": "keyword.operator.eidra",
+      "match": "->|\\.\\.|&&|\\|\\||[=<>!+*/%\\-]"
+    }
+  ]
+}

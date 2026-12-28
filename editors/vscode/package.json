@@ -1,0 +1,67 @@
+{
+  "name": "eidra-lang",
+  "displayName": "Eidra Language",
+  "version": "0.1.0",
+  "publisher": "TechABJ",
+  "description": "Offline tooling for Eidra edition 1. Requires a trusted local Eidra alpha installation.",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Themes"
+  ],
+  "activationEvents": [
+    "onLanguage:eidra"
+  ],
+  "main": "./extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "eidra",
+        "aliases": [
+          "Eidra",
+          "eidra"
+        ],
+        "extensions": [
+          ".eidra"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "eidra",
+        "scopeName": "source.eidra",
+        "path": "./eidra.tmLanguage.json"
+      }
+    ],
+    "themes": [
+      {
+        "label": "Eidra Spectrum",
+        "uiTheme": "vs-dark",
+        "path": "./spectrum-color-theme.json"
+      }
+    ],
+    "configuration": {
+      "title": "Eidra",
+      "properties": {
+        "eidra.executable": {
+          "type": "string",
+          "scope": "machine",
+          "default": "",
+          "description": "Absolute path to your trusted eidra executable. Leave empty for syntax highlighting only."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+// Package witness is the common wire format, without evaluation logic.
+package witness
+
+import "encoding/json"
+
+const (
+	Schema   = "eidra.receipt/1"
+	Rule     = "finite-int-bool/1"
+	MaxCases = 4096
+	MaxWork  = 1000000
+)
+
+type Receipt struct {
+	Schema      string   `json:"schema"`
+	Rule        string   `json:"rule"`
+	Edition     int      `json:"edition"`
+	Source      string   `json:"sourceSha256"`
+	Function    string   `json:"function"`
+	Obligations []string `json:"obligations"`
+	Size        int      `json:"domainSize"`
+	Accepted    int      `json:"admissible"`
+	Rows        []string `json:"rows"`
+}
+
+// Rows are in lexicographic parameter order. A dash marks a false precondition.
+// All other entries are canonical decimal Int or lowercase Bool results.
+func (r Receipt) Bytes() []byte {
+	data, err := json.Marshal(r)
+	if err != nil {
+		panic(err)
+	}
+	return append(data, '\n')
+}

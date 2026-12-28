@@ -1,0 +1,43 @@
+# Eidra core · edition 1
+
+Normative source behavior for the 0.1 alpha line. A source file starts with `edition 1;`. An implementation must reject unknown editions. Versioning of the tool, IR, artifact and witness is separate. Examples use UTF-8 files with the .eidra suffix.
+
+## Grammar
+
+```ebnf
+file    = "edition" "1" ";" { function | "module" name "{" { function } "}" | test }
+function= ("fn" | "task") name "(" [ param { "," param } ] ")" "->" type
+          { ("requires" | "ensures") clause } block
+param   = name ":" type [ "in" integer ".." integer ]
+type    = atom | "List" "<" atom ">"
+atom    = "Int" | "Bool" | "Text"
+test    = "test" name block
+clause  = name ":" expr ";"
+block   = "{" { stmt } "}"
+stmt    = ("let" | "var") name [ ":" type ] "=" expr ";"
+        | "set" name "=" expr ";" | "assert" clause
+        | "return" expr ";" | "show" expr ";"
+        | "if" expr block [ "else" block ]
+        | "while" expr { "invariant" clause } [ "decreases" expr ";" ] block
+expr    = prefix { operator prefix }
+prefix  = ("!" | "-") prefix | primary { "[" expr "]" }
+primary = decimal | text | "true" | "false" | name | "result"
+        | [ name "." ] name "(" [ expr { "," expr } ] ")"
+        | "[" expr { "," expr } "]" | "(" expr ")"
+```
+
+Only ASCII letters and underscore start an identifier. Decimal digits may follow. Reserved words are the grammar keywords and primitive type names. A double slash begins a line comment. Space, tab, LF and CR are separators. Text literals use double quotes and escapes for quote, backslash, n, t and r. Use literal UTF-8 for other scalars. Invalid UTF-8, embedded control characters in literals and unrecognized escapes are errors. Spans use zero-based UTF-8 byte offsets with an exclusive end. Human coordinates start at 1. LSP ranges use zero-based UTF-16 code units.
+
+Operators from tightest to loosest are indexing, unary, `* / %`, `+ -`, `< <= > >=`, `== !=`, `&&`, `||`. Binary operations group left. Evaluation is left to right with short circuit on logical operators. Integer division truncates toward zero and the remainder follows the dividend. Overflow, division by zero and out-of-range access trap. The minimum integer divided by -1 traps and its remainder modulo -1 is zero. Signed literals range from -9223372036854775808 through 9223372036854775807. No floating point, null, implicit casts, exceptions or locale-sensitive comparisons.
+
+Text equality compares the unchanged UTF-8 sequence. Concatenation uses +. Indexing and len count Unicode scalars, starting at zero. Indexing text returns a single-scalar Text. Lists are immutable and homogeneous, with scalar elements. len counts elements. text converts a scalar to Text. push returns a new list. Equality is defined for matching scalar types only.
+
+## Names and effects
+
+Declarations are available throughout their module. Qualified calls use module.function. A module's unqualified calls resolve locally. Modules have no loading behavior. Parameters and let bindings are immutable. Assignment is explicit with set. Inner blocks cannot shadow a visible variable. Each function returns on every path. Tests run in isolation without return. An entry is an argument-free top-level main. A pure fn cannot call tasks or use show. A task may call pure functions or other tasks and emit text. No other host effect exists. A failed request discards buffered output.
+
+## Contracts
+
+A parameter interval is inclusive, nonempty and limited to Int. Every call first checks the declared domains, then requires in source order. Each expression is evaluated exactly once per appearance. Postconditions can refer to the original parameters and result. Clauses see no local declarations from the body. Assertions run at their statement. Invariants run before the first guard and on every back edge before the guard. A decreases term must be a nonnegative Int at each entered iteration and strictly smaller than at the previous entered iteration. A return exits nested blocks and proceeds to postconditions. All contract expressions must be pure. Each explicit clause name is unique within its function or test. Obligation names use the qualified declaration and local clause ID.
+
+See [verification](VERIFICATION.md) for the finite proof fragment. Runtime checking stays enabled on all paths.
