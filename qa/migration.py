@@ -7,7 +7,7 @@ from switch_version import switch, select as activate
 
 WIN = sys.platform == 'win32'
 EXT = '.exe' if WIN else ''
-OLD, NEW = '0.1.1-alpha.1', '0.1.2-alpha.1'
+OLD, NEW = '0.1.2-alpha.1', '0.2.0-alpha.1'
 def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 

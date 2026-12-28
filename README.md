@@ -1,6 +1,6 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.1.2-alpha.1
+# Eidra Language · 0.2.0-alpha.1
 
 **Define what must hold. Build what can be checked.**
 
@@ -11,6 +11,12 @@ Eidra 是面向人和编程助手的离线语言实验。源码可以直接解�
 [Upgrade and rollback · 升级与回退](docs/UPGRADE.md) · Inspect old images without executing them with `eidra inspect sample.eib --json`.
 
 [Verify at Cursor and diagnose stale receipts](docs/RECEIPTS.md) | [编辑器按需验证与证书失效诊断](docs/RECEIPTS.md)
+
+## Multi-file projects · 多文件工程
+
+[Replenishment planner / 补货计划](docs/LINK.md) · Open the three files in examples/restock for cross-file diagnostics and F12. From that directory run `eidra link plan.eidra --units stock,packing --out linked.eidra --json`, then `eidra run linked.eidra`. Expected orders are 3, 0, 0 and 1 cartons. Relink after editing a dependency.
+
+仅链接明确列出的同目录模块。链接不会执行导入代码。示例按库存、在途量和目标计算订箱数。七个依赖以内，每次修改后重新链接。编辑器只使用已打开的同目录文件。有限验证覆盖包装函数的 121 个输入，跨函数补货逻辑尚未证明。
 
 ## Start locally · 本地开始
 

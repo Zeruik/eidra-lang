@@ -17,10 +17,11 @@ import (
 	"github.com/Zeruik/eidra-lang/internal/vm"
 )
 
-const help = `Eidra Language · TechABJ
+const help = `Eidra Language 路 TechABJ
 Usage: eidra COMMAND [OPTIONS] FILE
   fmt           preview, --check or --out FILE.eidra
   check         resolve names and types
+  link          link ENTRY.eidra --units a,b --out FILE.eidra
   inspect       validate an EIB image without running it
   compile       write an EIB image and a build manifest
   ir            emit versioned symbolic IR
@@ -39,10 +40,10 @@ Supply relative paths inside the current directory. No network required.
 `
 
 type Options struct {
-	Command, File, Other, Engine, Out, Function, Receipt string
-	Image                                                *bytecode.Image
-	JSON, Check                                          bool
-	Fuel                                                 int
+	Command, File, Other, Engine, Out, Function, Receipt, Units string
+	Image                                                       *bytecode.Image
+	JSON, Check                                                 bool
+	Fuel                                                        int
 }
 type Report struct {
 	Schema     string           `json:"schema"`
@@ -108,13 +109,15 @@ func parse(args []string) (Options, *core.Diagnostic) {
 		case "--json":
 		case "--check":
 			o.Check = true
-		case "--fuel", "--engine", "--out", "--function", "--receipt":
+		case "--units", "--fuel", "--engine", "--out", "--function", "--receipt":
 			i++
 			if i == len(args) || args[i] == "" || strings.HasPrefix(args[i], "-") {
 				return o, usage("missing option value")
 			}
 			v := args[i]
 			switch arg {
+			case "--units":
+				o.Units = v
 			case "--fuel":
 				n, err := strconv.Atoi(v)
 				if err != nil || n < 1 || n > core.MaxSteps {
@@ -144,7 +147,7 @@ func parse(args []string) (Options, *core.Diagnostic) {
 		}
 	}
 	allowed := map[string]string{
-		"--fuel": " run test ", "--engine": " run test ", "--out": " compile ir fmt verify replay ",
+		"--fuel": " run test ", "--engine": " run test ", "--units": " link ", "--out": " link compile ir fmt verify replay ",
 		"--function": " verify audit replay compare ", "--receipt": " audit ", "--check": " fmt ",
 	}
 	for flag, commands := range allowed {
@@ -217,6 +220,9 @@ func Main(args []string, in io.Reader, out, errout io.Writer) int {
 
 func Dispatch(o Options) Report {
 	r := New(o.Command)
+	if o.Command == "link" {
+		return link(o, r)
+	}
 	h := handlers[o.Command]
 	if h == nil {
 		return r.Failure(usage("unknown command"), 2)

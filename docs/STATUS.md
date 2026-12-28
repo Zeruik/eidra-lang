@@ -1,6 +1,8 @@
-# 0.1.2-alpha.1 · TechABJ
+# 0.2.0-alpha.1 · TechABJ
 
-[Editor verification and audit diagnostics](RECEIPTS.md) · [Migration](UPGRADE.md)
+[Multi-file projects](LINK.md) | [Editor verification and audit diagnostics](RECEIPTS.md) · [Migration](UPGRADE.md)
+
+The three-file restock project exercised two cross-file definition jumps, missing and renamed dependencies, repair and deterministic linking. Only packing.cartons receives a finite receipt covering 121 inputs. stock.order remains unproved.
 
 Windows VS Code 1.135.0 exercised definition, failure navigation, repair, finite replay and stale diagnostics. The CLI differential fixture checks seven inputs before and after repair. These are tests. Only the selected finite function is checked exhaustively under the stated rule. External model calls and vulnerability scanning remain unverified. The historical screenshot predates these changes.
 

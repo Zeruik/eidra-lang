@@ -1,0 +1,10 @@
+edition 1;
+
+module packing {
+    fn cartons(units: Int in 0..120) -> Int
+    ensures enough: result * 12 >= units;
+    ensures minimal: (result - 1) * 12 < units;
+    {
+        return (units + 11) / 12;
+    }
+}

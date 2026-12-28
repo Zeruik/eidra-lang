@@ -64,6 +64,9 @@ func Parse(src string) (program *Program, diagnostic *Diagnostic) {
 		m.Functions = append(m.Functions, f)
 	}
 	for !p.is("eof") {
+		if p.here().Raw == "import" {
+			return nil, Error("E1603", "link", p.here().Loc, "this source requires explicit linking").Suggest("Run eidra link with an explicit --units list and use the generated source.")
+		}
 		if p.match("module") {
 			mod := p.need("name")
 			if modules[mod.Raw] {

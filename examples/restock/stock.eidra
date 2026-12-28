@@ -1,0 +1,15 @@
+edition 1;
+import packing;
+
+module stock {
+    fn order(onhand: Int in 0..120, due: Int in 0..120, target: Int in 0..120) -> Int
+    ensures nonnegative: result >= 0;
+    ensures covered: onhand + due + result * 12 >= target;
+    {
+        let shortage = target - onhand - due;
+        if shortage <= 0 {
+            return 0;
+        }
+        return packing.cartons(shortage);
+    }
+}

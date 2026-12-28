@@ -1,0 +1,26 @@
+edition 1;
+import stock;
+
+task main() -> Int {
+    let onhand = [14, 20, 40, 2];
+    let inbound = [3, 0, 8, 6];
+    let target = [42, 20, 42, 20];
+    var total = 0;
+    var i = 0;
+    while i < len(target)
+    invariant cursor: i >= 0 && i <= len(target);
+    decreases len(target) - i;
+    {
+        let boxes = stock.order(onhand[i], inbound[i], target[i]);
+        show "SKU " + text(i + 1) + " cartons " + text(boxes);
+        set total = total + boxes;
+        set i = i + 1;
+    }
+    return total;
+}
+
+test deliveries {
+    assert full: stock.order(10, 5, 15) == 0;
+    assert exact: stock.order(5, 0, 17) == 1;
+    assert rounded: stock.order(5, 0, 18) == 2;
+}

@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/json"
+	"github.com/Zeruik/eidra-lang/internal/linker"
 	"github.com/Zeruik/eidra-lang/internal/prove"
 	"sort"
 	"strings"
@@ -19,6 +20,8 @@ type textRange struct {
 	End   point `json:"end"`
 }
 type document struct {
+	imports bool
+	defs    []definition
 	source  string
 	version int
 	p       *core.Program
@@ -74,6 +77,7 @@ func (s *session) update(uri, src string, version int) {
 	if old := s.documents[uri]; old != nil && old.version > version {
 		return
 	}
+	defer s.relink(uri)
 	occupied := 0
 	for key, doc := range s.documents {
 		if key != uri {
@@ -89,6 +93,10 @@ func (s *session) update(uri, src string, version int) {
 	doc := &document{source: src, p: p, version: version}
 	doc.index()
 	s.documents[uri] = doc
+	if dir, name := sibling(uri); diag != nil && dir != "" && linker.Name(name) && linker.HasImports(src) {
+		doc.imports = true
+		return
+	}
 	items := []M{}
 	if diag != nil {
 		msg := diag.Message
@@ -160,12 +168,14 @@ func (s *session) lsp(r request) (any, *rpcError) {
 	case "textDocument/didChange":
 		if len(a.ContentChanges) != 1 || a.ContentChanges[0].Range != nil {
 			delete(s.documents, uri)
+			s.relink(uri)
 			s.publish(uri, []M{{"range": textRange{}, "severity": 1, "source": "eidra", "code": "E1503", "message": "Full text synchronization required"}})
 			return nil, invalidParams()
 		}
 		s.update(uri, a.ContentChanges[0].Text, a.TextDocument.Version)
 		return nil, nil
 	case "textDocument/didClose":
+		defer s.relink(uri)
 		delete(s.documents, uri)
 		s.publish(uri, []M{})
 		return nil, nil
@@ -175,6 +185,9 @@ func (s *session) lsp(r request) (any, *rpcError) {
 	}
 	switch r.Method {
 	case "textDocument/eidraVerify":
+		if d.imports {
+			return nil, &rpcError{-32602, "Verify the linked snapshot with the CLI"}
+		}
 		if len(r.ID) == 0 || d.version != a.TextDocument.Version || d.p == nil {
 			return nil, invalidParams()
 		}
@@ -200,6 +213,9 @@ func (s *session) lsp(r request) (any, *rpcError) {
 		}
 		return result, nil
 	case "textDocument/formatting":
+		if d.imports {
+			return []M{}, nil
+		}
 		formatted, diag := core.Format(d.source)
 		if diag != nil {
 			return nil, &rpcError{-32602, diag.Message}
@@ -230,6 +246,14 @@ func (s *session) lsp(r request) (any, *rpcError) {
 		}
 		return items, nil
 	case "textDocument/hover", "textDocument/definition", "textDocument/prepareRename", "textDocument/rename":
+		if d.imports && r.Method == "textDocument/definition" {
+			off := d.offset(a.Position)
+			for _, def := range d.defs {
+				if off >= def.use.Start && off < def.use.End {
+					return M{"uri": def.uri, "range": def.loc}, nil
+				}
+			}
+		}
 		ref := d.reference(a.Position)
 		if ref == nil {
 			return nil, nil

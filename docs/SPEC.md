@@ -41,3 +41,7 @@ Declarations are available throughout their module. Qualified calls use module.f
 A parameter interval is inclusive, nonempty and limited to Int. Every call first checks the declared domains, then requires in source order. Each expression is evaluated exactly once per appearance. Postconditions can refer to the original parameters and result. Clauses see no local declarations from the body. Assertions run at their statement. Invariants run before the first guard and on every back edge before the guard. A decreases term must be a nonnegative Int at each entered iteration and strictly smaller than at the previous entered iteration. A return exits nested blocks and proceeds to postconditions. All contract expressions must be pure. Each explicit clause name is unique within its function or test. Obligation names use the qualified declaration and local clause ID.
 
 See [verification](VERIFICATION.md) for the finite proof fragment. Runtime checking stays enabled on all paths.
+
+## Source composition
+
+[link/1](LINK.md) accepts explicit imports at the project boundary. Edition 1 execution and EIB 1 consume the generated single-file snapshot.

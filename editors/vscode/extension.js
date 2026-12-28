@@ -162,7 +162,7 @@ async function activate(context) {
         lang.registerDefinitionProvider(selector, {
             async provideDefinition(doc, position) {
                 const loc = await query('definition', doc, position);
-                if (loc) return new vscode.Location(doc.uri, range(loc.range));
+                if (loc && client.documents.has(loc.uri)) return new vscode.Location(vscode.Uri.parse(loc.uri), range(loc.range));
             }
         }),
         lang.registerRenameProvider(selector, {
