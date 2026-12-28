@@ -183,6 +183,9 @@ func (c *checker) block(stmts []*Stmt) bool {
 }
 
 func (c *checker) expr(e *Expr, pure bool) Type {
+	if e.Op == "match" {
+		return c.checkMatch(e, pure)
+	}
 	for _, a := range e.Args {
 		c.expr(a, pure)
 	}

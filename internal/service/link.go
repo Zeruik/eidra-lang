@@ -65,7 +65,7 @@ func (s *session) relink(changed string) {
 			dep, loc := graph.Locate(r.Decl)
 			target := dir + dep + ".eidra"
 			if other := s.documents[target]; other != nil {
-				doc.defs = append(doc.defs, definition{r.Use, target, other.span(loc)})
+				doc.defs = append(doc.defs, definition{r.Use, target, other.span(loc), r.Detail})
 			}
 		}
 		s.publish(uri, []M{})
@@ -73,9 +73,10 @@ func (s *session) relink(changed string) {
 }
 
 type definition struct {
-	use core.Span
-	uri string
-	loc textRange
+	use    core.Span
+	uri    string
+	loc    textRange
+	detail string
 }
 
 func fieldItems(t core.Type) []M {
@@ -126,7 +127,7 @@ func (s *session) partialField(uri string, d *document, off int) core.Type {
 	} else {
 		_, diag = core.Analyze(src)
 	}
-	if diag != nil && (diag.Code == "E1314"||diag.Code=="E1315") && diag.Span.Start == start && diag.Span.End == start+len(marker) {
+	if diag != nil && (diag.Code == "E1314" || diag.Code == "E1315") && diag.Span.Start == start && diag.Span.End == start+len(marker) {
 		return diag.FieldShape
 	}
 	return ""

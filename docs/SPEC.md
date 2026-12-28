@@ -1,6 +1,6 @@
 # Eidra core · edition 1
 
-Normative source behavior for the 0.7 alpha line. A source file starts with `edition 1;`. An implementation must reject unknown editions. Versioning of the tool, IR, artifact and witness is separate. Examples use UTF-8 files with the .eidra suffix.
+Edition 1 behavior including the local result-matching draft. Published 0.7 excludes the match form. A source file starts with `edition 1;`. An implementation must reject unknown editions. Versioning of the tool, IR, artifact and witness is separate. Examples use UTF-8 files with the .eidra suffix.
 
 ## Grammar
 
@@ -24,11 +24,13 @@ stmt    = ("let" | "var") name [ ":" type ] "=" expr ";"
 expr    = prefix { operator prefix }
 prefix  = ("!" | "-") prefix | primary { "[" expr "]" | "." name }
 primary = decimal | text | "true" | "false" | name | "result"
+        | "match" "(" expr "," arm "," arm ")"
         | "collect" "(" "->" functionName "," expr [ "," "->" functionName ] ")"
         | "foldBy" "(" "." name "," expr "," functionName "," functionName ")"
         | "record" "(" name ":" expr { "," name ":" expr } ")"
         | [ name "." ] name "(" [ expr { "," expr } ] ")"
         | "[" expr { "," expr } "]" | "(" expr ")"
+arm     = "." ( "ok" | "err" ) "(" name ")" "->" expr
 functionName = [ name "." ] name
 ```
 
@@ -43,6 +45,8 @@ See [Text fields](FIELDS.md) for split and parseInt, including name resolution a
 See [IntResult](RESULT.md) for checked integer results, error codes and explicit fallback evaluation.
 
 See [Structural records](RECORDS.md) for type identity, evaluation order, projection, limits and list semantics. Record, record and IntResult are contextual and remain available as identifiers.
+
+See [Exhaustive results](MATCH.md) for arm typing, scope, effects, evaluation order and 0.7 compatibility.
 
 See [Ordinal collections](COLLECT.md) for collect, one-based source ordinals, typed mapping, selection and budget charges. List indexing remains zero-based.
 

@@ -1,4 +1,17 @@
-# 0.7.0-alpha.1 · TechABJ
+# 0.8.0-dev.match · local development only
+
+[Decision and semantics](MATCH.md) · [Invoice](../examples/invoice) · [Windows VS Code evidence](match-host.json)
+
+Windows amd64, Go 1.27.5. The 0.7 executable traps E2201 on valueOr(okInt(7), 1 / 0). This behavior is preserved. Two scoped arms now support lazy selection with no early return. The earlier linked-document service provided navigation but did not carry binding details for hover. Retaining the checked details fixes that gap without reading unopened documents.
+
+- qa/match.py compares the CLI reference interpreter with decoded EIB execution. A Python integer and regular-expression oracle independently calculates every output line and grouped value for 256 quantity/price pairs. There are 15 accepted rows totaling 10,100,020,402 cents, and 241 rejections. The input is synthetic.
+- Changing units < 101 to units < 100 violates policy.allowed at 100. Increasing a charge by one cent fails a runtime postcondition. Only policy.allowed over −5..105 has an independently replayed finite receipt. A scalar function with match returns proof_unknown and the auditor rejects the unsupported body.
+- Go tests compare every fuel interruption for the chosen branch fixtures, verify 128 versus 129 decisions under the 256-slot limit and reject an altered branch target with a recomputed outer digest. A genuine 0.7 monitor image recompiles byte-for-byte under the new tool.
+- VS Code 1.135.0 tested two module jumps, payload types and definitions, diagnostic edits and recovery. qa/protocols.py checks disjoint rename ranges in a single document, plus local MCP check, verify and error reports without a model.
+
+This branch is not packaged. Existing portable migration scripts target the published 0.7 line. Native Linux, package upgrades, privacy, license and SBOM release checks remain pending for the next integrated candidate. No new dependencies, paid services or model calls. The cache experiment remains disabled.
+
+## 0.7.0-alpha.1 · TechABJ
 
 [Ordinal collections](COLLECT.md) · [Example](../examples/monitor) · [Migration](UPGRADE.md)
 

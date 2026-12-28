@@ -1,0 +1,52 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "invoice.eidra",
+      "E1601"
+    ],
+    [
+      "billing.eidra",
+      "E1601"
+    ],
+    [
+      "billing.eidra",
+      "clean"
+    ],
+    [
+      "invoice.eidra",
+      "clean"
+    ],
+    "jump decode",
+    "jump charge",
+    "x: Text",
+    "x: Int",
+    [
+      "invoice.eidra",
+      "E1112"
+    ],
+    [
+      "invoice.eidra",
+      "clean"
+    ],
+    [
+      "invoice.eidra",
+      "E1321"
+    ],
+    [
+      "invoice.eidra",
+      "clean"
+    ],
+    [
+      "invoice.eidra",
+      "E1205"
+    ],
+    [
+      "invoice.eidra",
+      "clean"
+    ],
+    "jump decode"
+  ],
+  "activationMs": 141,
+  "success": true
+}

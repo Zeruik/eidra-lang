@@ -1,0 +1,37 @@
+edition 1;
+import billing;
+import ledger;
+
+task reject(line: Int, reason: Text) -> Int {
+    show "line " + text(line) + " " + reason;
+    return 1;
+}
+
+task main() -> List<Record(account: Text, cents: Int, accepted: Int, rejected: Int)> {
+    let lines = ["A|2|125", "B|0|40", "A|bad|oops", "A|100|4", "C|3|-1", "B|2|", "|2|2", "C|101|bad"];
+    let rows = collect(-> billing.decode, lines);
+    var i = 0;
+    var failures = 0;
+    while i < len(rows)
+    decreases len(rows) - i;
+    {
+        let row = rows[i];
+        set failures = failures + match(row.amount, .ok(amount) -> 0, .err(reason) -> reject(row.line, reason));
+        set i = i + 1;
+    }
+    let groups = foldBy(.account, rows, ledger.begin, ledger.add);
+    var j = 0;
+    while j < len(groups)
+    decreases len(groups) - j;
+    {
+        set failures = failures - groups[j].rejected;
+        set j = j + 1;
+    }
+    assert reconciled: failures == 0;
+    return groups;
+}
+
+test priority {
+    assert quantity: match(billing.amount("oops", "oops"), .ok(x) -> false, .err(x) -> x == "qty_syntax");
+    assert zero: match(billing.amount("0", "41"), .ok(x) -> x == 0, .err(x) -> false);
+}

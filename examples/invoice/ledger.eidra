@@ -1,0 +1,15 @@
+edition 1;
+
+module ledger {
+    fn begin(key: Text) -> Record(account: Text, cents: Int, accepted: Int, rejected: Int) {
+        return record(account: key, cents: 0, accepted: 0, rejected: 0);
+    }
+
+    fn add(acc: Record(account: Text, cents: Int, accepted: Int, rejected: Int), item: Record(account: Text, line: Int, amount: IntResult)) -> Record(account: Text, cents: Int, accepted: Int, rejected: Int)
+    ensures balance: match(item.amount, .ok(n) -> result.cents == acc.cents + n, .err(code) -> result.cents == acc.cents);
+    {
+        return match(item.amount,
+            .ok(n) -> record(account: acc.account, cents: acc.cents + n, accepted: acc.accepted + 1, rejected: acc.rejected),
+            .err(code) -> record(rejected: acc.rejected + 1, accepted: acc.accepted, cents: acc.cents, account: acc.account));
+    }
+}

@@ -292,12 +292,15 @@ func (p *parser) expr(low int) *Expr {
 	}
 	return a
 }
-func (p *parser) arguments(end string, limit int) []*Expr {
+func (p *parser) arguments(end string, limit int, call *Expr) []*Expr {
 	var args []*Expr
 	if !p.match(end) {
 		for {
 			if len(args) >= limit {
 				panic(Error("E1109", "parse", p.here().Loc, "item limit reached"))
+			}
+			if call != nil && call.Value == "match" && len(args) == 1 && p.is(".") {
+				return p.matchArms(call, args[0])
 			}
 			args = append(args, p.expr(1))
 			if !p.match(",") {
@@ -355,7 +358,7 @@ func (p *parser) prefix() *Expr {
 				e.Op = "call"
 			}
 			if e.Op == "call" {
-				e.Args = p.arguments(")", MaxArgs)
+				e.Args = p.arguments(")", MaxArgs, e)
 			}
 		}
 	case "(":
@@ -365,7 +368,7 @@ func (p *parser) prefix() *Expr {
 	case "[":
 		p.i++
 		e.Op = "list"
-		e.Args = p.arguments("]", MaxItems)
+		e.Args = p.arguments("]", MaxItems, nil)
 		if len(e.Args) == 0 {
 			panic(Error("E1110", "parse", t.Loc, "an empty list needs a type witness").Suggest("Use a nonempty literal in this edition."))
 		}

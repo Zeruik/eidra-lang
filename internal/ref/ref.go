@@ -110,6 +110,14 @@ func (fr *frame) eval(e *core.Expr) value.Value {
 			return fr.result
 		}
 		return fr.slots[e.Slot]
+	case "match":
+		input := fr.eval(e.Args[0])
+		if input.B {
+			fr.slots[e.Match.OK.Slot] = value.Int(input.I)
+			return fr.eval(e.Args[1])
+		}
+		fr.slots[e.Match.Err.Slot] = value.Text(input.S)
+		return fr.eval(e.Args[2])
 	case "collect":
 		return fr.collect(e)
 	case "fold":

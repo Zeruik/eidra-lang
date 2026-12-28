@@ -43,6 +43,7 @@ const (
 	Field
 	Fold
 	Collect
+	BranchErr
 )
 
 var codes = map[string]byte{
@@ -50,6 +51,7 @@ var codes = map[string]byte{
 	"binary": Binary, "builtin": Builtin, "call": Call, "list": List, "branchFalse": BranchFalse,
 	"jump": Jump, "short": Short, "requires": Requires, "ensures": Ensures, "assert": Assert,
 	"invariant": Invariant, "reset": Reset, "decrease": Decrease, "save": Save, "result": Result, "finish": Finish, "show": Show, "record": Record, "field": Field, "fold": Fold, "collect": Collect,
+	"branchErr": BranchErr,
 }
 
 type Meta struct {
@@ -107,7 +109,7 @@ func Assemble(m ir.Module) *Image {
 			}
 			n := in.N
 			switch code {
-			case Jump, BranchFalse, Short:
+			case Jump, BranchFalse, Short, BranchErr:
 				target, ok := labels[n]
 				if !ok || target >= pc {
 					panic("unbound IR label")

@@ -143,6 +143,17 @@ func (b *builder) expr(e *core.Expr) {
 		} else {
 			b.add("load", e.Type, e.Slot, "", e.Loc)
 		}
+	case "match":
+		failure, join := b.label(), b.label()
+		b.expr(e.Args[0])
+		b.add("branchErr", core.IntResult, failure, "", e.Loc)
+		b.add("store", core.Int, e.Match.OK.Slot, "", e.Match.OK.Loc)
+		b.expr(e.Args[1])
+		b.add("jump", "", join, "", e.Loc)
+		b.mark(failure, e.Loc)
+		b.add("store", core.Text, e.Match.Err.Slot, "", e.Match.Err.Loc)
+		b.expr(e.Args[2])
+		b.mark(join, e.Loc)
 	case "collect":
 		b.expr(e.Args[0])
 		plan := e.Collect

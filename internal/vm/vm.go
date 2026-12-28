@@ -86,6 +86,14 @@ func invoke(im *bc.Image, b *value.Budget, name string, args []value.Value) valu
 			}
 			clear(operands)
 			stack = append(stack[:start], v)
+		case bc.BranchErr:
+			subject := pop()
+			if subject.B {
+				stack = append(stack, value.Int(subject.I))
+			} else {
+				stack = append(stack, value.Text(subject.S))
+				pc = n
+			}
 		case bc.BranchFalse:
 			if !pop().B {
 				pc = n

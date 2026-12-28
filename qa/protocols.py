@@ -84,6 +84,31 @@ def lsp(exe):
     print("LSP OK | diagnostics -> fix, UTF-16, hover, definition, rename, completion, symbols, format")
 
 
+choice = 'edition 1;fn main()->Int ensures same: result==7;{return match(okInt(7),.ok(x)->x,.err(x)->len(x));}'
+
+
+def match_scope(exe):
+    uri = "untitled:eidra-arms"
+    doc = {"uri":uri}
+    def point(index):
+        return {"textDocument":doc,"position":{"line":0,"character":index}}
+    messages = [
+        request("initialize", {"capabilities":{}}, 1),
+        request("initialized"),
+        request("textDocument/didOpen", {"textDocument":dict(doc,version=1,text=choice)}),
+        request("textDocument/rename", dict(point(choice.index("->x")+2),newName="amount"), 2),
+        request("textDocument/hover", point(choice.index("len(x)")+4), 3),
+        request("textDocument/completion", point(choice.index("match")), 4),
+        request("shutdown", ident=5),request("exit")
+    ]
+    replies = {x["id"]:x for x in call(exe,"lsp",messages) if "id" in x}
+    edits = replies[2]["result"]["changes"][uri]
+    assert [e["range"]["start"]["character"] for e in edits]==[choice.index("ok(x)")+3,choice.index("->x")+2]
+    assert replies[3]["result"]["contents"]["value"]=="x: Text"
+    assert any(c["label"]=="match" for c in replies[4]["result"])
+    print("LSP OK | distinct match scopes, completion, hover and local rename")
+
+
 def mcp(exe):
     source = 'edition 1;fn f(x:Int in 0..5)->Int ensures inc:result>x;{return x+1;}'
     def tool(ident, name, **arguments):
@@ -100,9 +125,15 @@ def mcp(exe):
         tool(7, "check", path="../other"),
         tool(8, "run", source=source),
         tool(9, "check", source='edition 1; fn main() -> Int { return "错"; }'),
+        tool(10, "check", source=choice),
+        tool(11, "verify", source=choice, function="main"),
+        tool(12, "check", source=choice.replace("len(x)", "x")),
     ]
     replies = {x["id"]: x for x in call(exe, "mcp", messages)}
-    assert len(replies) == 9
+    assert len(replies) == 12
+    assert replies[10]["result"]["structuredContent"]["status"] == "checked"
+    assert replies[11]["result"]["structuredContent"]["status"] == "proof_unknown"
+    assert replies[12]["result"]["structuredContent"]["diagnostic"]["code"] == "E1321"
     assert len(replies[2]["result"]["tools"]) == 3
     assert replies[3]["result"]["structuredContent"]["status"] == "checked"
     assert replies[4]["result"]["structuredContent"]["status"] == "proved-in-subset"
@@ -118,4 +149,5 @@ def mcp(exe):
 if __name__ == "__main__":
     executable = pathlib.Path(sys.argv[1]).resolve(strict=True)
     lsp(executable)
+    match_scope(executable)
     mcp(executable)

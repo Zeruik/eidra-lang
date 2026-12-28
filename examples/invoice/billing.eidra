@@ -1,0 +1,26 @@
+edition 1;
+import policy;
+
+module billing {
+    fn price(units: Int, raw: Text) -> IntResult {
+        if units < -5 || units > 105 || !policy.allowed(units) {
+            return errInt("qty_range");
+        }
+        return match(readInt(raw), .ok(cents) -> policy.charge(units, cents), .err(code) -> errInt("price_" + code));
+    }
+
+    fn amount(quantity: Text, unitPrice: Text) -> IntResult {
+        return match(readInt(quantity), .ok(units) -> price(units, unitPrice), .err(code) -> errInt("qty_" + code));
+    }
+
+    fn decode(line: Int, raw: Text) -> Record(account: Text, line: Int, amount: IntResult)
+    ensures trace: result.line == line;
+    ensures valid: match(result.amount, .err(code) -> code != "", .ok(cents) -> cents >= 0);
+    {
+        let cols = split(raw, "|");
+        if len(cols) != 3 || cols[0] == "" {
+            return record(account: "", line: line, amount: errInt("shape"));
+        }
+        return record(account: cols[0], amount: amount(cols[1], cols[2]), line: line);
+    }
+}

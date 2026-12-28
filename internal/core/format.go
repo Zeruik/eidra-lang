@@ -43,7 +43,7 @@ func Format(src string) (string, *Diagnostic) {
 				out.WriteString(strings.Repeat("    ", depth))
 			} else {
 				tight := prev == "(" || prev == "[" || prev == "." || prev == ".." || unary ||
-					k == ")" || k == "]" || k == "," || k == "." || k == ".." || k == ";" || k == ":"
+					k == ")" || k == "]" || k == "," || (k == "." && prev != ",") || k == ".." || k == ";" || k == ":"
 				if k == "(" && prev == "name" {
 					tight = true
 				}

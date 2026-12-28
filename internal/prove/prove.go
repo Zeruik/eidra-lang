@@ -94,7 +94,7 @@ func Verify(p *core.Program, name string) Report {
 	var expr func(*core.Expr) bool
 	expr = func(x *core.Expr) bool {
 		work++
-		if x.Op == "call" || x.Op == "index" || x.Op == "list" || x.Type != core.Int && x.Type != core.Bool {
+		if x.Op == "match" || x.Op == "call" || x.Op == "index" || x.Op == "list" || x.Type != core.Int && x.Type != core.Bool {
 			return false
 		}
 		for _, a := range x.Args {

@@ -247,7 +247,7 @@ func (s *session) lsp(r request) (any, *rpcError) {
 			return fieldItems(shape), nil
 		}
 		items := []M{}
-		for _, word := range []string{"fn", "task", "module", "let", "var", "set", "if", "else", "while", "assert", "return", "requires", "ensures", "invariant", "decreases", "test", "show", "len", "text", "push", "split", "parseInt", "foldBy", "collect", "record", "Record", "IntResult", "readInt", "okInt", "errInt", "isOk", "errorCode", "valueOr", "Int", "Text", "Bool", "List"} {
+		for _, word := range []string{"fn", "task", "module", "let", "var", "set", "if", "else", "while", "assert", "return", "requires", "ensures", "invariant", "decreases", "test", "show", "len", "text", "push", "split", "parseInt", "foldBy", "collect", "match", "record", "Record", "IntResult", "readInt", "okInt", "errInt", "isOk", "errorCode", "valueOr", "Int", "Text", "Bool", "List"} {
 			items = append(items, M{"label": word, "kind": 14})
 		}
 		if d.p != nil {
@@ -271,10 +271,13 @@ func (s *session) lsp(r request) (any, *rpcError) {
 				}
 			}
 		}
-		if d.imports && r.Method == "textDocument/definition" {
+		if d.imports && (r.Method == "textDocument/definition" || r.Method == "textDocument/hover") {
 			off := d.offset(a.Position)
 			for _, def := range d.defs {
 				if off >= def.use.Start && off < def.use.End {
+					if r.Method == "textDocument/hover" {
+						return M{"contents": M{"kind": "plaintext", "value": def.detail}, "range": d.span(def.use)}, nil
+					}
 					return M{"uri": def.uri, "range": def.loc}, nil
 				}
 			}

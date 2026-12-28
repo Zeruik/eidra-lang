@@ -1,12 +1,30 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.7.0-alpha.1
+# Eidra Language · 0.8.0-dev.match
 
 **Define what must hold. Build what can be checked.**
 
 Eidra is a small, offline programming language with checked arithmetic, named contracts, a reference interpreter and a portable bytecode VM. The finite checker can show where a contract fails and emit a receipt for independent replay. No API key or model is needed.
 
 Eidra 是面向人和编程助手的离线语言实验。源码可以直接解释，也可以编译成可移植字节码。失败时可以定位到具体契约，把反例生成回归用例，再用独立程序复核新证书。
+
+## Development preview · 开发预览
+
+The local development branch adds [exhaustive IntResult matching](docs/MATCH.md). Build the CLI from this branch. Published 0.7 tools do not parse the new form. The four [invoice](examples/invoice) files use integer cents, retain the first error and distinguish an accepted zero from rejection. Run these commands inside examples/invoice with the development tools.
+
+开发分支增加了穷尽匹配表达式。仅使用本分支构建的工具，在 examples/invoice 中运行。程序先检查数量，再处理单价。无效数量不会触发单价计算。第 2 行金额为零，仍计入成功交易。旧版本可继续使用原有的 valueOr，备用值仍会求值。
+
+```sh
+eidra link invoice.eidra --units billing,policy,ledger --out combined.eidra
+eidra run combined.eidra --engine ref
+eidra compile combined.eidra
+eidra run combined.eib --json
+eidra test combined.eib
+eidra verify combined.eidra --function policy.allowed --out quantity.receipt.json
+eidra-audit combined.eidra policy.allowed quantity.receipt.json
+```
+
+Only the numeric quantity policy is eligible for finite replay here. The matching logic is tested by execution. 以下安装和升级说明适用于已发布的 0.7 版本。
 
 [Upgrade and rollback · 升级与回退](docs/UPGRADE.md) · Inspect old images without executing them with `eidra inspect sample.eib --json`.
 

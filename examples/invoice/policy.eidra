@@ -1,0 +1,19 @@
+edition 1;
+
+module policy {
+    fn allowed(units: Int in -5..105) -> Bool
+    ensures bounds: result == (units >= 0 && units <= 100);
+    {
+        return units > -1 && units < 101;
+    }
+
+    fn charge(units: Int, cents: Int) -> IntResult
+    requires checked: units >= 0 && units <= 100;
+    ensures exact: match(result, .ok(n) -> n == units * cents, .err(reason) -> reason == "price_range");
+    {
+        if cents < 0 || cents > 100000000 {
+            return errInt("price_range");
+        }
+        return okInt(units * cents);
+    }
+}
