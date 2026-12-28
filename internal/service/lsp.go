@@ -2,6 +2,7 @@ package service
 
 import (
 	"encoding/json"
+	"github.com/Zeruik/eidra-lang/internal/prove"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -127,7 +128,7 @@ func (s *session) lsp(r request) (any, *rpcError) {
 		}
 		s.started = true
 		return M{"serverInfo": M{"name": "eidra", "version": core.Version}, "capabilities": M{
-			"positionEncoding": "utf-16", "textDocumentSync": 1, "hoverProvider": true,
+			"experimental": M{"eidraVerify": 1}, "positionEncoding": "utf-16", "textDocumentSync": 1, "hoverProvider": true,
 			"definitionProvider": true, "renameProvider": M{"prepareProvider": true},
 			"completionProvider":         M{"triggerCharacters": []string{"."}},
 			"documentFormattingProvider": true, "documentSymbolProvider": true,
@@ -173,6 +174,31 @@ func (s *session) lsp(r request) (any, *rpcError) {
 		return nil, invalidParams()
 	}
 	switch r.Method {
+	case "textDocument/eidraVerify":
+		if len(r.ID) == 0 || d.version != a.TextDocument.Version || d.p == nil {
+			return nil, invalidParams()
+		}
+		ref := d.reference(a.Position)
+		off := d.offset(a.Position)
+		var target *core.Func
+		for _, f := range d.p.Functions {
+			if ref != nil && ref.Function && ref.Decl == f.NameLoc {
+				target = f
+				break
+			}
+			if off >= f.Loc.Start && off < f.Loc.End {
+				target = f
+			}
+		}
+		if target == nil {
+			return nil, invalidParams()
+		}
+		report := prove.Verify(d.p, target.Key())
+		result := M{"version": d.version, "sourceSha256": core.Digest(d.source), "declaration": d.span(target.NameLoc), "verification": report}
+		if diag := report.Diagnostic; diag != nil {
+			result["range"] = d.span(diag.Span)
+		}
+		return result, nil
 	case "textDocument/formatting":
 		formatted, diag := core.Format(d.source)
 		if diag != nil {

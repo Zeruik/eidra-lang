@@ -4,6 +4,7 @@ package kernel
 
 import (
 	"bytes"
+	"encoding/hex"
 	"math/big"
 	"strconv"
 
@@ -23,7 +24,15 @@ func Verify(src, name string, raw []byte) (witness.Receipt, *core.Diagnostic) {
 	if d != nil {
 		return witness.Receipt{}, d.At(src)
 	}
-	if !bytes.Equal(raw, rec.Bytes()) {
+	expected := rec.Bytes()
+	if !bytes.Equal(raw, expected) {
+		// Never accept or decode a mismatched receipt. Only classify its bytes.
+		pos := bytes.Index(expected, []byte(rec.Source))
+		if pos >= 0 && len(raw) == len(expected) && bytes.Equal(raw[:pos], expected[:pos]) && bytes.Equal(raw[pos+64:], expected[pos+64:]) {
+			if _, err := hex.DecodeString(string(raw[pos : pos+64])); err == nil {
+				return witness.Receipt{}, core.Error("E4101", "audit", p.ByName[name].NameLoc, "only the source digest differs from the derived receipt").Suggest("Check the source revision and receipt integrity. Verify again to issue a new receipt.").At(src)
+			}
+		}
 		return witness.Receipt{}, invalid("receipt differs from independently derived canonical rows")
 	}
 	return rec, nil

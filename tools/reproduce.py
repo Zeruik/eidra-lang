@@ -12,7 +12,7 @@ if subprocess.check_output(["git","status","--porcelain"]):
 env=dict(os.environ,GOENV="off",GOTOOLCHAIN="local",GOWORK="off",GOPROXY="off",
          CGO_ENABLED="0",GOMAXPROCS="1",GOFLAGS="-buildvcs=false -trimpath -mod=readonly -p=1",
          GOAMD64="v1",GOMEMLIMIT="160MiB")
-version="0.1.1-alpha.1"
+version="0.1.2-alpha.1"
 commit=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
 go=subprocess.check_output(["go","version"],env=env,text=True).strip()
 assert " go1.27.5 " in go

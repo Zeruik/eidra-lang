@@ -1,0 +1,14 @@
+edition 1;
+
+fn vacant(booked: Int in 0..6) -> Int
+ensures count: result == 6 - booked;
+{
+    if booked == 6 {
+        return 1;
+    }
+    return 6 - booked;
+}
+
+task main() -> Int {
+    return vacant(6);
+}

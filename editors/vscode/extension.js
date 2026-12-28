@@ -204,6 +204,51 @@ async function activate(context) {
             }
         })
     );
+    const checks = lang.createDiagnosticCollection('eidra-contracts');
+    const watched = new Map();
+    context.subscriptions.push(checks,
+        work.onDidCloseTextDocument(doc => { watched.delete(doc); checks.delete(doc.uri); }),
+        work.onDidChangeTextDocument(({document: doc, contentChanges}) => {
+            if (!contentChanges.length || !watched.has(doc)) return;
+            const name = watched.get(doc);
+            const note = new vscode.Diagnostic(new vscode.Range(0, 0, 0, 0),
+                'Source changed. Verify ' + name + ' again before relying on the previous result.',
+                vscode.DiagnosticSeverity.Warning);
+            note.source = 'eidra';
+            note.code = 'W4102';
+            checks.set(doc.uri, [note]);
+        }),
+        vscode.commands.registerCommand('eidra.verifyAtCursor', async () => {
+            const editor = vscode.window.activeTextEditor;
+            if (!editor || !supported(editor.document)) return;
+            const doc = editor.document;
+            const version = doc.version;
+            const result = await client.request('textDocument/eidraVerify', {
+                textDocument: { uri: uri(doc), version }, position: editor.selection.active
+            });
+            if (doc.isClosed || doc.version !== version || version !== result.version ||
+                require('node:crypto').createHash('sha256').update(doc.getText()).digest('hex') !== result.sourceSha256) {
+                throw new Error('Document changed during verification. Verify again.');
+            }
+            const v = result.verification;
+            watched.set(doc, v.function);
+            const failure = v.counterexample;
+            const message = failure ? failure.call + ' - ' + v.diagnostic.message :
+                v.diagnostic ? 'Unproved - ' + v.diagnostic.message :
+                v.function + ' verified on ' + v.admissible + '/' + v.domainSize + ' inputs under its preconditions. Source subset only.';
+            const loc = range(result.range || result.declaration);
+            const severity = failure ? vscode.DiagnosticSeverity.Error :
+                v.diagnostic ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Information;
+            const note = new vscode.Diagnostic(loc, message, severity);
+            note.source = 'eidra';
+            note.code = v.diagnostic?.code || 'finite-int-bool/1';
+            checks.set(doc.uri, [note]);
+            if (v.diagnostic && editor === vscode.window.activeTextEditor) {
+                editor.selection = new vscode.Selection(loc.start, loc.end);
+                editor.revealRange(loc);
+            }
+            return result;
+        }));
     work.textDocuments.forEach(doc => client.sync(doc));
     return { ready: true };
 }
