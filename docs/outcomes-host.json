@@ -1,0 +1,43 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "booking.eidra",
+      "E1601"
+    ],
+    [
+      "booking.eidra",
+      "clean"
+    ],
+    "definition and hover room",
+    "definition and hover slot",
+    "definition and hover find",
+    [
+      "booking.eidra",
+      "E1327"
+    ],
+    [
+      "booking.eidra",
+      "clean"
+    ],
+    [
+      "booking.eidra",
+      "E1301"
+    ],
+    [
+      "booking.eidra",
+      "clean"
+    ],
+    [
+      "booking.eidra",
+      "E1325"
+    ],
+    [
+      "booking.eidra",
+      "clean"
+    ],
+    "definition and hover room"
+  ],
+  "activationMs": 218,
+  "success": true
+}

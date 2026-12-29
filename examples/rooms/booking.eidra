@@ -1,0 +1,19 @@
+edition 1;
+import venue;
+import times;
+expose reserve;
+module booking {
+    export type Ticket = Record(room: venue.Room, slot: times.Slot, people: Int);
+    export type Decision = Result<Ticket>;
+    fn reserve(line: Text) -> Decision
+    ensures fits: match(result, .ok(ticket) -> ticket.people > 0 && ticket.people <= ticket.room.seats, .err(why) -> why != "");
+    {
+        let fields = split(line, "|");
+        if len(fields) != 4 { fail "shape"; }
+        try room = venue.find(fields[0]);
+        try slot = times.slot(fields[1], fields[2]);
+        try people = readInt(fields[3]);
+        if people < 1 || people > room.seats { fail "capacity"; }
+        succeed record(room: room, slot: slot, people: people);
+    }
+}

@@ -84,6 +84,11 @@ func (b *builder) contract(kind string, r core.Clause) {
 	b.expr(r.Value)
 	b.add(kind, core.Bool, 0, b.f.Name+"#"+r.ID, r.Loc)
 }
+func (b *builder) finishResult(op string, at core.Span) {
+	b.add("builtin", b.f.Result, 1, op, at)
+	b.add("save", b.f.Result, 0, "", at)
+	b.add("jump", "", b.exit, "", at)
+}
 func (b *builder) advance(pos int, at core.Span) {
 	b.add("load", core.Int, pos, "", at)
 	b.add("literal", core.Int, 0, "1", at)
@@ -127,6 +132,19 @@ func (b *builder) body(ss []*core.Stmt) {
 		case "let", "var", "set":
 			b.expr(s.Value)
 			b.add("store", s.Binding.Type, s.Binding.Slot, "", s.Loc)
+		case "try", "succeed", "fail":
+			b.expr(s.Value)
+			if s.Op == "try" {
+				failure, success := b.label(), b.label()
+				b.add("branchErr", s.Value.Type, failure, "", s.Loc)
+				b.add("store", s.Binding.Type, s.Binding.Slot, "", s.Binding.Loc)
+				b.add("jump", "", success, "", s.Loc)
+				b.mark(failure, s.Loc)
+				b.finishResult("$fail", s.Loc)
+				b.mark(success, s.Loc)
+			} else {
+				b.finishResult("$"+s.Op, s.Loc)
+			}
 		case "return":
 			b.expr(s.Value)
 			b.add("save", s.Value.Type, 0, "", s.Loc)
@@ -214,8 +232,8 @@ func (b *builder) expr(e *core.Expr) {
 	case "match":
 		failure, join := b.label(), b.label()
 		b.expr(e.Args[0])
-		b.add("branchErr", core.IntResult, failure, "", e.Loc)
-		b.add("store", core.Int, e.Match.OK.Slot, "", e.Match.OK.Loc)
+		b.add("branchErr", e.Args[0].Type, failure, "", e.Loc)
+		b.add("store", e.Match.OK.Type, e.Match.OK.Slot, "", e.Match.OK.Loc)
 		b.expr(e.Args[1])
 		b.add("jump", "", join, "", e.Loc)
 		b.mark(failure, e.Loc)

@@ -1,0 +1,11 @@
+edition 1;
+module venue {
+    export type Room = Record(label: Text, seats: Int);
+    fn find(label: Text) -> Result<Room>
+    ensures same: match(result, .ok(room) -> room.label == label, .err(code) -> code == "room");
+    {
+        if label == "Oak" { succeed record(label: label, seats: 8); }
+        if label == "Elm" { succeed record(label: label, seats: 16); }
+        fail "room";
+    }
+}

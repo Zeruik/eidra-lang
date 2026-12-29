@@ -13,7 +13,7 @@ function= ("fn" | "task") name "(" [ param { "," param } ] ")" "->" type
 param   = name ":" type [ "in" integer ".." integer ]
 alias   = [ "export" ] "type" name "=" type ";"
 named   = [ name "." ] name
-type    = leaf | shape | named | "List" "<" ( atom | shape | named ) ">"
+type    = leaf | shape | named | ( "List" | "Result" ) "<" ( atom | shape | named ) ">"
 leaf    = atom | "IntResult"
 shape   = "Record" "(" name ":" ( leaf | shape | named ) { "," name ":" ( leaf | shape | named ) } ")"
 atom    = "Int" | "Bool" | "Text"
@@ -23,6 +23,7 @@ block   = "{" { stmt } "}"
 stmt    = ("let" | "var") name [ ":" type ] "=" expr ";"
         | "set" name "=" expr ";" | "assert" clause
         | "return" expr ";" | "show" expr ";"
+        | "try" name "=" expr ";" | ( "succeed" | "fail" ) expr ";"
         | "if" expr block [ "else" block ]
         | "for" name [ "," name ] "in" expr { "invariant" clause } block
         | ( "break" | "continue" ) ";"
@@ -60,7 +61,7 @@ See [Key-preserving folds](FOLD.md) for foldBy, pure reducers, key preservation 
 
 ## Names and effects
 
-The contextual for statement follows [snapshot traversal](TRAVERSAL.md) and [checked loop exits](EXITS.md) from 0.15. See [module aliases](ALIASES.md) for expansion and visibility rules. Restrictions on list elements and fields apply after expansion. Declarations are available throughout their module. Qualified calls use module.function. A module's unqualified calls resolve locally. Modules have no loading behavior. Parameters and let bindings are immutable. Assignment is explicit with set. Inner blocks cannot shadow a visible variable. Each function returns on every path. Tests run in isolation without return. An entry is an argument-free top-level main. A pure fn cannot call tasks or use show. A task may call pure functions or other tasks and emit text. No other host effect exists. A failed request discards buffered output.
+See [typed outcomes](TYPED-RESULTS.md) for the result type restrictions and contextual statements from 0.16 development. The contextual for statement follows [snapshot traversal](TRAVERSAL.md) and [checked loop exits](EXITS.md) from 0.15. See [module aliases](ALIASES.md) for expansion and visibility rules. Restrictions on list elements and fields apply after expansion. Declarations are available throughout their module. Qualified calls use module.function. A module's unqualified calls resolve locally. Modules have no loading behavior. Parameters and let bindings are immutable. Assignment is explicit with set. Inner blocks cannot shadow a visible variable. Each function returns on every path. Tests run in isolation without return. An entry is an argument-free top-level main. A pure fn cannot call tasks or use show. A task may call pure functions or other tasks and emit text. No other host effect exists. A failed request discards buffered output.
 
 ## Contracts
 

@@ -132,7 +132,7 @@ func (c *checker) loopBody(s *Stmt) {
 	c.loops--
 }
 
-// block reports no fallthrough. Only return can escape an entire function.
+// block reports no fallthrough. Loop exits are consumed by loopBody.
 func (c *checker) block(stmts []*Stmt) bool {
 	var locals []string
 	stops := false
@@ -141,6 +141,26 @@ func (c *checker) block(stmts []*Stmt) bool {
 			panic(Error("E1302", "type", s.Loc, "unreachable statement"))
 		}
 		switch s.Op {
+		case "try", "succeed", "fail":
+			payload := c.f.Return.Payload()
+			if payload == "" {
+				panic(Error("E1326", "type", s.Loc, "%s requires a result-returning function or task", s.Op))
+			}
+			t := c.expr(s.Value, false)
+			if s.Op == "try" {
+				if t.Payload() == "" {
+					panic(Error("E1327", "type", s.Value.Loc, "try expects a result, found %s", t))
+				}
+				s.Binding.Type = t.Payload()
+				c.bind(&s.Binding)
+				locals = append(locals, s.Binding.Name)
+			} else {
+				if s.Op == "fail" {
+					payload = Text
+				}
+				require(s.Value.Loc, t, payload)
+				stops = true
+			}
 		case "let", "var":
 			t := c.expr(s.Value, false)
 			if s.Binding.Type != "" {
@@ -312,6 +332,14 @@ func (c *checker) call(e *Expr, pure bool) Type {
 		}
 		if c.p.ByName[key] == nil {
 			count(len(sig.args))
+			if payload := e.Args[0].Type.Payload(); payload != "" && (e.Value == "isOk" || e.Value == "errorCode" || e.Value == "valueOr") {
+				e.Value = "$" + e.Value
+				if e.Value == "$valueOr" {
+					require(e.Args[1].Loc, e.Args[1].Type, payload)
+					return payload
+				}
+				return sig.out
+			}
 			for i, arg := range e.Args {
 				require(arg.Loc, arg.Type, sig.args[i])
 			}

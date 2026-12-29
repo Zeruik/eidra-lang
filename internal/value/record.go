@@ -21,7 +21,9 @@ func (b *Budget) Record(loc core.Span, t core.Type, labels string, args []Value)
 	}
 	return v
 }
-func (v Value) recordOutput() bool { return v.T.Record() || v.T.Item().Record() }
+func (v Value) recordOutput() bool {
+	return v.T.Record() || v.T.Item().Record() || (v.T != core.IntResult && v.T.Payload() != "")
+}
 func (v Value) recordJSON() string {
 	raw, err := json.Marshal(v.Data())
 	if err != nil {
@@ -33,7 +35,7 @@ func (v Value) recordJSON() string {
 // Stop before expanding a batch of repeated references into a large JSON tree.
 func (b *Budget) checkRecords(v Value) {
 	left := core.MaxOutput - b.buf.Len()
-	if v.T.Record() {
+	if v.T.Record() || v.T.Payload() != "" {
 		left -= len(v.recordJSON())
 	} else {
 		left -= 2

@@ -1,3 +1,7 @@
+# Typed outcomes · 0.16.0-dev.1
+
+[Design and reproduction](TYPED-RESULTS.md) · [Editor](outcomes-host.json). Room planning uses four files and propagates the first failure. The 105 synthetic requests produced 16 reservations and 89 expected errors. A changed evaluation order failed the precedence test. The older cut list rebuilt to identical bytecode. No new proof profile, release or commercial grant.
+
 # Checked loop exits and traversal · 0.15.0-alpha.1
 
 [Rules and counterexamples](EXITS.md) · [Editor](exits-host.json) · [Prior development checks](TRAVERSAL-CHECKS.md). The 15 capacity cases agree with an independent prefix calculation. Changing break to continue can preserve accounting but violate order. The new statements add no finite proof coverage. The following history describes earlier snapshots.

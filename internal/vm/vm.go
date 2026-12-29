@@ -76,7 +76,11 @@ func invoke(im *bc.Image, b *value.Budget, name string, args []value.Value) valu
 			var v value.Value
 			switch op {
 			case bc.Builtin:
-				v = b.Builtin(loc, meta.Text, operands)
+				if meta.Text == "$succeed" || meta.Text == "$fail" {
+					v = b.Outcome(loc, meta.Type, meta.Text == "$succeed", operands[0])
+				} else {
+					v = b.Builtin(loc, meta.Text, operands)
+				}
 			case bc.Call:
 				v = invoke(im, b, meta.Text, operands)
 			case bc.Record:
@@ -89,7 +93,7 @@ func invoke(im *bc.Image, b *value.Budget, name string, args []value.Value) valu
 		case bc.BranchErr:
 			subject := pop()
 			if subject.B {
-				stack = append(stack, value.Int(subject.I))
+				stack = append(stack, subject.Payload())
 			} else {
 				stack = append(stack, value.Text(subject.S))
 				pc = n

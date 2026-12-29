@@ -53,8 +53,9 @@ func (c *checker) checkMatch(e *Expr, pure bool) Type {
 		c.f.FirstMatch = e.NameLoc
 	}
 	subject := e.Args[0]
-	if got := c.expr(subject, pure); got != IntResult {
-		panic(Error("E1320", "type", subject.Loc, "match expects IntResult, found %s", got))
+	got := c.expr(subject, pure)
+	if got.Payload() == "" {
+		panic(Error("E1320", "type", subject.Loc, "match expects IntResult or Result<T>, found %s", got))
 	}
 	arm := func(binding *Binding, t Type, body *Expr) Type {
 		binding.Type = t
@@ -63,7 +64,7 @@ func (c *checker) checkMatch(e *Expr, pure bool) Type {
 		delete(c.names, binding.Name)
 		return result
 	}
-	ok := arm(&e.Match.OK, Int, e.Args[1])
+	ok := arm(&e.Match.OK, got.Payload(), e.Args[1])
 	err := arm(&e.Match.Err, Text, e.Args[2])
 	if ok != err {
 		panic(Error("E1321", "type", e.Args[2].Loc, "match arms disagree: .ok returns %s, .err returns %s", ok, err))

@@ -1,0 +1,24 @@
+edition 1;
+import booking;
+
+fn describe(ticket: booking.Ticket) -> Text {
+    return ticket.room.label + " " + text(ticket.slot.start * 30) + "-" + text(ticket.slot.finish * 30) + " seats " + text(ticket.people);
+}
+
+task main() -> Int {
+    let requests = ["Oak|18|2|8", "Ash|x|0|9", "Elm|35|1|16", "Oak|18|1|9", "Elm|35|2|1", "Oak||1|2", "Elm|18"];
+    var accepted = 0;
+    for line, row in requests {
+        let decision: booking.Decision = booking.reserve(line);
+        show text(row + 1) + " " + match(decision, .ok(ticket) -> describe(ticket), .err(reason) -> reason);
+        if isOk(decision) { set accepted = accepted + 1; }
+    }
+    return accepted;
+}
+
+test policy {
+    assert full: isOk(booking.reserve("Elm|18|18|16"));
+    assert early: errorCode(booking.reserve("Oak|17|2|1")) == "start";
+    assert precedence: errorCode(booking.reserve("Ash|x|0|9")) == "room";
+    assert closed: errorCode(booking.reserve("Oak|35|2|1")) == "span";
+}

@@ -1,6 +1,8 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.15.0-alpha.1
+# Eidra Language · 0.16.0-dev.1
+
+[Typed outcomes / 带类型的结果](docs/TYPED-RESULTS.md) · Development only
 
 [Snapshot traversal / 有界快照遍历](docs/TRAVERSAL.md) · [Checked exits / 受检循环退出](docs/EXITS.md)
 

@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	Version       = "0.15.0-alpha.1"
+	Version       = "0.16.0-dev.1"
 	Edition       = 1
 	MaxSource     = 256 << 10
 	MaxTokens     = 24000
@@ -95,6 +95,16 @@ const (
 	IntResult Type = "IntResult"
 )
 
+// Payload returns the success type, or the empty type for non-results.
+func (t Type) Payload() Type {
+	if t == IntResult {
+		return Int
+	}
+	if strings.HasPrefix(string(t), "Result<") && strings.HasSuffix(string(t), ">") {
+		return t[7 : len(t)-1]
+	}
+	return ""
+}
 func (t Type) Scalar() bool { return t == Int || t == Bool || t == Text }
 func List(t Type) Type      { return "List<" + t + ">" }
 func (t Type) Item() Type {

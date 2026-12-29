@@ -1,0 +1,13 @@
+edition 1;
+module times {
+    export type Slot = Record(start: Int, finish: Int);
+    fn slot(first: Text, blocks: Text) -> Result<Slot>
+    ensures inside: match(result, .ok(s) -> s.start >= 18 && s.start < s.finish && s.finish <= 36, .err(c) -> c != "");
+    {
+        try start = readInt(first);
+        try span = readInt(blocks);
+        if start < 18 || start >= 36 { fail "start"; }
+        if span < 1 || span > 36 - start { fail "span"; }
+        succeed record(start: start, finish: start + span);
+    }
+}

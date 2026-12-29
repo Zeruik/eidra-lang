@@ -24,6 +24,12 @@ func Bool(b bool) Value   { return Value{T: core.Bool, B: b} }
 func Text(s string) Value { return Value{T: core.Text, S: s} }
 
 func (v Value) Data() any {
+	if v.T != core.IntResult && v.T.Payload() != "" {
+		if v.B {
+			return map[string]any{"ok": v.Payload().Data()}
+		}
+		return map[string]any{"error": v.S}
+	}
 	if v.T.Record() {
 		obj := map[string]any{}
 		for i, f := range v.T.Fields() {
@@ -326,7 +332,7 @@ func (b *Budget) Builtin(loc core.Span, name string, args []Value) Value {
 		return Text(a.S)
 	case "$valueOr":
 		if a.B {
-			return Int(a.I)
+			return a.Payload()
 		}
 		return args[1]
 	case "$parseInt":

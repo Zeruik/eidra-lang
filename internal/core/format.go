@@ -17,7 +17,7 @@ func Format(src string) (string, *Diagnostic) {
 	prev := ""
 	prevEnd := 0
 	unary, angle := false, false
-	for _, t := range ts {
+	for i, t := range ts {
 		k := t.Kind
 		if k == "eof" {
 			break
@@ -50,7 +50,7 @@ func Format(src string) (string, *Diagnostic) {
 				if k == "[" && canEnd(prev) {
 					tight = true
 				}
-				if k == "<" && prev == "List" {
+				if k == "<" && (prev == "List" || resultAngle(ts, i)) {
 					angle = true
 					tight = true
 				}
@@ -90,6 +90,20 @@ func canEnd(k string) bool {
 	switch k {
 	case "name", "result", "number", "string", "true", "false", ")", "]":
 		return true
+	}
+	return false
+}
+
+// Keep a comparison like "let ok = Result < n" distinct from type syntax.
+func resultAngle(ts []Token, i int) bool {
+	if i < 2 || ts[i-1].Raw != "Result" {
+		return false
+	}
+	switch ts[i-2].Kind {
+	case "->", ":":
+		return true
+	case "=":
+		return i >= 4 && ts[i-4].Raw == "type"
 	}
 	return false
 }

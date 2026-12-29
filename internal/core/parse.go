@@ -223,6 +223,19 @@ func (p *parser) block() []*Stmt {
 func (p *parser) statement() *Stmt {
 	t := p.here()
 	s := &Stmt{Op: t.Kind}
+	if t.Kind == "name" && (t.Raw == "try" || t.Raw == "succeed" || t.Raw == "fail") {
+		p.i++
+		s.Op = t.Raw
+		if s.Op == "try" {
+			id := p.need("name")
+			s.Binding = Binding{Name: id.Raw, Loc: id.Loc}
+			p.need("=")
+		}
+		s.Value = p.expr(1)
+		p.need(";")
+		s.Loc = t.Loc.To(p.prev())
+		return s
+	}
 	if t.Kind == "name" && (t.Raw == "break" || t.Raw == "continue") {
 		p.i++
 		p.need(";")

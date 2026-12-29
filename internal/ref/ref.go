@@ -90,6 +90,16 @@ func (fr *frame) body(ss []*core.Stmt) flow {
 			fr.slots[s.Binding.Slot] = fr.eval(s.Value)
 		case "assert":
 			value.Check("assert", fr.f.Obligation(s.ID), fr.eval(s.Value), s.Loc)
+		case "try":
+			input := fr.eval(s.Value)
+			if !input.B {
+				fr.result = fr.b.Outcome(s.Loc, fr.f.Return, false, value.Text(input.S))
+				return returned
+			}
+			fr.slots[s.Binding.Slot] = input.Payload()
+		case "succeed", "fail":
+			fr.result = fr.b.Outcome(s.Loc, fr.f.Return, s.Op == "succeed", fr.eval(s.Value))
+			return returned
 		case "return":
 			fr.result = fr.eval(s.Value)
 			return returned
@@ -167,7 +177,7 @@ func (fr *frame) eval(e *core.Expr) value.Value {
 	case "match":
 		input := fr.eval(e.Args[0])
 		if input.B {
-			fr.slots[e.Match.OK.Slot] = value.Int(input.I)
+			fr.slots[e.Match.OK.Slot] = input.Payload()
 			return fr.eval(e.Args[1])
 		}
 		fr.slots[e.Match.Err.Slot] = value.Text(input.S)
