@@ -1,6 +1,8 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.22.0-dev.2
+# Eidra Language · 0.22.0-dev.3
+
+[Independent business expectations / 独立业务预期与回执重验](docs/REVIEW-CASES.md) · [Six examples / 六项入库预期](examples/receiving/desk.cases)
 
 [Finite selector receipts / 有限选择器回执](docs/FINITE-SELECTOR.md) · [Receiving / 入库修订](examples/receiving) · Development only / 开发检查点
 

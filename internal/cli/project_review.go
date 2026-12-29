@@ -25,12 +25,14 @@ func validDigest(s string) bool {
 }
 
 type observation struct {
-	Linked   string       `json:"linkedSha256"`
-	Contract prove.Report `json:"finite"`
-	Tests    []Report     `json:"projectTests"`
+	Cases    []outcome       `json:"cases,omitempty"`
+	Detail   *selectorDetail `json:"selectorDetail,omitempty"`
+	Linked   string          `json:"linkedSha256"`
+	Contract prove.Report    `json:"finite"`
+	Tests    []Report        `json:"projectTests"`
 }
 
-func observe(roots []string, graphs map[string]*linker.Program, texts map[string]string, entry, target string) observation {
+func observe(roots []string, graphs map[string]*linker.Program, texts map[string]string, entry, target string, t *caseTable) observation {
 	g := graphs[entry]
 	obs := observation{Linked: core.Digest(g.Source), Contract: prove.Verify(g.AST, target)}
 	for _, engine := range []string{"ref", "vm"} {
@@ -38,6 +40,10 @@ func observe(roots []string, graphs map[string]*linker.Program, texts map[string
 		t := projectBatch(opts, New("test"), roots, graphs, nil, texts)
 		t.Command = "test:" + engine
 		obs.Tests = append(obs.Tests, t)
+	}
+	if t != nil {
+		obs.Cases = t.run(g, texts)
+		obs.details(g)
 	}
 	return obs
 }
@@ -82,22 +88,65 @@ func (obs observation) describe(b *strings.Builder, side string) int {
 			b.WriteString(t.Plain)
 		}
 	}
+	if obs.Detail != nil {
+		fmt.Fprintf(b, "  %s sha256=%s | alphabet %v | visited %d/%d\n", p.Selector.Helper, obs.Detail.HelperDigest, p.Selector.Alphabet, p.Checked, p.Size)
+		for _, c := range obs.Detail.Clauses {
+			fmt.Fprintln(b, "   ", c)
+		}
+		if obs.Detail.Excluded != nil {
+			fmt.Fprintf(b, "  exclusions by first false requires %v\n", obs.Detail.Excluded)
+		}
+	}
+	for _, x := range obs.Cases {
+		fmt.Fprintf(b, "  %s %s %s %s", x.Engine, x.ID, x.Status, x.Actual)
+		if d := x.Diagnostic; d != nil {
+			fmt.Fprintf(b, " %s %s %s:%d:%d", d.Code, d.Obligation, x.Location["unit"], d.Start.Line, d.Start.Column)
+		}
+		b.WriteByte('\n')
+		if x.Status == "failed" {
+			code = 1
+		} else if x.Status != "matched" && code == 0 {
+			code = 3
+		}
+	}
 	return code
 }
 func projectReview(o Options, r Report, roots []string, old, next map[string]*linker.Program, texts, candidate map[string]string, impact map[string]any, issue *core.Diagnostic, summary string) Report {
 	entry, target, _ := strings.Cut(o.Function, ":")
 	var b strings.Builder
 	fmt.Fprintf(&b, "Caller compilation accepted: %t\n%s", issue == nil, summary)
-	before := observe(roots, old, texts, entry, target)
+	t := o.oracle
+	if t != nil {
+		if d := t.check(old[entry].AST); d != nil {
+			return r.Failure(d, 2)
+		}
+		fmt.Fprintf(&b, "\nIndependent expectations %s (declared examples only)\n", t.Digest)
+		for _, x := range t.Rows {
+			fmt.Fprintf(&b, "  %s %s => %s | %s\n", x.ID, x.Call, x.Expected, x.Rule)
+		}
+	}
+	before := observe(roots, old, texts, entry, target, t)
 	exit := before.describe(&b, "baseline")
 	body := map[string]any{"schema": "eidra.review/1", "tool": core.Version, "manifest": o.File, "manifestSha256": r.Digest, "entry": entry, "target": target, "fuelPerSuite": core.MaxSteps, "impact": impact, "before": before, "after": nil, "behaviorEquivalent": "unknown", "contractImplication": "unknown", "provider": "reference enumeration + independent source kernel", "baselineReceiptOnCandidate": "not-run"}
+	if t != nil {
+		body["oracle"] = t
+		body["fuelPerCaseTable"] = core.MaxSteps
+		if issue == nil {
+			issue = t.check(next[entry].AST)
+		}
+	}
 	if issue != nil {
 		exit = 1
 		body["rejection"] = issue
 		fmt.Fprintf(&b, "\ncandidate not run: %s %s\n", issue.Code, issue.Message)
 	} else {
-		after := observe(roots, next, candidate, entry, target)
+		after := observe(roots, next, candidate, entry, target, t)
 		body["after"] = after
+		if before.Detail != nil && after.Detail != nil {
+			changed := before.Contract.Selector.Helper != after.Contract.Selector.Helper || before.Detail.HelperDigest != after.Detail.HelperDigest
+			body["helperSourceChanged"] = changed
+			fmt.Fprintf(&b, "  selector helper source changed: %t\n", changed)
+		}
 		if c := after.describe(&b, "candidate"); c == 1 || exit == 0 {
 			exit = c
 		}
@@ -108,6 +157,7 @@ func projectReview(o Options, r Report, roots []string, old, next map[string]*li
 			if d != nil {
 				replay = "rejected"
 				body["replayDiagnostic"] = d
+				fmt.Fprintf(&b, "  receipt replay %s %s\n", d.Code, d.Message)
 				if before.Linked == after.Linked {
 					exit = 1
 				}

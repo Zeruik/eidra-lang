@@ -156,15 +156,33 @@ function registerReview(context) {
             const lines = ['Historical report, not authenticated. Replay with --expect ' + data.reportSha256,
                 'Caller compilation accepted: ' + e.impact.accepted, 'Behavior equivalence and logical implication unknown.'];
             const markers = new Map();
-            if (e.rejection) lines.push(e.impact.file + ' ' + e.rejection.code + ' ' + e.rejection.message);
+            if (e.oracle) {
+                lines.push('Declared examples only | stdin SHA256 ' + e.oracle.stdinSha256);
+                for (const row of e.oracle.rows) lines.push(row.id + ' ' + row.call + ' => ' + row.expected + ' | ' + row.requirement);
+                for (const lib of e.impact.libraries || [e.impact]) lines.push(lib.library + ' contract edits ' + JSON.stringify(lib.contractEdits ?? null));
+                if (typeof e.helperSourceChanged === 'boolean') lines.push('Selector helper changed ' + e.helperSourceChanged);
+            }
+            if (e.rejection) lines.push((e.impact.file || 'candidate') + ' ' + e.rejection.code + ' ' + e.rejection.message);
             for (const row of e.impact.entries) lines.push(row.entry + ' ' + row.status + ' | old evidence ' + row.evidence);
             for (const side of ['before','after']) {
                 const snap = e[side];
                 if (!snap) { lines.push(side + ' not run'); continue; }
                 const f = snap.finite;
-                lines.push(side + ' ' + f.function + ' ' + f.status + ' ' + f.admissible + '/' + f.domainSize);
+                lines.push(side + ' ' + f.function + ' ' + f.status +
+                    (f.status === 'proved-in-subset' ? ' ' + f.admissible : ' visited ' + f.visited) + '/' + f.domainSize);
                 if (f.counterexample) lines.push('Witness ' + f.counterexample.call);
-                for (const test of snap.projectTests) {
+                if (snap.selectorDetail) {
+                    const detail = snap.selectorDetail;
+                    lines.push(f.rule + ' ' + f.selector.alphabet.join(', ') + ' | helper ' + f.selector.helper + ' ' + detail.helperSha256);
+                    for (const clause of detail.clauses) lines.push(clause);
+                    if (f.receiptSha256) lines.push('Receipt ' + f.receiptSha256 + ' | exclusions by first false requires ' + JSON.stringify(detail.excludedByFirstFalse || {}));
+                }
+                const examples = (snap.cases || []).map(x => ({
+                    command: 'oracle ' + x.engine + ' ' + x.id,
+                    status: x.status + (x.actual ? ' observed ' + x.actual : '') + (x.diagnostic?.start ? ' at ' + x.location.unit + ':' + x.diagnostic.start.line : ''),
+                    diagnostic: x.diagnostic, data: {location: x.location}
+                }));
+                for (const test of snap.projectTests.concat(examples)) {
                     const d = test.diagnostic, loc = test.data?.location;
                     lines.push(test.command + ' ' + test.status + (d ? ' ' + d.code + ' ' + (d.obligation || d.message) : ''));
                     if (!d?.start || !loc || !/^[a-z][a-z0-9_]{0,79}$/.test(loc.unit)) continue;
@@ -184,6 +202,7 @@ function registerReview(context) {
                 }
             }
             lines.push('Baseline receipt on candidate: ' + e.baselineReceiptOnCandidate);
+            if (e.replayDiagnostic) lines.push(e.replayDiagnostic.code + ' ' + e.replayDiagnostic.message);
             panel.clear();
             for (const line of lines) panel.appendLine(line.replace(/[\u0000-\u001f\u007f]/g, ' '));
             panel.show(true);

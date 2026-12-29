@@ -134,15 +134,25 @@ func ConfirmSelectorFailure(src, target string, row int, obligation string) bool
 		return false
 	}
 	var first int
-	_, d = selectorTable(p, p.ByName[target], &first)
+	_, d = selectorTable(p, p.ByName[target], &first, nil)
 	return d != nil && first == row && d.Obligation == obligation
 }
 
 func deriveSelector(p *core.Program, f *core.Func) (witness.Receipt, *core.Diagnostic) {
-	return selectorTable(p, f, nil)
+	return selectorTable(p, f, nil, nil)
 }
 
-func selectorTable(p *core.Program, f *core.Func, firstFailure *int) (witness.Receipt, *core.Diagnostic) {
+// SelectorExclusions attributes each skipped representative to its first
+// false precondition. Only complete tables have meaningful totals.
+func SelectorExclusions(p *core.Program, f *core.Func) map[string]int {
+	counts := map[string]int{}
+	if _, d := selectorTable(p, f, nil, counts); d != nil {
+		return nil
+	}
+	return counts
+}
+
+func selectorTable(p *core.Program, f *core.Func, firstFailure *int, excluded map[string]int) (witness.Receipt, *core.Diagnostic) {
 	var empty witness.Receipt
 	helper, d := SelectorProfile(p, f)
 	if d != nil {
@@ -168,6 +178,9 @@ func selectorTable(p *core.Program, f *core.Func, firstFailure *int) (witness.Re
 				r := selectorRow{input: [2]int{l, right}, flags: flags}
 				for _, pre := range f.Requires {
 					if !r.test(pre.Value) {
+						if excluded != nil {
+							excluded[f.Obligation(pre.ID)]++
+						}
 						rec.Rows = append(rec.Rows, "-")
 						continue rows
 					}
