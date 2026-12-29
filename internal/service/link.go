@@ -6,6 +6,7 @@ import (
 
 	"github.com/Zeruik/eidra-lang/internal/core"
 	"github.com/Zeruik/eidra-lang/internal/linker"
+	"github.com/Zeruik/eidra-lang/internal/prove"
 )
 
 func sibling(uri string) (string, string) {
@@ -131,4 +132,45 @@ func (s *session) partialField(uri string, d *document, off int) core.Type {
 		return diag.FieldShape
 	}
 	return ""
+}
+
+// verifyOpen builds a fresh graph only on explicit request. Never resolve a URI on disk.
+func (s *session) verifyOpen(uri string, d *document, pos point) (any, *rpcError) {
+	dir, entry := sibling(uri)
+	texts := map[string]string{}
+	for key, doc := range s.documents {
+		prefix, name := sibling(key)
+		if prefix == dir && linker.Name(name) {
+			texts[name] = doc.source
+		}
+	}
+	graph, issue := linker.Link(entry, texts)
+	if issue != nil {
+		return nil, &rpcError{-32602, "Open and correct the imported units before verifying"}
+	}
+	off := d.offset(pos)
+	for _, f := range graph.AST.Functions {
+		unit, loc := graph.Locate(f.Loc)
+		if unit != entry || off < loc.Start || off >= loc.End {
+			continue
+		}
+		_, decl := graph.Locate(f.NameLoc)
+		versions := []M{}
+		for _, u := range graph.Units {
+			key := dir + u.Name + ".eidra"
+			versions = append(versions, M{"uri": key, "version": s.documents[key].version, "sourceSha256": u.Digest})
+		}
+		r := prove.Verify(graph.AST, f.Key())
+		result := M{"version": d.version, "sourceSha256": core.Digest(d.source), "linkedSha256": core.Digest(graph.Source), "units": versions, "declaration": d.span(decl), "verification": r}
+		if diag := r.Diagnostic; diag != nil {
+			origin, span := graph.Locate(diag.Span)
+			if origin == entry {
+				result["range"] = d.span(span)
+			} else {
+				result["range"] = d.span(decl)
+			}
+		}
+		return result, nil
+	}
+	return nil, invalidParams()
 }

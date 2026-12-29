@@ -33,17 +33,20 @@ type Failure struct {
 	Call   string         `json:"call"`
 }
 type Report struct {
-	Function       string           `json:"function"`
-	Status         string           `json:"status"`
-	Rule           string           `json:"rule"`
-	Size           int              `json:"domainSize"`
-	Checked        int              `json:"visited"`
-	Accepted       int              `json:"admissible"`
-	Obligations    []string         `json:"obligations,omitempty"`
-	Counterexample *Failure         `json:"counterexample,omitempty"`
-	ReceiptDigest  string           `json:"receiptSha256,omitempty"`
-	Receipt        []byte           `json:"-"`
-	Diagnostic     *core.Diagnostic `json:"diagnostic,omitempty"`
+	nodes          int
+	rows           []string
+	Dependency     *witness.Dependency `json:"dependency,omitempty"`
+	Function       string              `json:"function"`
+	Status         string              `json:"status"`
+	Rule           string              `json:"rule"`
+	Size           int                 `json:"domainSize"`
+	Checked        int                 `json:"visited"`
+	Accepted       int                 `json:"admissible"`
+	Obligations    []string            `json:"obligations,omitempty"`
+	Counterexample *Failure            `json:"counterexample,omitempty"`
+	ReceiptDigest  string              `json:"receiptSha256,omitempty"`
+	Receipt        []byte              `json:"-"`
+	Diagnostic     *core.Diagnostic    `json:"diagnostic,omitempty"`
 }
 
 func (r Report) unknown(loc core.Span, reason string) Report {
@@ -84,8 +87,14 @@ func Verify(p *core.Program, name string) Report {
 	if tagged {
 		r.Rule = witness.OutcomeRule
 	}
+	var consumer *core.Expr
 	if !tagged && f.FirstMatch.End != 0 {
-		return r.unknown(f.FirstMatch, "match is outside "+witness.Rule+" even on an unreachable path. Verify a separate bounded scalar policy.")
+		if len(f.Body) == 1 && f.Body[0].Op == "return" && f.Body[0].Value.Op == "match" && f.Body[0].Value.Args[0].Op == "call" {
+			consumer = f.Body[0].Value
+			r.Rule = witness.ConsumerRule
+		} else {
+			return r.unknown(f.FirstMatch, "match is outside "+witness.Rule+" even on an unreachable path. Use a direct return match on an eligible policy call.")
+		}
 	}
 	if f.Task || f.Test || len(f.Ensures) == 0 || !(tagged || f.Return == core.Int || f.Return == core.Bool) {
 		return r.unknown(f.NameLoc, "need a pure Int, Bool or IntResult function with ensures")
@@ -204,17 +213,52 @@ func Verify(p *core.Program, name string) Report {
 		}
 		return nil
 	}
-	if s := body(f.Body); s != nil {
+	var leaf *core.Func
+	var rows []string
+	if consumer != nil {
+		call := consumer.Args[0]
+		leaf = p.ByName[call.Value]
+		if leaf == nil || leaf.Return != core.IntResult || leaf.Task || leaf.Test {
+			return r.unknown(call.Loc, "match must consume a pure named IntResult policy")
+		}
+		work += 3 // return, match, call
+		for _, arg := range call.Args {
+			work++
+			if arg.Op != "name" || arg.Slot < 0 || arg.Slot >= len(f.Params) {
+				return r.unknown(arg.Loc, "forward a caller parameter directly")
+			}
+		}
+		if !expr(consumer.Args[1]) {
+			return r.unknown(consumer.Args[1].Loc, "unsupported success arm")
+		}
+		codeBinding = &consumer.Match.Err
+		if !expr(consumer.Args[2]) {
+			return r.unknown(consumer.Args[2].Loc, "unsupported error arm")
+		}
+		// An IntResult target cannot itself be a scalar consumer.
+		child := Verify(p, leaf.Key())
+		if child.Status != "proved-in-subset" || child.Rule != witness.OutcomeRule {
+			return r.unknown(call.Loc, "verify "+leaf.Key()+" separately before verifying its consumer")
+		}
+		rows = child.rows
+		if work+child.nodes > (witness.MaxWork-child.nodes*child.Size)/total {
+			return r.unknown(call.Loc, "combined policy and consumer work limit exceeded")
+		}
+		r.Dependency = &witness.Dependency{Function: leaf.Key(), ReceiptDigest: child.ReceiptDigest}
+	} else if s := body(f.Body); s != nil {
 		return r.unknown(s.Loc, "unsupported statement or expression in finite profile")
 	}
 	if work > witness.MaxWork/total {
 		return r.unknown(f.NameLoc, "finite replay work limit exceeded")
 	}
+	r.nodes = work
 	rec := witness.Receipt{
-		Schema: witness.Schema, Rule: r.Rule, Edition: core.Edition, Source: core.Digest(p.Source),
+		Dependency: r.Dependency,
+		Schema:     witness.Schema, Rule: r.Rule, Edition: core.Edition, Source: core.Digest(p.Source),
 		Function: f.Key(), Obligations: r.Obligations, Size: total,
 	}
 	successes := 0
+	var usedOK, usedError bool
 	args := make([]value.Value, len(f.Params))
 	for row := 0; row < total; row++ {
 		k := row
@@ -245,8 +289,37 @@ func Verify(p *core.Program, name string) Report {
 			return r
 		}
 		if excluded {
+			if consumer != nil {
+				r.Dependency.Indices = append(r.Dependency.Indices, -1)
+			}
 			rec.Rows = append(rec.Rows, "-")
 			continue
+		}
+		if consumer != nil {
+			idx := 0
+			for j, arg := range consumer.Args[0].Args {
+				v := args[arg.Slot]
+				if bound := leaf.Params[j].Range; bound != nil {
+					if v.I < bound.Lo || v.I > bound.Hi {
+						return r.unknown(arg.Loc, "policy row out of range")
+					}
+					idx = idx*int(bound.Hi-bound.Lo+1) + int(v.I-bound.Lo)
+				} else {
+					idx *= 2
+					if v.B {
+						idx++
+					}
+				}
+			}
+			switch {
+			case strings.HasPrefix(rows[idx], "ok("):
+				usedOK = true
+			case strings.HasPrefix(rows[idx], "error("):
+				usedError = true
+			default:
+				return r.unknown(consumer.Loc, "no matching admitted policy row")
+			}
+			r.Dependency.Indices = append(r.Dependency.Indices, idx)
 		}
 		if tagged && res.Value.B {
 			successes++
@@ -260,12 +333,16 @@ func Verify(p *core.Program, name string) Report {
 	if tagged && (successes == 0 || successes == r.Accepted) {
 		return r.unknown(f.NameLoc, "finite-int-result/1 needs both success and error among admitted inputs")
 	}
+	if consumer != nil && !(usedOK && usedError) {
+		return r.unknown(consumer.Loc, "caller must reach both policy outcomes")
+	}
 	rec.Accepted = r.Accepted
 	raw := rec.Bytes()
 	if _, d := kernel.Verify(p.Source, target, raw); d != nil {
 		r.Diagnostic = d
 		return r
 	}
+	r.rows = rec.Rows
 	r.Receipt = raw
 	r.ReceiptDigest = core.Digest(string(raw))
 	r.Status = "proved-in-subset"

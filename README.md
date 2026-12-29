@@ -1,12 +1,31 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.9.0-alpha.1
+# Eidra Language · 0.10.0-alpha.1
 
 **Define what must hold. Build what can be checked.**
 
 Eidra is a small, offline programming language with checked arithmetic, named contracts, a reference interpreter and a portable bytecode VM. The finite checker can show where a contract fails and emit a receipt for independent replay. No API key or model is needed.
 
 Eidra 是面向人和编程助手的离线语言实验。源码可以直接解释，也可以编译成可移植字节码。失败时可以定位到具体契约，把反例生成回归用例，再用独立程序复核新证书。
+
+## Verify a consumer across modules · 跨模块复核
+
+A late return can require manual review even when the refund is zero. In [examples/returns](examples/returns), routing.review projects its four inputs onto the three parameters of deposit.refund. It ignores empty returns and flags late returns, held damaged claims and held payouts of at least 250 cents. [The new rule](docs/CONSUMER.md) checks the actual call and independently reconstructs the row mapping. Start in examples/returns with trusted 0.10 tools.
+
+```sh
+eidra link queue.eidra --units routing,deposit --out linked.eidra
+eidra run linked.eidra --engine ref
+eidra compile linked.eidra
+eidra run linked.eib --engine vm
+eidra verify linked.eidra --function routing.review --out review.receipt.json
+eidra-audit linked.eidra routing.review review.receipt.json
+```
+
+第 2、4、5 笔合成申请进入复核队列。有限核验覆盖 2,688 个满足前置条件的调用输入。另有 84 个输入被排除。证书仅覆盖指定的纯函数及其直接调用的退款规则，不覆盖主程序和编译器。
+
+Open routing.eidra and deposit.eidra together in VS Code. Run Verify at Cursor inside review. Change `cents >= 250` to `cents > 250` and verify again to see `routing.review(10, 0, false, true)`. A change in either buffer makes the result stale. The editor snapshot includes the open dependency and the consumer. The CLI example also includes queue.eidra, so their receipt digests differ.
+
+TechABJ 个人项目，源码公开的评估预览。仅供个人本地评估，可向原仓库贡献。未经许可不得再次分发。See [LICENSE](LICENSE).
 
 ## Verify both outcomes · 同时核验成功和失败
 

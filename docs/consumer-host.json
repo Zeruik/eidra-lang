@@ -1,0 +1,54 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "routing.eidra",
+      "E1601"
+    ],
+    [
+      "routing.eidra",
+      "clean"
+    ],
+    "jump refund",
+    [
+      "routing.eidra",
+      "finite-consumer/1"
+    ],
+    [
+      "routing.eidra",
+      "W4102"
+    ],
+    [
+      "routing.eidra",
+      "E4000"
+    ],
+    [
+      "routing.eidra",
+      "W4102"
+    ],
+    [
+      "routing.eidra",
+      "finite-consumer/1"
+    ],
+    [
+      "routing.eidra",
+      "W4102"
+    ],
+    [
+      "routing.eidra",
+      "E2101"
+    ],
+    "routing.review(10, 0, false, true)",
+    [
+      "routing.eidra",
+      "W4102"
+    ],
+    [
+      "routing.eidra",
+      "finite-consumer/1"
+    ]
+  ],
+  "activationMs": 931,
+  "receipt": "91d244bcaecf4fa80e7d8230d8ebe92427fa954e10192b1ba195d7fd8bb24ea3",
+  "success": true
+}

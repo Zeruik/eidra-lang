@@ -113,7 +113,8 @@ func (s *session) update(uri, src string, version int) {
 }
 
 type docParams struct {
-	TextDocument struct {
+	LinkedSnapshot bool
+	TextDocument   struct {
 		URI     string
 		Text    string
 		Version int
@@ -140,7 +141,7 @@ func (s *session) lsp(r request) (any, *rpcError) {
 		}
 		s.started = true
 		return M{"serverInfo": M{"name": "eidra", "version": core.Version}, "capabilities": M{
-			"experimental": M{"eidraVerify": 1}, "positionEncoding": "utf-16", "textDocumentSync": 1, "hoverProvider": true,
+			"experimental": M{"eidraVerify": 1, "eidraVerifyOpen": 1}, "positionEncoding": "utf-16", "textDocumentSync": 1, "hoverProvider": true,
 			"definitionProvider": true, "renameProvider": M{"prepareProvider": true},
 			"completionProvider":         M{"triggerCharacters": []string{"."}},
 			"documentFormattingProvider": true, "documentSymbolProvider": true,
@@ -190,6 +191,9 @@ func (s *session) lsp(r request) (any, *rpcError) {
 	switch r.Method {
 	case "textDocument/eidraVerify":
 		if d.imports {
+			if a.LinkedSnapshot && len(r.ID) > 0 && d.version == a.TextDocument.Version {
+				return s.verifyOpen(uri, d, a.Position)
+			}
 			return nil, &rpcError{-32602, "Verify the linked snapshot with the CLI"}
 		}
 		if len(r.ID) == 0 || d.version != a.TextDocument.Version || d.p == nil {

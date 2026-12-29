@@ -1,0 +1,32 @@
+edition 1;
+import routing;
+
+task main() -> Int {
+    let claims = [
+        record(cups: 0, days: 31, damaged: false, held: true),
+        record(cups: 1, days: 31, damaged: true, held: false),
+        record(cups: 9, days: 1, damaged: false, held: true),
+        record(cups: 10, days: 1, damaged: false, held: true),
+        record(cups: 1, days: 1, damaged: true, held: true),
+        record(cups: 20, days: 1, damaged: false, held: false)
+    ];
+    var count = 0;
+    var i = 0;
+    while i < len(claims)
+    decreases len(claims) - i;
+    {
+        let c = claims[i];
+        if routing.review(c.cups, c.days, c.damaged, c.held) {
+            show "review " + text(i + 1);
+            set count = count + 1;
+        }
+        set i = i + 1;
+    }
+    return count;
+}
+
+test threshold {
+    assert below: !routing.review(9, 1, false, true);
+    assert atLimit: routing.review(10, 1, false, true);
+    assert priority: !routing.review(0, 31, true, true);
+}

@@ -23,6 +23,10 @@ Add a comment and repeat the last command. E4101 rejects a receipt differing fro
 
 A server advertising experimental.eidraVerify = 1 accepts a textDocument/eidraVerify request with textDocument.uri, textDocument.version and position in UTF-16 units. Supply an open, well-typed document. A function reference selects its declaration, otherwise the enclosing declaration is used. Invalid targets and stale versions return -32602. The result has version, sourceSha256, declaration, verification and a range for diagnostics. Clients must reject mismatched versions or text digests. The extension uses the editor buffer, which can differ from saved bytes including a BOM. Only the CLI exports receipts for exact file bytes. The request runs only on demand within existing case and work limits. proof_unknown is inconclusive.
 
+## Open modules in 0.10
+
+For a server advertising experimental.eidraVerifyOpen = 1, include linkedSnapshot = true on textDocument/eidraVerify to select the enclosing function in the importing unit. All transitive imports must be open siblings. No file is opened by URI. The response includes linkedSha256 and units, with URI, version and sourceSha256 for each reachable buffer. Check every version and digest before showing a result. Discard it on any input edit or close. The verification receipt digest refers to the linked source, which depends on the chosen entry unit. Use the CLI to export the same snapshot. A failed policy proof returns an inconclusive consumer report. Inspect the leaf separately to reproduce the cause.
+
 ## Reproduction
 
 Run python3 -I -B qa/receipt.py bin after creating .local in a clean installation. For the VS Code development host test copy examples/fail/seats.eidra to .local/host/sample.eidra and set the isolated user executable setting. Use editors/vscode as extensionDevelopmentPath and qa/verify.test.js as extensionTestsPath. Inspect .local/host/result.json. No external model or account is needed.

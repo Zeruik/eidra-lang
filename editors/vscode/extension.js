@@ -211,17 +211,25 @@ async function activate(context) {
     );
     const checks = lang.createDiagnosticCollection('eidra-contracts');
     const watched = new Map();
-    context.subscriptions.push(checks,
-        work.onDidCloseTextDocument(doc => { watched.delete(doc); checks.delete(doc.uri); }),
-        work.onDidChangeTextDocument(({document: doc, contentChanges}) => {
-            if (!contentChanges.length || !watched.has(doc)) return;
-            const name = watched.get(doc);
+    const invalidate = changed => {
+        for (const [owner, check] of watched) {
+            if (!check.inputs.has(uri(changed))) continue;
             const note = new vscode.Diagnostic(new vscode.Range(0, 0, 0, 0),
-                'Source changed. Verify ' + name + ' again before relying on the previous result.',
+                'Source changed. Verify ' + check.name + ' again before relying on the previous result.',
                 vscode.DiagnosticSeverity.Warning);
             note.source = 'eidra';
             note.code = 'W4102';
-            checks.set(doc.uri, [note]);
+            checks.set(owner.uri, [note]);
+        }
+    };
+    context.subscriptions.push(checks,
+        work.onDidCloseTextDocument(doc => {
+            watched.delete(doc);
+            checks.delete(doc.uri);
+            invalidate(doc);
+        }),
+        work.onDidChangeTextDocument(({document: doc, contentChanges}) => {
+            if (contentChanges.length) invalidate(doc);
         }),
         vscode.commands.registerCommand('eidra.verifyAtCursor', async () => {
             const editor = vscode.window.activeTextEditor;
@@ -229,14 +237,23 @@ async function activate(context) {
             const doc = editor.document;
             const version = doc.version;
             const result = await client.request('textDocument/eidraVerify', {
-                textDocument: { uri: uri(doc), version }, position: editor.selection.active
+                linkedSnapshot: true, textDocument: { uri: uri(doc), version }, position: editor.selection.active
             });
             if (doc.isClosed || doc.version !== version || version !== result.version ||
                 require('node:crypto').createHash('sha256').update(doc.getText()).digest('hex') !== result.sourceSha256) {
                 throw new Error('Document changed during verification. Verify again.');
             }
             const v = result.verification;
-            watched.set(doc, v.function);
+            const inputs = new Set([uri(doc)]);
+            for (const unit of result.units || []) {
+                const dep = work.textDocuments.find(d => supported(d) && uri(d) === unit.uri);
+                if (!dep || dep.isClosed || dep.version !== unit.version ||
+                    require('node:crypto').createHash('sha256').update(dep.getText()).digest('hex') !== unit.sourceSha256) {
+                    throw new Error('Linked source changed during verification. Verify again.');
+                }
+                inputs.add(unit.uri);
+            }
+            watched.set(doc, { name: v.function, inputs });
             const failure = v.counterexample;
             const message = failure ? failure.call + ' - ' + v.diagnostic.message :
                 v.diagnostic ? 'Unproved - ' + v.diagnostic.message :

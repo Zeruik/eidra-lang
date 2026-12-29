@@ -47,6 +47,8 @@ type audit struct {
 	ids             []string
 	reason          string
 	sawOK, sawError bool
+	consumer        *consumption
+	output          *policyTable
 }
 
 func (a *audit) exprOK(x *core.Expr) bool {
@@ -104,11 +106,14 @@ func (a *audit) bodyOK(body []*core.Stmt) bool {
 }
 
 func derive(p *core.Program, name string) (rec witness.Receipt, d *core.Diagnostic) {
+	return deriveTable(p, name, nil)
+}
+func deriveTable(p *core.Program, name string, output *policyTable) (rec witness.Receipt, d *core.Diagnostic) {
 	f := p.ByName[name]
 	if f == nil || f.Task || f.Test || len(f.Ensures) == 0 || (f.Return != core.Int && f.Return != core.Bool && f.Return != core.IntResult) {
 		return rec, invalid("ineligible function")
 	}
-	a := audit{f: f, nodes: 1, env: make(map[string]scalar)}
+	a := audit{output: output, f: f, nodes: 1, env: make(map[string]scalar)}
 	size := big.NewInt(1)
 	for _, b := range f.Params {
 		if b.Type == core.Bool && b.Range == nil {
@@ -142,12 +147,22 @@ func derive(p *core.Program, name string) (rec witness.Receipt, d *core.Diagnost
 			}
 		}
 	}
-	if !a.bodyOK(f.Body) || int64(a.nodes)*size.Int64() > witness.MaxWork {
+	if f.Return != core.IntResult && len(f.Body) == 1 && f.Body[0].Op == "return" && f.Body[0].Value.Op == "match" {
+		if d := a.prepare(p, int(size.Int64())); d != nil {
+			return rec, d
+		}
+	} else if !a.bodyOK(f.Body) || int64(a.nodes)*size.Int64() > witness.MaxWork {
 		return rec, invalid("unsupported body or work limit")
 	}
 	rec = witness.Receipt{Schema: witness.Schema, Rule: witness.Rule, Edition: core.Edition, Source: core.Digest(p.Source), Function: f.Key(), Obligations: a.ids, Size: int(size.Int64())}
 	if f.Return == core.IntResult {
 		rec.Rule = witness.OutcomeRule
+		if output != nil {
+			output.nodes = a.nodes
+		}
+	} else if a.consumer != nil {
+		rec.Rule = witness.ConsumerRule
+		rec.Dependency = &a.consumer.edge
 	}
 	defer func() {
 		if failure := recover(); failure != nil {
@@ -193,6 +208,9 @@ func derive(p *core.Program, name string) (rec witness.Receipt, d *core.Diagnost
 	if f.Return == core.IntResult && !(a.sawOK && a.sawError) {
 		return witness.Receipt{}, invalid("both admitted outcome variants are required")
 	}
+	if c := a.consumer; c != nil && (!c.ok || !c.err || len(c.edge.Indices) != rec.Size) {
+		return witness.Receipt{}, invalid("incomplete consumption")
+	}
 	return rec, nil
 }
 
@@ -214,6 +232,12 @@ func checked(n *big.Int, x *core.Expr) scalar {
 func (a *audit) row() string {
 	for _, c := range a.f.Requires {
 		if !a.eval(c.Value).b {
+			if a.output != nil {
+				a.output.values = append(a.output.values, scalar{})
+			}
+			if a.consumer != nil {
+				a.consumer.edge.Indices = append(a.consumer.edge.Indices, -1)
+			}
 			return "-"
 		}
 	}
@@ -235,6 +259,9 @@ func (a *audit) row() string {
 	}
 	delete(a.env, "result")
 	if a.f.Return == core.IntResult {
+		if a.output != nil {
+			a.output.values = append(a.output.values, result)
+		}
 		if result.n != nil {
 			a.sawOK = true
 			return "ok(" + result.n.String() + ")"
@@ -265,6 +292,9 @@ func (a *audit) block(body []*core.Stmt) (scalar, bool) {
 				return scalar{code: x.Args[0].Value}, true
 			}
 			return a.eval(x.Args[0]), true
+		}
+		if a.consumer != nil {
+			return a.consume(s.Value), true
 		}
 		v := a.eval(s.Value)
 		switch s.Op {

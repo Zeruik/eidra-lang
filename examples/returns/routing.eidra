@@ -1,0 +1,13 @@
+edition 1;
+import deposit;
+
+module routing {
+    fn review(cups: Int in 0..20, days: Int in -1..31, damaged: Bool, held: Bool) -> Bool
+    requires dated: days >= 0;
+    ensures queue: result == (cups > 0 && (days > 30 || (held && (damaged || cups >= 10))));
+    {
+        return match(deposit.refund(days, cups, damaged),
+            .ok(cents) -> held && cents >= 250,
+            .err(reason) -> reason == "late" || (held && reason == "damaged"));
+    }
+}
