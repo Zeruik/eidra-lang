@@ -1,10 +1,10 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.20.0-dev.1
+# Eidra Language · 0.20.0-alpha.1
 
 [Caller contracts and dependency review / 库存构造契约与依赖审查](docs/JOURNAL.md) · [Example / 示例](examples/journal)
 
-[Typed inventory batches / 批量库存与字段身份](docs/ROLE-FIELDS.md) · Development only / 仅开发检查点
+[Typed inventory batches / 批量库存与字段身份](docs/ROLE-FIELDS.md) · [Evaluation guide / 评估指南](docs/PREVIEW-020.md)
 
 [Checked classification / 账单校验](docs/ROLE-RESULTS.md) · [Distinct integer roles / 库存语义类型](docs/ROLES.md) · [Example / 示例](examples/balance) · [Five-module walkthrough / 五模块补货](docs/PREVIEW-019.md)
 

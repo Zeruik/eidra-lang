@@ -35,7 +35,7 @@ cd examples/journal
 
 For each compiled entry, read contractDependencies.before and .after in project JSON or under data.evidence.impact.entries in review. Each side has count and paths. Each path has kind, obligation and calls. Rejected entries have no candidate graph. An empty list does not validate a contract. These added fields participate in report digests, so regenerate review reports for this development build. The bytecode format, receipt rules and language version are unchanged.
 
-## Development evidence
+## Development evidence (0.20.0-dev.1 only, review hashes change with tool version)
 
 Windows and Ubuntu WSL2 x86-64 ran separate builds, the latter under uid 65534 using the locked Linux Go archive verified before extraction, offline compiler and a private temporary build root. These are two OS executions on one laptop. No standalone Linux machine, new packages, signing or release. Native Linux also executed the old 0.19 supply EIB and reproduced the hashes in ROLE-FIELDS.md.
 

@@ -1,5 +1,7 @@
 # Release gates · 发布关卡
 
+0.20.0-alpha.1 integrates [typed inventory and caller contracts](PREVIEW-020.md). Require both packaged projects, negative controls, previous bytecode, migration, editor operation, reproducible builds, SBOM checks and anonymous downloads.
+
 0.19.0-alpha.1 combines [stock and invoices](PREVIEW-019.md). Check the installed five-module project in both engines and VS Code, rejected rebuild, previous loans image, receipt replay and rollback. Require reproducible binaries, embedded and companion inventories and actual download checks.
 
 0.18.0-alpha.1 integrates [admission and ordered labels](PREVIEW-018.md). Check the exact installed archives on both platforms using the guide before publication. Archive checks, dependency review and each external and embedded SBOM must refer to the same source and hashes.

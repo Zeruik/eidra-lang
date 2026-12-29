@@ -26,6 +26,17 @@ with tempfile.TemporaryDirectory(dir='.local',prefix='账单 ') as tmp:
         assert a.pop('engine')=='vm' and b.pop('engine')=='ref' and a==b
         return a['value']
     assert pair()==['5','r2_c2_negative','r1_c3_limit']
+    image=root/run('build',m)['data']['entries'][0]['image']
+    saved=image.read_bytes()
+    broken=post.replace(b'policy.agrees(i, raw, result)',b'policy.agrees(i, i, result)')
+    (root/'posting.eidra').write_bytes(broken)
+    failed=run('build',m,rc=1)
+    assert failed['diagnostic']['code']=='E1301' and failed['data']['unit']=='posting',failed
+    assert failed['data']['unitSha256']==hashlib.sha256(broken).hexdigest()
+    assert image.read_bytes()==saved and run('run',image.name)['data']['value']==['5','r2_c2_negative','r1_c3_limit']
+    (root/'posting.eidra').write_bytes(post)
+    assert (root/run('build',m)['data']['entries'][0]['image']).read_bytes()==saved
+    print('repaired image',hashlib.sha256(saved).hexdigest())
     run('link',desk.name,'--project',m,'--out','original.eidra')
     for fn in ('posting.parse','policy.agrees','load','balance','inbound'):
         assert run('verify','original.eidra','--function',fn,rc=3)['status']=='proof_unknown'

@@ -1,6 +1,6 @@
 # Eidra core · edition 1
 
-[Role-bearing records](ROLE-FIELDS.md) extend permitted field types in the development tree. Earlier role restrictions apply to the releases documented below.
+[Role-bearing records](ROLE-FIELDS.md) extend permitted field types in 0.20. Earlier role restrictions apply to the releases documented below.
 
 Edition 1 behavior including exhaustive result matching in 0.8. Published 0.7 excludes the match form. A source file starts with `edition 1;`. An implementation must reject unknown editions. Versioning of the tool, IR, artifact and witness is separate. Examples use UTF-8 files with the .eidra suffix.
 

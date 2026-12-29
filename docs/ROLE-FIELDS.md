@@ -1,4 +1,4 @@
-# Edition 1 draft • preserving roles in batches
+# Edition 1 • preserving roles in batches
 
 A warehouse transfer has two counts of the same unit. Passing parallel lists loses row alignment. A direct List<Role> keeps only one column. Generic containers would require substitution, constraints and new interface rules. Choose structural records with nominal leaves. They preserve row alignment and reuse Result, gather, traversal and aggregation without new syntax or dispatch.
 
