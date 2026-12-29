@@ -71,3 +71,7 @@ See [verification](VERIFICATION.md) for the finite proof fragment. Runtime check
 ## [Guarded consumers](GUARDED.md) · development
 
 The guarded profile changes finite admission only. Edition 1 and EIB 1 stay unchanged.
+
+## Project source units
+
+[Project 1](PROJECTS.md) extends link headers only. The edition 1 execution grammar is unchanged.

@@ -1,0 +1,11 @@
+edition 1;
+import menu;
+task main() -> Int {
+    let lunch = menu.order(19, false);
+    let dinner = menu.order(13, true);
+    show "trays " + text(lunch.boxes + dinner.boxes);
+    return lunch.cents + dinner.cents;
+}
+test small {
+    assert first: menu.order(1, false).cents == 1800;
+}

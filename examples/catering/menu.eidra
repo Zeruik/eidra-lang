@@ -1,0 +1,13 @@
+edition 1;
+import trays;
+expose order;
+module menu {
+    fn price(boxes: Int, deluxe: Bool) -> Int {
+        if deluxe { return boxes * 2400; }
+        return boxes * 1800;
+    }
+    fn order(guests: Int in 0..60, deluxe: Bool) -> Record(boxes: Int, cents: Int) {
+        let boxes = trays.count(guests);
+        return record(boxes: boxes, cents: price(boxes, deluxe));
+    }
+}

@@ -1,0 +1,43 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "quote.eidra",
+      "E1601"
+    ],
+    [
+      "quote.eidra",
+      "clean"
+    ],
+    "jump order",
+    "jump count",
+    "jump count",
+    [
+      "packing.eidra",
+      "E1603"
+    ],
+    [
+      "packing.eidra",
+      "clean"
+    ],
+    [
+      "packing.eidra",
+      "E1603"
+    ],
+    [
+      "quote.eidra",
+      "E1603"
+    ],
+    [
+      "packing.eidra",
+      "clean"
+    ],
+    [
+      "quote.eidra",
+      "clean"
+    ],
+    "jump count"
+  ],
+  "activationMs": 165,
+  "success": true
+}

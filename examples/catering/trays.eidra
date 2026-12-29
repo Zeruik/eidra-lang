@@ -1,0 +1,8 @@
+edition 1;
+expose count;
+module trays {
+    fn roundUp(n: Int) -> Int { return (n + 5) / 6; }
+    fn count(guests: Int in 0..60) -> Int
+    ensures minimal: result * 6 >= guests && (result - 1) * 6 < guests;
+    { return roundUp(guests); }
+}

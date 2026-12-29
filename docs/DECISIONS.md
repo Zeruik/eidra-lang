@@ -27,3 +27,7 @@
 ## [Guarded consumers](GUARDED.md) · development
 
 保留一层显式转发，仅增加一个提前返回。区分调用方输入排除和仍需满足后置条件的旁路，不信任持久化缓存。
+
+## Local projects
+
+Explicit sibling lists authorize reads. Module-local expose declarations restrict resolved references, including callbacks. See [PROJECTS.md](PROJECTS.md).

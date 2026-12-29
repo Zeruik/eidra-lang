@@ -10,6 +10,7 @@ import (
 const MaxUnits = 8
 
 type Unit struct {
+	API     []string `json:"api,omitempty"`
 	Name    string   `json:"name"`
 	Digest  string   `json:"sha256"`
 	Imports []string `json:"imports"`
@@ -50,12 +51,13 @@ func (p *Program) References(name string) []core.Reference {
 }
 func HasImports(src string) bool {
 	t, d := core.Lex(src, false)
-	return d == nil && len(t) > 3 && t[3].Raw == "import"
+	return d == nil && len(t) > 3 && (t[3].Raw == "import" || t[3].Raw == "expose")
 }
 
 func Link(entry string, texts map[string]string) (*Program, *Issue) {
 	p := &Program{}
 	state := map[string]int{}
+	public := map[string]map[string]bool{}
 	deps := map[string]map[string]bool{}
 	var out strings.Builder
 	out.WriteString("edition 1;\n")
@@ -114,11 +116,30 @@ func Link(entry string, texts map[string]string) (*Program, *Issue) {
 				}
 			}
 		}
+		var exposed []core.Token
+		for t[i].Raw == "expose" {
+			if i+3 >= len(t) || t[i+1].Kind != "name" || t[i+2].Kind != ";" {
+				return bad(t[i].Loc, "expected expose functionName;")
+			}
+			if public[name] == nil {
+				public[name] = map[string]bool{}
+			}
+			if public[name][t[i+1].Raw] {
+				return bad(t[i+1].Loc, "duplicate export")
+			}
+			public[name][t[i+1].Raw] = true
+			exposed = append(exposed, t[i+1])
+			blank(t[i].Loc.Start, t[i+2].Loc.End)
+			i += 3
+		}
 		unit, d := core.Parse(string(body))
 		if d != nil {
 			return fail(d)
 		}
 		module := t[i].Kind == "module"
+		if !module && len(exposed) > 0 {
+			return bad(exposed[0].Loc, "exports require a module")
+		}
 		if name != entry || module {
 			if !module || len(unit.Functions) == 0 || t[i+1].Raw != name {
 				return bad(t[i].Loc, "expected one nonempty module "+name)
@@ -129,9 +150,19 @@ func Link(entry string, texts map[string]string) (*Program, *Issue) {
 				return bad(t[j].Loc, "only one module per unit")
 			}
 		}
+		found := map[string]bool{}
 		for _, f := range unit.Functions {
+			if module && !f.Test && (public[name] == nil || public[name][f.Name]) {
+				found[f.Name] = true
+				u.API = append(u.API, core.Signature(f))
+			}
 			if module && f.Module != name {
 				return bad(f.NameLoc, "declaration outside module")
+			}
+		}
+		for _, token := range exposed {
+			if !found[token.Raw] {
+				return bad(token.Loc, "unknown exported function "+token.Raw)
 			}
 		}
 		blank(t[0].Loc.Start, t[2].Loc.End)
@@ -166,6 +197,9 @@ func Link(entry string, texts map[string]string) (*Program, *Issue) {
 		}
 		from, loc := p.Locate(r.Use)
 		to, _ := p.Locate(r.Decl)
+		if from != to && deps[from][to] && public[to] != nil && !public[to][r.Name] {
+			return nil, &Issue{from, core.Error("E1603", "link", loc, "%s.%s is internal to its module", to, r.Name).At(texts[from])}
+		}
 		if from != to && !deps[from][to] {
 			return nil, &Issue{from, core.Error("E1602", "link", loc, "explicit import of %s required", to).At(texts[from])}
 		}

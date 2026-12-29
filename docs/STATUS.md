@@ -1,3 +1,13 @@
+# 0.12.0-dev.1 · local development
+
+[Project guide](PROJECTS.md) · [Catering](../examples/catering) · [VS Code host](project-host.json)
+
+0.11 returned E3100 for project. The new CLI validates both entries before executing or writing either one. The reference interpreter, VM and 0.11 EIB reader agreed on 14400 cents and 11 trays. Previous and new tools generated identical EIB bytes for each linked snapshot. Changing a menu price preserved the packing image exactly. Changing tray rounding affected both source digests and raised E2101 on the one-guest case. Both project engines mapped the failure to the minimal postcondition on line 6 of trays.eidra. The finite verifier remains inconclusive for that helper call.
+
+Windows VS Code 1.135.0 tested cross-file navigation, a forbidden call, both consumers losing an export and recovery. qa/project.py checks callback access, path syntax, type drift and blocked output. The initial cycle expectation was corrected to E1600. Importing a different entry instead yields E1601. Old modules default to open APIs. No changes to EIB, proofs, effect authority, license or dependencies.
+
+No release. The editor checks open-unit APIs only. Cross-platform project packaging, migration, SBOM and release review remain pending. Next evaluate API compatibility reporting across revisions, including parameter bounds and task effects.
+
 # 0.11.0-alpha.1 · TechABJ
 
 [Guarded consumers](GUARDED.md) · [Four-unit print shop](../examples/printshop) · [Isolated editor run](guarded-host.json)

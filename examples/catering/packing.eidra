@@ -1,0 +1,18 @@
+edition 1;
+import trays;
+task main() -> Int {
+    let jobs = [0, 1, 6, 7, 13, 19];
+    var total = 0;
+    var i = 0;
+    while i < len(jobs)
+    decreases len(jobs) - i;
+    {
+        set total = total + trays.count(jobs[i]);
+        set i = i + 1;
+    }
+    return total;
+}
+test boundary {
+    assert full: trays.count(6) == 1;
+    assert extra: trays.count(7) == 2;
+}
