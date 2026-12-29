@@ -1,0 +1,104 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "components": [
+    {
+      "bom-ref": "Go",
+      "type": "library",
+      "name": "Go runtime and standard library",
+      "version": "1.27.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "eidra.exe",
+      "bom-ref": "eidra.exe",
+      "version": "0.21.0-alpha.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "483acb45079774236eecc6a166952c17f300ba2f01051caf8fe3dc209c73e74f"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Eidra alpha evaluation license",
+            "text": {
+              "contentType": "text/plain",
+              "content": "Copyright (c) 2026 TechABJ <zeruik@qq.com>\nAll rights reserved.\n\nEidra alpha evaluation license\n\nYou may download, build, run, inspect, locally modify and test this release\nfor personal evaluation. You may submit proposed changes to the original\nrepository. Keep this notice with copies. This grant does not include a\nright to redistribute the project, use its marks to imply endorsement,\nor relicense it. Contact the author for other uses.\n\nPrograms you write in Eidra remain yours. This notice does not override\nthe separate terms of third-party components listed in NOTICE or rights\nwhich cannot be excluded by applicable law.\n\nThis experimental software comes as is, without warranty, to the extent\npermitted by applicable law. Do not rely on it for safety-critical work.\n"
+            }
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "eidra:source-commit",
+          "value": "2389534a61c8f5a6ed4fece85f5f6f3daa17c96f"
+        },
+        {
+          "name": "eidra:archive-sha256",
+          "value": "402c48cae4f5725f3a89ed63adadb1e4e539bbc42323f3ebcb7e3ff0e2a734e2"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "eidra-audit.exe",
+      "bom-ref": "eidra-audit.exe",
+      "version": "0.21.0-alpha.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "5a5a984c82c2cffebe866fe27846c4b3fc044c2c2895506f80d4e3586d92b6d3"
+        }
+      ],
+      "licenses": [
+        {
+          "license": {
+            "name": "Eidra alpha evaluation license",
+            "text": {
+              "contentType": "text/plain",
+              "content": "Copyright (c) 2026 TechABJ <zeruik@qq.com>\nAll rights reserved.\n\nEidra alpha evaluation license\n\nYou may download, build, run, inspect, locally modify and test this release\nfor personal evaluation. You may submit proposed changes to the original\nrepository. Keep this notice with copies. This grant does not include a\nright to redistribute the project, use its marks to imply endorsement,\nor relicense it. Contact the author for other uses.\n\nPrograms you write in Eidra remain yours. This notice does not override\nthe separate terms of third-party components listed in NOTICE or rights\nwhich cannot be excluded by applicable law.\n\nThis experimental software comes as is, without warranty, to the extent\npermitted by applicable law. Do not rely on it for safety-critical work.\n"
+            }
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "eidra:source-commit",
+          "value": "2389534a61c8f5a6ed4fece85f5f6f3daa17c96f"
+        },
+        {
+          "name": "eidra:archive-sha256",
+          "value": "402c48cae4f5725f3a89ed63adadb1e4e539bbc42323f3ebcb7e3ff0e2a734e2"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "eidra.exe",
+      "dependsOn": [
+        "Go"
+      ]
+    },
+    {
+      "ref": "eidra-audit.exe",
+      "dependsOn": [
+        "Go"
+      ]
+    },
+    {
+      "ref": "Go",
+      "dependsOn": []
+    }
+  ]
+}
