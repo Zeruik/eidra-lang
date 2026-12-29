@@ -1,0 +1,37 @@
+name: Eidra checked classification development check
+on:
+  push:
+    branches: [stage-eidra-results-08397ba]
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.repository == 'Zeruik/eidra-lang'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Compile 08397ba and check classified invoices and legacy stock
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q .
+          git fetch -q --no-tags --depth=1 https://github.com/Zeruik/eidra-lang.git "$GITHUB_SHA"
+          git checkout -q --detach "$GITHUB_SHA"
+          echo 'a5ff204743c645ccd5ae5f8ae6c64a35b76ee46edcf2c94648393a6a37507e43  src.tar.gz' | sha256sum -c
+          curl -fsSL --retry 2 https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz -o go.tgz
+          echo '174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91  go.tgz' | sha256sum -c
+          tar xzf go.tgz
+          export PATH="$PWD/go/bin:$PATH" GOENV=off GOWORK=off GOTOOLCHAIN=local GOPROXY=off CGO_ENABLED=0 GOMAXPROCS=1 GOFLAGS="-trimpath -buildvcs=false -p=1 -mod=readonly"
+          curl -q -fsSL --proto '=https' --max-time 100 https://github.com/Zeruik/eidra-lang/releases/download/v0.18.0-alpha.1/eidra-0.18.0-alpha.1-linux-amd64.tar.gz -o old.tgz
+          echo 'abc3a1c7a8fbec1b4df28048ec52224fb39945c410ecf4445f92e22dcdb6d997  old.tgz' | sha256sum -c
+          mkdir old "账单 🌠"
+          tar xzf old.tgz -C old
+          (cd old && sha256sum --quiet -c MANIFEST.sha256)
+          tar xzf src.tar.gz -C "账单 🌠"
+          cd "账单 🌠"
+          mkdir .local
+          go version
+          go test ./...
+          go build -o bin/ ./cmd/...
+          python3 -I -B qa/invoicing.py bin
+          python3 -I -B qa/roles.py bin ../old/bin
