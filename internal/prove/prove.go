@@ -89,10 +89,16 @@ func Verify(p *core.Program, name string) Report {
 	}
 	var consumer *core.Expr
 	if !tagged && f.FirstMatch.End != 0 {
-		if len(f.Body) == 1 && f.Body[0].Op == "return" && f.Body[0].Value.Op == "match" && f.Body[0].Value.Args[0].Op == "call" {
-			consumer = f.Body[0].Value
-			r.Rule = witness.ConsumerRule
-		} else {
+		// A built-in constructor is not a named policy. Preserve the original
+		// first-match diagnostic for unsupported forms and earlier contracts.
+		if len(f.Body) == 1 && f.Body[0].Op == "return" {
+			x := f.Body[0].Value
+			if x.Op == "match" && x.NameLoc == f.FirstMatch && x.Args[0].Op == "call" && p.ByName[x.Args[0].Value] != nil {
+				consumer = x
+				r.Rule = witness.ConsumerRule
+			}
+		}
+		if consumer == nil {
 			return r.unknown(f.FirstMatch, "match is outside "+witness.Rule+" even on an unreachable path. Use a direct return match on an eligible policy call.")
 		}
 	}

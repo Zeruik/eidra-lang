@@ -4,6 +4,8 @@
 
 The 0.9 executable ran the queue but returned E4000 before visiting a caller input. The new profile checks exactly one forwarded policy call. The 2,772-row differential test compares reference execution to a decoded VM image. A separate Python oracle checks every row and index. Of 2,688 admitted rows, 1,041 require review. In a paired mutation of the policy and its own contract, only the two day-31 empty returns change reason. The unchanged consumer contract still fails on routing.review(0, 31, false, false).
 
+The initial Linux package gate caught a location regression for a match on a built-in constructor. Windows reproduced it. The selector now preserves the first match keyword diagnostic for those forms. The original regression assertion is unchanged.
+
 The independent kernel rejects modified indices and digests. An old auditor must reject this profile. Real Windows VS Code 1.135.0 with the development build followed the imported definition, invalidated the consumer on unsaved dependency edits, reported E4000 for a failing leaf and recovered the original digest on repair. E2101 exposed the threshold change. The server rejects missing, closed and wrong-directory dependencies. No task, general call graph, VM or binary proof. No new dependency or license change. No signature or vulnerability scan.
 
 # 0.9.0-alpha.1 · TechABJ
