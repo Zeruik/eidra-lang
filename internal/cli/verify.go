@@ -41,6 +41,9 @@ func verify(o Options, r Report, p *core.Program) Report {
 		}
 	}
 	msg := fmt.Sprintf("proved-in-subset %s | %d/%d admissible | independent replay OK\n", proof.Function, proof.Accepted, proof.Size)
+	if c := proof.Coverage; c != nil {
+		msg += fmt.Sprintf("%d excluded | %d early returns | %d policy calls\n", c.Excluded, c.Bypassed, c.Called)
+	}
 	return r.OK(proof.Status, "finite-replay", msg, proof)
 }
 func audit(o Options, r Report, p *core.Program) Report {

@@ -50,6 +50,11 @@ exports.run=async()=>{
    assert.ok(await ed.edit(e=>e.replace(new v.Range(doc.positionAt(i),doc.positionAt(i+from.length)),to)));
   }
   const a=await verify(bill),b=await verify(ship);
+  assert.equal(a.coverage.excluded,4);
+  assert.equal(a.coverage.bypassed,28);
+  assert.equal(b.coverage.called,24);
+  assert.ok(v.languages.getDiagnostics(bill.uri).some(x=>x.message.includes('28 early returns')));
+  report.coverage=[a.coverage,b.coverage];
   assert.equal(a.admissible,52);assert.equal(b.admissible,26);
   await edit(tariff,'return okInt(pages * 8)','return okInt(pages * 7)');
   for(const doc of [bill,ship]){

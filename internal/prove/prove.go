@@ -32,7 +32,15 @@ type Failure struct {
 	Inputs map[string]any `json:"inputs"`
 	Call   string         `json:"call"`
 }
+
+// Coverage partitions the full caller domain only after independent acceptance.
+type Coverage struct {
+	Excluded int `json:"excluded"`
+	Bypassed int `json:"bypassed"`
+	Called   int `json:"called"`
+}
 type Report struct {
+	Coverage       *Coverage `json:"coverage,omitempty"`
 	nodes          int
 	rows           []string
 	Dependency     *witness.Dependency `json:"dependency,omitempty"`
@@ -368,6 +376,20 @@ func Verify(p *core.Program, name string) Report {
 	if _, d := kernel.Verify(p.Source, target, raw); d != nil {
 		r.Diagnostic = d
 		return r
+	}
+	if guard != nil {
+		c := &Coverage{}
+		for _, index := range rec.Dependency.Indices {
+			switch index {
+			case -1:
+				c.Excluded++
+			case -2:
+				c.Bypassed++
+			default:
+				c.Called++
+			}
+		}
+		r.Coverage = c
 	}
 	r.rows = rec.Rows
 	r.Receipt = raw

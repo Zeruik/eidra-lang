@@ -25,7 +25,10 @@ with tempfile.TemporaryDirectory(dir='.local') as tmp:
         r=run('run',file,'--engine',engine,tool=tool)['data']
         assert r['value']==99 and r['output']=='split 11\nsplit 12\n'
     def issue(target,out,tool=new):
-        run('verify',src,'--function',target,'--out',out,tool=tool)
+        result=run('verify',src,'--function',target,'--out',out,tool=tool)
+        if target in ('invoice.charge','dispatch.split'):
+            c = result['data']['coverage']
+            assert c == dict(excluded=4 if target=='invoice.charge' else 0,bypassed=28 if target=='invoice.charge' else 2,called=24)
         run(src,target,out,audit=True)
         return json.loads((root/out).read_bytes())
     issue('tariff.price','old.receipt.json',old)

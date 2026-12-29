@@ -1,4 +1,4 @@
-# Guarded finite consumers · draft
+# Guarded finite consumers · finite-guarded/1
 
 Zero-page print jobs and free proofs bypass pricing. A false caller precondition excludes an input. A bypass still owes every caller postcondition. A reached pricing precondition failure refutes the caller.
 

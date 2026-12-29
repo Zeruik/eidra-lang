@@ -7,7 +7,7 @@ from switch_version import switch, select as activate
 
 WIN = sys.platform == 'win32'
 EXT = '.exe' if WIN else ''
-OLD, NEW = '0.9.0-alpha.1', '0.10.0-alpha.1'
+OLD, NEW = '0.10.0-alpha.1', '0.11.0-alpha.1'
 def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -113,6 +113,16 @@ def exercise(root, oldbin, newbin):
     run('compile',queue,'--out',queue_image)
     run('verify',queue,'--function','routing.review','--out',projected)
     run(queue,'routing.review',projected,audit=True)
+    for unit in Path('examples/printshop').glob('*.eidra'):
+        shutil.copyfile(unit,data/unit.name)
+    shop=data/'shop.eidra'
+    subprocess.run([tool().resolve(),'link','batch.eidra','--units','tariff,dispatch,invoice','--out',shop.name],
+                   cwd=data,check=True,capture_output=True,timeout=30)
+    guarded=root/'shop.receipt.json'
+    shop_image=root/'shop.eib'
+    run('compile',shop,'--out',shop_image)
+    run('verify',shop,'--function','invoice.charge','--out',guarded)
+    run(shop,'invoice.charge',guarded,audit=True)
     decision=root/'decision.eidra'
     decision.write_text('edition 1;fn main()->Int{return match(okInt(7),.ok(x)->x,.err(e)->1/0);}')
     decision_image=root/'decision.eib'
@@ -131,8 +141,13 @@ def exercise(root, oldbin, newbin):
     run('compile',queue,'--out',previous_queue)
     assert sha(previous_queue)==sha(queue_image)
     assert json.loads(run('run',queue_image,'--json'))['data']['value']==3
-    run(queue,'routing.review',projected,rc=1,audit=True)
-    run('verify',queue,'--function','routing.review',rc=3)
+    run(queue,'routing.review',projected,audit=True)
+    prior=root/'old-consumer.receipt.json'
+    run('verify',queue,'--function','routing.review','--out',prior)
+    assert sha(prior)==sha(projected)
+    run(shop,'invoice.charge',guarded,rc=1,audit=True)
+    run('verify',shop,'--function','invoice.charge',rc=3)
+    assert json.loads(run('run',shop_image,'--json'))['data']['value']==99
     assert run('run',decision_image)==b'7'
 
     assert run('run',newer)==expected
@@ -141,6 +156,7 @@ def exercise(root, oldbin, newbin):
     run(outcome,'deposit.refund',tagged,audit=True)
     run(queue,"routing.review",projected,audit=True)
     run(outcome,"deposit.refund",previous_tagged,audit=True)
+    run(shop,'invoice.charge',guarded,audit=True)
     # Compute actual release asset size totals from the verified binary files.
     sizes=[p.stat().st_size for p in [oldbin/('eidra'+EXT),newbin/('eidra'+EXT),oldbin/('eidra-audit'+EXT),newbin/('eidra-audit'+EXT)]]
     work=root/'inventory.eidra'
@@ -152,7 +168,7 @@ def exercise(root, oldbin, newbin):
             output,rss=measure(cmd)
             if label=='inventory': assert int(output)==sum(sizes)
             stats[label].append(rss)
-    print(json.dumps(dict(platform=sys.platform,old=OLD,new=NEW,upgrade='passed',rollback='passed',sizes=sizes,peakBytes=stats,oldImage=sha(image),collectImage=sha(fold),decisionImage=sha(decision_image),outcomeReceipt=sha(tagged),consumerReceipt=sha(projected),queueImage=sha(queue_image),receipt=sha(proof))))
+    print(json.dumps(dict(platform=sys.platform,old=OLD,new=NEW,upgrade='passed',rollback='passed',sizes=sizes,peakBytes=stats,oldImage=sha(image),collectImage=sha(fold),decisionImage=sha(decision_image),outcomeReceipt=sha(tagged),consumerReceipt=sha(projected),guardedReceipt=sha(guarded),queueImage=sha(queue_image),receipt=sha(proof))))
 
 if __name__=='__main__':
     if not __debug__: raise RuntimeError('Assertions required')

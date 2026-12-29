@@ -132,3 +132,41 @@ func TestPrintShop(t *testing.T) {
 		}
 	}
 }
+func TestGuardWork(t *testing.T) {
+	const program = `edition 1;
+ module paper {
+ fn cost(colour:Bool)->IntResult
+ ensures valid:match(result,.ok(n)->n==8,.err(c)->c=="mono");
+ {if colour{return okInt(8);}return errInt("mono");}
+ }
+ fn charge(colour:Bool,copies:Int in 0..2047)->Int
+ ensures total:result>=0;
+ {if copies==0{return 0;} return match(paper.cost(colour),.ok(n)->n*copies,.err(c)->3*copies);}`
+	var extra strings.Builder
+	for i := 0; i < 80; i++ {
+		extra.WriteString("assert ok" + strconv.Itoa(i) + ":colour==colour;")
+	}
+	for _, tc := range []struct{ src, reason string }{
+		{program, ""},
+		{strings.Replace(program, "2047", "2048", 1), "domain"},
+		{strings.Replace(program, "if colour", extra.String()+"if colour", 1), "combined"},
+	} {
+		p, d := core.Analyze(tc.src)
+		if d != nil {
+			t.Fatal(d)
+		}
+		r := prove.Verify(p, "charge")
+		if tc.reason == "" {
+			if r.Status != "proved-in-subset" || r.Size != 4096 || r.Coverage == nil || r.Coverage.Bypassed != 2 || r.Coverage.Called != 4094 {
+				t.Fatal(r.Status, r.Diagnostic)
+			}
+		} else {
+			if r.Status != "proof_unknown" || r.Checked != 0 || r.Receipt != nil || r.Coverage != nil || !strings.Contains(r.Diagnostic.Message, tc.reason) {
+				t.Fatal(r.Status, r.Diagnostic)
+			}
+			if _, d := kernel.Verify(tc.src, "charge", nil); d == nil || !strings.Contains(d.Message, tc.reason) {
+				t.Fatal(d)
+			}
+		}
+	}
+}

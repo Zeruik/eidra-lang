@@ -1,12 +1,29 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.10.0-alpha.1
+# Eidra Language · 0.11.0-alpha.1
 
 **Define what must hold. Build what can be checked.**
 
 Eidra is a small, offline programming language with checked arithmetic, named contracts, a reference interpreter and a portable bytecode VM. The finite checker can show where a contract fails and emit a receipt for independent replay. No API key or model is needed.
 
 Eidra 是面向人和编程助手的离线语言实验。源码可以直接解释，也可以编译成可移植字节码。失败时可以定位到具体契约，把反例生成回归用例，再用独立程序复核新证书。
+
+## Guarded calls · 提前返回与跨模块契约
+
+In [examples/printshop](examples/printshop), a zero-page job or a free proof skips pricing. Both still owe a correct invoice. Run in that directory with trusted 0.11 tools.
+
+```sh
+eidra link batch.eidra --units invoice,dispatch,tariff --out shop.eidra
+eidra run shop.eidra --engine ref
+eidra compile shop.eidra
+eidra run shop.eib --engine vm
+eidra verify shop.eidra --function invoice.charge --out bill.receipt.json
+eidra-audit shop.eidra invoice.charge bill.receipt.json
+```
+
+账单的 56 个输入中，4 个因前置条件排除，28 个提前返回，24 个调用计价规则。打开 invoice、dispatch 和 tariff 三个文件，在两个调用方分别执行 Verify at Cursor。修改共享计价规则会使两份结果过期。删除零页保护可重现 invoice.charge(0, false, false)。
+
+[finite-guarded/1](docs/GUARDED.md) covers one pure early exit and one direct policy call. Unsupported code stays proof_unknown. No claim covers the entire batch, compiler or VM.
 
 ## Verify a consumer across modules · 跨模块复核
 
