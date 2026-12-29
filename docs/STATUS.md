@@ -1,3 +1,13 @@
+# Bounded records · development 0.14.0-dev.1
+
+Source c12998678dac0c2ebedee0b6fbe8189ffe312b1e. [Design](NESTED.md) · [Windows editor](nested-host.json) · [Independent native Linux](https://github.com/Zeruik/eidra-lang/actions/runs/52427262070). No release tag. The existing personal evaluation license and dependency pins are unchanged.
+
+The previous compiler rejected the timetable with E1313. Initial field splitting stopped at an inner opening parenthesis and produced E1314. Depth-aware splitting fixes immediate slots. An initial editor test failed to load due to a duplicate local variable. Renaming it allowed a real correction, hover, completion and jump session. A transport interruption lost a process result. The recovered source and installed checks confirmed the boundaries. Windows and native Linux passed old-image compatibility, upgrade and rollback. A flat reconciliation EIB is byte-identical across versions. The 0.13 tool rejects nested EIB with E3200.
+
+Two-root builds matched. Windows ZIP 4e717a156bfcf3c80a1fb5e802e340b8478b90feb80681d09fd182d5e0b7aba2. Linux tar.gz f2df7b09c50599d2123c6438fa5978a5f27f44bdccab8e2fc3f3ff6376943989. Linux verified the full installed manifest bcd9894d50c1cda1f818de1c259536318f5ff4f0ccff9f99b0618d690625f7fb. Embedded and supplemental CycloneDX validation and privacy checks passed. No signing, vulnerability scan or public asset download.
+
+The modulo oracle covered 25 time pairs plus four service examples. Substituting the destination for the origin triggered route.trip#ordered on both engines. Only clock.remaining has finite evidence over 1440 inputs. The full route remains proof_unknown. Next evaluate whether repeated structural signatures justify explicitly scoped type aliases. Preserve the three-level, sixteen-field expansion budget.
+
 # 0.13.0-alpha.1 · TechABJ
 
 [Review workflow](REVIEW.md) · [Editor observations](review-host.json). The source checks cover static rejection, incomplete proof, finite witness, stale digest, matched failure and recovery. An initial file collision affected guard and compare during development. Their original implementation was restored and both commands were exercised. Mixed line endings prevented matching a historical marker. Tests now use the archived bytes. Historical milestones follow.
