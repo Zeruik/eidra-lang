@@ -1,0 +1,5 @@
+edition 1;
+import cartons;
+module padding {
+    fn sheets(count: Int) -> Int { return cartons.boxes(count) * 2; }
+}

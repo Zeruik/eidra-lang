@@ -1,0 +1,4 @@
+edition 1;
+import cartons;
+fn main() -> Int { return cartons.boxes(13); }
+test partial { assert three: cartons.boxes(13) == 3; }

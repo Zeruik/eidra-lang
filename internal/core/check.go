@@ -308,7 +308,7 @@ func (c *checker) call(e *Expr, pure bool) Type {
 		panic(Error("E1207", "names", e.NameLoc, "unknown function %s", e.Value).Suggest("Use module.function for a qualified call."))
 	}
 	if f.Task && (!c.f.Task || pure) {
-		panic(Error("E1401", "effect", e.Loc, "task %s is forbidden in a pure context", e.Value))
+		panic(Error("E1401", "effect", e.Loc, "task %s is forbidden in a pure context", e.Value).Suggest("Keep the calculation pure and move the task call outside the pure expression."))
 	}
 	count(len(f.Params))
 	for i, b := range f.Params {

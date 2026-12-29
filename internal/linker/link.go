@@ -10,12 +10,13 @@ import (
 const MaxUnits = 8
 
 type Unit struct {
-	API     []string `json:"api,omitempty"`
-	Name    string   `json:"name"`
-	Digest  string   `json:"sha256"`
-	Imports []string `json:"imports"`
-	Offset  int      `json:"byteOffset"`
-	Size    int      `json:"bytes"`
+	Exported map[string]bool `json:"-"`
+	API      []string        `json:"api,omitempty"`
+	Name     string          `json:"name"`
+	Digest   string          `json:"sha256"`
+	Imports  []string        `json:"imports"`
+	Offset   int             `json:"byteOffset"`
+	Size     int             `json:"bytes"`
 }
 type Program struct {
 	Units  []*Unit       `json:"units"`
@@ -163,6 +164,7 @@ func Link(entry string, texts map[string]string) (*Program, *Issue) {
 				return bad(f.NameLoc, "declaration outside module")
 			}
 		}
+		u.Exported = found
 		for _, token := range exposed {
 			if !found[token.Raw] {
 				return bad(token.Loc, "unknown exported function "+token.Raw)

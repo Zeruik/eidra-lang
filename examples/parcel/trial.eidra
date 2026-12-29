@@ -1,0 +1,10 @@
+edition 1;
+expose boxes;
+expose spare;
+module cartons {
+    fn boxes(items: Int in 1..90) -> Int
+    ensures enough: result * 6 >= items;
+    ensures minimal: (result - 1) * 6 < items;
+    { return (5 + items) / 6; }
+    fn spare(items: Int) -> Int { return ((items + 5) / 6) * 6 - items; }
+}

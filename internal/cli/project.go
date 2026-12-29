@@ -107,6 +107,9 @@ func project(o Options, r Report) Report {
 			return r.Failure(usage("unreachable library "+name), 2)
 		}
 	}
+	if o.Replace != "" {
+		return impact(o, r, roots, names, roles, texts, graphs, affected, left)
+	}
 	if o.Command == "project" {
 		return r.OK("checked", "static", plain.String(), map[string]any{"schema": "eidra.project/1", "manifestSha256": core.Digest(raw), "entries": reports, "affectedEntries": affected})
 	}
