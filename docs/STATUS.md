@@ -1,3 +1,11 @@
+# Coordinated migration · 0.13.0-dev.1 · TechABJ
+
+Candidate b00ff10f1e7cb9191d8b4ffcca0bcfc8f7b71b78. [Semantics and reproduction](COORDINATED.md) · [Native Linux](https://github.com/Zeruik/eidra-lang/actions/runs/52421658686). The public main branch and v0.12.0-alpha.1 remain at 027b608. No release or anonymous candidate download. The temporary CI branch was removed. No changes to licensing or dependency pins.
+
+- Windows and independent Linux passed actual extracted package checks, single and simultaneous substitutions, identical image digests against the proposed graph, old VM, stale receipt rejection, upgrade and rollback. The unpacked Windows extension also exercised the unsaved edits in VS Code 1.135.0. Initial reserve tests were missing (E3101), fixed with a 100 cm check. Invoking migration with reversed arguments correctly failed the version assertion. Pass old then new to migration.py and new then old to loom.py.
+- Local archives reproduced twice. Windows ZIP SHA256 74b98e06bc60c46adb0d2cb8ee092c294935e5ed8612583abab8823f6f82f9e4. Linux tar.gz SHA256 954e58abcb07f01adceea3c2482f9b4081012e3695efa87cc73fabafa593720a. Native Linux verified the exact same file manifest f2a83d9eb3445d34086738e5e47adf85861016d121db111fa25aacb0f998387d. Four local CycloneDX 1.5 checks with negative controls, privacy review and original evaluation license checks passed. No signing or vulnerability scan.
+- The repeated trim mutant yields one pair despite a valid bounded count receipt. Project behavior remains unknown. Contract token changes say nothing about stronger or weaker guarantees. Future work should address coordinated changes to the manifest itself and the distinction between contract text and logical implication before considering a release.
+
 # API impact development · TechABJ
 
 [Design and reproduction](API-IMPACT.md) · [VS Code](impact-host.json) · [Native Linux](https://github.com/Zeruik/eidra-lang/actions/runs/52420489128)
