@@ -20,11 +20,54 @@ func (t Type) Fields() []Field {
 		return nil
 	}
 	var fs []Field
-	for _, pair := range strings.Split(string(t[7:len(t)-1]), ",") {
-		name, typ, _ := strings.Cut(pair, ":")
+	// Commas inside a child shape do not advance the parent's slot.
+	start, depth := 7, 0
+	for i := start; i < len(t); i++ {
+		switch t[i] {
+		case '(':
+			depth++
+			continue
+		case ')':
+			if depth > 0 {
+				depth--
+				continue
+			}
+		case ',':
+			if depth > 0 {
+				continue
+			}
+		default:
+			continue
+		}
+		name, typ, _ := strings.Cut(string(t[start:i]), ":")
 		fs = append(fs, Field{name, Type(typ)})
+		start = i + 1
 	}
 	return fs
+}
+
+const maxRecordDepth = 3
+const maxRecordFields = 16
+
+// Inferred fields may come from variables and calls, so bound the expanded
+// canonical shape even when the expression is only one level deep.
+func checkedShape(fields []Field, loc Span) Type {
+	t := shape(fields)
+	depth, total := 0, 0
+	for _, ch := range t {
+		switch ch {
+		case '(':
+			depth++
+		case ')':
+			depth--
+		case ':':
+			total++
+		}
+		if depth > maxRecordDepth || total > maxRecordFields {
+			panic(Error("E1322", "type", loc, "records allow at most %d levels and %d fields in total", maxRecordDepth, maxRecordFields))
+		}
+	}
+	return t
 }
 func shape(fields []Field) Type {
 	sort.Slice(fields, func(i, j int) bool { return fields[i].Name < fields[j].Name })
@@ -46,7 +89,12 @@ func (p *parser) label(seen map[string]bool) Token {
 	p.need(":")
 	return id
 }
-func (p *parser) recordType() Type {
+func (p *parser) recordType() Type { return p.recordAt(1) }
+func (p *parser) recordAt(depth int) Type {
+	loc := p.here().Loc
+	if depth > maxRecordDepth {
+		panic(Error("E1322", "type", loc, "record nesting exceeds %d levels", maxRecordDepth))
+	}
 	p.i++
 	p.need("(")
 	if p.is(")") {
@@ -57,19 +105,23 @@ func (p *parser) recordType() Type {
 	for {
 		id := p.label(seen)
 		t := p.here()
-		if !p.match("Int") && !p.match("Bool") && !p.match("Text") {
-			if t.Kind != "name" || t.Raw != "IntResult" {
-				panic(Error("E1313", "type", t.Loc, "expected Int, Bool, Text or IntResult field"))
+		if t.Kind == "name" && t.Raw == "Record" {
+			fields = append(fields, Field{id.Raw, p.recordAt(depth + 1)})
+		} else {
+			if !p.match("Int") && !p.match("Bool") && !p.match("Text") {
+				if t.Kind != "name" || t.Raw != "IntResult" {
+					panic(Error("E1313", "type", t.Loc, "expected Int, Bool, Text, IntResult or Record field"))
+				}
+				p.i++
 			}
-			p.i++
+			fields = append(fields, Field{id.Raw, Type(t.Raw)})
 		}
-		fields = append(fields, Field{id.Raw, Type(t.Raw)})
 		if !p.match(",") {
 			break
 		}
 	}
 	p.need(")")
-	return shape(fields)
+	return checkedShape(fields, loc)
 }
 func (p *parser) recordExpr(e *Expr) {
 	e.Op = "record"
@@ -90,12 +142,12 @@ func (c *checker) checkRecord(e *Expr) {
 	labels := strings.Split(e.Value, ",")
 	var fields []Field
 	for i, x := range e.Args {
-		if !x.Type.Scalar() && x.Type != IntResult {
-			panic(Error("E1313", "type", x.Loc, "field %s needs Int, Bool, Text or IntResult", labels[i]))
+		if !x.Type.Scalar() && x.Type != IntResult && !x.Type.Record() {
+			panic(Error("E1313", "type", x.Loc, "field %s needs Int, Bool, Text, IntResult or Record", labels[i]))
 		}
 		fields = append(fields, Field{labels[i], x.Type})
 	}
-	e.Type = shape(fields)
+	e.Type = checkedShape(fields, e.Loc)
 }
 func (c *checker) project(t Type, name string, loc Span) (int, Type) {
 	for i, field := range t.Fields() {

@@ -13,7 +13,7 @@ The stocktake program needs a special first line and a copying push loop before 
     collectExpr = "collect" "(" "->" target "," expr [ "," "->" target ] ")"
     target = [ name "." ] name
 
-Only the initial arrow selects this syntax. A normal call to collect remains valid. Given List<T>, the first target must be a pure fn(Int, T) -> U. T and U are existing list elements (Int, Bool, Text or flat records, including IntResult fields). The optional second target is a pure fn(Int, U) -> Bool. Result is List<U> even if no element survives. E1318 rejects non-list input including Text. E1319 rejects invalid signatures or result shapes. Tasks as targets give E1401. Both references follow the existing static function and direct import rules. There are no closures or dynamic imports. Source expression effects follow the enclosing context.
+Only the initial arrow selects this syntax. A normal call to collect remains valid. Given List<T>, the first target must be a pure fn(Int, T) -> U. T and U are existing list elements (Int, Bool, Text or records, including IntResult fields). The optional second target is a pure fn(Int, U) -> Bool. Result is List<U> even if no element survives. E1318 rejects non-list input including Text. E1319 rejects invalid signatures or result shapes. Tasks as targets give E1401. Both references follow the existing static function and direct import rules. There are no closures or dynamic imports. Source expression effects follow the enclosing context.
 
 ## Operational contract
 
@@ -26,3 +26,5 @@ Normal parameter domains and contracts apply independently on each call. The fir
 Run EIDRA_BENCH=1 with GOMAXPROCS=1 and go test -count=1 -v ./internal/vm -run TestCollectionBenchmark. Use one build, identical linked stocktake inputs and summaries, changing only row construction. Compare both engines against expected totals before timing. Exclude linking, compilation and process launch. Two warmups then 32 alternating pairs per successful size and engine, nearest-rank median and p95. Keep failures as capacity observations only. Adoption requires correct matching results through 360 lines, lower logical charge at 256 and 360, and correct 512 and 1024 line runs without increasing limits. Report timing regressions too. No claim about RSS, unmeasured workloads or automatic push optimization.
 
 Only separately eligible scalar policies can receive finite certificates. Collection semantics, contracts on records, the compiler and the VM have execution evidence only.
+
+See [bounded nested records](NESTED.md) for development limits and compatibility.

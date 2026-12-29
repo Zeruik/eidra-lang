@@ -4,14 +4,14 @@ The adjustments example accepts a signed change but its return type loses the SK
 
 ## Syntax and type identity
 
-    shape   = "Record" "(" label ":" leaf { "," label ":" leaf } ")"
+    shape   = "Record" "(" label ":" ( leaf | shape ) { "," label ":" ( leaf | shape ) } ")"
     leaf    = atom | "IntResult"
     literal = "record" "(" label ":" expr { "," label ":" expr } ")"
     access  = primary { "[" expr "]" | "." label }
 
-Record is contextual in type position. The literal requires a first name followed by a colon. Existing calls such as record(x), record() and math.record(x) retain ordinary resolution. A qualified name followed by parentheses is a module call. Access is postfix, binds as tightly as indexing and works on calls, result and indexed lists. Fields are ordinary non-keyword identifiers, case sensitive, 1–24 ASCII bytes. Require 1–8 distinct fields. No defaults, width subtyping, record nesting, list fields, field assignment, record equality or implicit text conversion. A list may hold records with exactly one common shape. A bare list of IntResult remains unsupported.
+Record is contextual in type position. The literal requires a first name followed by a colon. Existing calls such as record(x), record() and math.record(x) retain ordinary resolution. A qualified name followed by parentheses is a module call. Access is postfix, binds as tightly as indexing and works on calls, result and indexed lists. Fields are ordinary non-keyword identifiers, case sensitive, 1–24 ASCII bytes. Require 1–8 distinct fields. No defaults, width subtyping, list fields, field assignment, record equality or implicit text conversion. A list may hold records with exactly one common shape. A bare list of IntResult remains unsupported.
 
-Record type equality uses the exact mapping from label to leaf type, independent of spelling order. Canonical type spelling sorts labels by ASCII byte order without spaces, for example Record(change:IntResult,line:Int,sku:Text). The same rule applies to parameters, returns, list items, assignment, push and contracts. Reject duplicate labels (E1120), invalid shape size or label length (E1121), invalid field type (E1313), missing fields or projection on a non-record (E1314), and incompatible shapes (E1301). Empty Record() type is invalid. A result field remains an IntResult until explicitly handled. It does not implicitly skip subsequent fields or propagate out of its function.
+Record type equality uses the exact mapping from label to recursively checked field type, independent of spelling order. Canonical type spelling sorts labels by ASCII byte order without spaces, for example Record(change:IntResult,line:Int,sku:Text). The same rule applies to parameters, returns, list items, assignment, push and contracts. Reject duplicate labels (E1120), invalid shape size or label length (E1121), invalid field type (E1313), missing fields or projection on a non-record (E1314), and incompatible shapes (E1301). Empty Record() type is invalid. A result field remains an IntResult until explicitly handled. It does not implicitly skip subsequent fields or propagate out of its function.
 
 ## Execution and compatibility
 
@@ -22,3 +22,5 @@ Append record construction and projection to EIR/EIB 1, retaining all previous o
 ## Acceptance
 
 Compare the interpreter and a reloaded image against independent expected results for reordered labels, side effects, bad data, zero, nested access through lists, size and allocation limits. Reject invalid schemas across open modules and clear diagnostics after repair. Verify a numeric leaf and exhibit a failing policy mutation. Test earlier programs and images in both native packages.
+
+See [bounded nested records](NESTED.md) for development limits and compatibility.

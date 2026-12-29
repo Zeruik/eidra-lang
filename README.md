@@ -1,6 +1,8 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.13.0-alpha.1
+# Eidra Language · 0.14.0-dev.1
+
+[Bounded nested records / 有界嵌套记录](docs/NESTED.md) · [Timetable / 时刻表](examples/timetable) · Development only
 
 [Replayable migration review / 可重放迁移审查](docs/REVIEW.md) · [Coordinated library preview / 多库联合预检](docs/COORDINATED.md) · [Single library](docs/API-IMPACT.md)
 

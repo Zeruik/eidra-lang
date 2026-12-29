@@ -13,7 +13,7 @@ function= ("fn" | "task") name "(" [ param { "," param } ] ")" "->" type
 param   = name ":" type [ "in" integer ".." integer ]
 type    = leaf | shape | "List" "<" ( atom | shape ) ">"
 leaf    = atom | "IntResult"
-shape   = "Record" "(" name ":" leaf { "," name ":" leaf } ")"
+shape   = "Record" "(" name ":" ( leaf | shape ) { "," name ":" ( leaf | shape ) } ")"
 atom    = "Int" | "Bool" | "Text"
 test    = "test" name block
 clause  = name ":" expr ";"
@@ -40,7 +40,7 @@ Only ASCII letters and underscore start an identifier. Decimal digits may follow
 
 Operators from tightest to loosest are indexing, unary, `* / %`, `+ -`, `< <= > >=`, `== !=`, `&&`, `||`. Binary operations group left. Evaluation is left to right with short circuit on logical operators. Integer division truncates toward zero and the remainder follows the dividend. Overflow, division by zero and out-of-range access trap. The minimum integer divided by -1 traps and its remainder modulo -1 is zero. Signed literals range from -9223372036854775808 through 9223372036854775807. No floating point, null, implicit casts, exceptions or locale-sensitive comparisons.
 
-Text equality compares the unchanged UTF-8 sequence. Concatenation uses +. Indexing and len count Unicode scalars, starting at zero. Indexing text returns a single-scalar Text. Lists are immutable and homogeneous, with scalar or flat record elements. len counts elements. text converts a scalar to Text. push returns a new list. Equality is defined for matching scalar types only.
+Text equality compares the unchanged UTF-8 sequence. Concatenation uses +. Indexing and len count Unicode scalars, starting at zero. Indexing text returns a single-scalar Text. Lists are immutable and homogeneous, with scalar or record elements. len counts elements. text converts a scalar to Text. push returns a new list. Equality is defined for matching scalar types only.
 
 See [Text fields](FIELDS.md) for split and parseInt, including name resolution and budget charges.
 
@@ -75,3 +75,5 @@ The guarded profile changes finite admission only. Edition 1 and EIB 1 stay unch
 ## Project source units
 
 [Project 1](PROJECTS.md) extends link headers only. The edition 1 execution grammar is unchanged.
+
+See [bounded nested records](NESTED.md) for development limits and compatibility.

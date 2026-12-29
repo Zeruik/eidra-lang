@@ -1,0 +1,14 @@
+edition 1;
+import clock;
+expose trip;
+module route {
+    fn trip(origin: Text, start: Text, destination: Text, finish: Text) -> Record(stops: Record(depart: Record(name: Text, time: IntResult), arrive: Record(time: IntResult, name: Text)), duration: IntResult)
+    ensures ordered: result.stops.depart.name == origin && result.stops.arrive.name == destination;
+    {
+        let stops = record(arrive: clock.stop(destination, finish), depart: clock.stop(origin, start));
+        let duration = match(stops.depart.time,
+            .ok(a) -> match(stops.arrive.time, .ok(b) -> okInt(clock.elapsed(a, b)), .err(y) -> errInt("arrival_" + y)),
+            .err(x) -> errInt("departure_" + x));
+        return record(duration: duration, stops: stops);
+    }
+}

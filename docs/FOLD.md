@@ -7,7 +7,7 @@ The 0.5 reconciliation example explicitly asks for A, B and the empty SKU. Appen
     fold     = "foldBy" "(" "." name "," expr "," functionName "," functionName ")"
     functionName = [ name "." ] name
 
-A leading dot in argument one distinguishes this form from existing calls to functions named foldBy. No keyword is reserved. The source must have type List<R> for a flat record R. The selected label must exist with scalar type K (Int, Bool or Text). IntResult is excluded so a caller must decide how failures affect grouping. The initializer has signature fn(K) -> S and the step fn(S, R) -> S. State S must be a flat record containing the same label with exactly type K. Shape comparison ignores field order. The result has type List<S>. Examples use foldBy(.sku, rows, totals.begin, totals.add).
+A leading dot in argument one distinguishes this form from existing calls to functions named foldBy. No keyword is reserved. The source must have type List<R> for a record R. The selected label must exist with scalar type K (Int, Bool or Text). IntResult is excluded so a caller must decide how failures affect grouping. The initializer has signature fn(K) -> S and the step fn(S, R) -> S. State S must be a record containing the same label with exactly type K. Shape comparison ignores field order. The result has type List<S>. Examples use foldBy(.sku, rows, totals.begin, totals.add).
 
 Both functions resolve statically under existing scope and direct import rules. No dynamic dispatch, first-class functions or new file reads. Tasks and tests are forbidden as reducers. The source is evaluated once under the surrounding effect rules. Contracts can use a pure fold. E1314 signals a missing label, E1315 an invalid input or key type, E1316 an invalid reducer signature, E1317 a missing or mistyped state key, E1401 a task reducer. Ordinary name and dependency errors still apply.
 
@@ -20,3 +20,5 @@ Each reducer runs its normal domain and contract checks before the fold checks t
 ## Migration and evidence
 
 Use a fresh output name when relinking. EIR and EIB 1 append a fold operation with statically resolved targets. Keep existing opcodes and source resolution. The old tool cannot read this syntax. Preserve 0.5 sources for rollback. No proof rule is added. Check a separate bounded numeric policy and a deliberate mutant. Fold behavior is tested against expected values and an independent grouping oracle. The interpreter, VM and entire pipeline remain unproved.
+
+See [bounded nested records](NESTED.md) for development limits and compatibility.

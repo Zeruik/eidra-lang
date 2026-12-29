@@ -1,0 +1,12 @@
+edition 1;
+import route;
+fn main() -> List<Record(duration: IntResult, stops: Record(arrive: Record(name: Text, time: IntResult), depart: Record(time: IntResult, name: Text)))> {
+    return [route.trip("Hill", "1435", "Lake", "12"), route.trip("Lake", "480", "Park", "510"), route.trip("Park", "510", "Quay", "1440"), route.trip("Quay", "", "Hill", "bad")];
+}
+test service {
+    let rows = main();
+    assert origin: rows[0].stops.depart.name == "Hill";
+    assert overnight: match(rows[0].duration, .ok(n) -> n == 17, .err(e) -> false);
+    assert preserved: match(rows[3].stops.arrive.time, .err(code) -> code == "syntax", .ok(n) -> false);
+    assert priority: match(rows[3].duration, .err(code) -> code == "departure_empty", .ok(n) -> false);
+}

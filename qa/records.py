@@ -80,7 +80,7 @@ with tempfile.TemporaryDirectory(dir='.local') as folder:
     for i,(expr,code) in enumerate([
         ('record(a:1,a:2).a','E1120'),('record(a:1,b:2,c:3,d:4,e:5,f:6,g:7,h:8,i:9).a','E1121'),
         ('record('+'x'*25+':1).a','E1121'),('record(a:[1]).a','E1313'),
-        ('record(a:record(b:1)).a','E1313'),('record(sku:1).line','E1314'),('1.sku','E1314'),
+        ('record(a:record(b:1)).a','E1301'),('record(sku:1).line','E1314'),('1.sku','E1314'),
         ('[record(a:1),record(b:1)][0].a','E1301'),('record(a:okInt(1)).a','E1312'),
         ('push(record(a:1),1)','E1311'),('record(a:1)==record(a:1)','E1307')]):
         n='bad'+str(i)

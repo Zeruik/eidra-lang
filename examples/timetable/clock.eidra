@@ -1,0 +1,22 @@
+edition 1;
+expose stop;
+expose elapsed;
+module clock {
+    fn minute(n: Int) -> IntResult {
+        if n < 0 || n >= 1440 { return errInt("range"); }
+        return okInt(n);
+    }
+    fn stop(name: Text, raw: Text) -> Record(name: Text, time: IntResult) {
+        let parsed = match(readInt(raw), .ok(n) -> minute(n), .err(code) -> errInt(code));
+        return record(time: parsed, name: name);
+    }
+    fn remaining(start: Int in 0..1439) -> Int
+    ensures exact: result + start == 1440;
+    { return 1440 - start; }
+    fn elapsed(start: Int, finish: Int) -> Int
+    ensures bounded: result >= 0 && result < 1440;
+    {
+        if finish < start { return remaining(start) + finish; }
+        return finish - start;
+    }
+}

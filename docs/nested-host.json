@@ -1,0 +1,27 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "board.eidra",
+      "E1601"
+    ],
+    [
+      "board.eidra",
+      "clean"
+    ],
+    "jump trip",
+    "jump stop(",
+    "nested receiver hover",
+    [
+      "board.eidra",
+      "E1314"
+    ],
+    "only inner fields suggested",
+    [
+      "board.eidra",
+      "clean"
+    ]
+  ],
+  "activationMs": 235,
+  "success": true
+}
