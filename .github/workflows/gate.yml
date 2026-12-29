@@ -1,16 +1,18 @@
-name: Eidra native Linux project gate
+name: Eidra publish verified inventory contracts
 on:
   push:
     branches: [stage-eidra-0.20.0-alpha.1]
 permissions:
   contents: read
 jobs:
-  test:
+  release:
     if: github.repository == 'Zeruik/eidra-lang'
-    runs-on: ubuntu-22.04
-    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
     steps:
-      - name: Rebuild and exercise portable packages
+      - name: Check tested assets and public tag
         shell: bash
         run: |
           set -euo pipefail
@@ -19,41 +21,11 @@ jobs:
           git checkout -q --detach "$GITHUB_SHA"
           sha256sum --check --strict files.sha256
           (cd upload && sha256sum -c SHA256SUMS)
-          curl -fsSL --retry 2 https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz -o go.tgz
-          echo '174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91  go.tgz' | sha256sum -c
-          tar xzf go.tgz
-          export PATH="$PWD/go/bin:$PATH" GOENV=off GOWORK=off GOTOOLCHAIN=local GOPROXY=off CGO_ENABLED=0 GOMAXPROCS=1 GOFLAGS="-trimpath -buildvcs=false -p=1 -mod=readonly"
-          curl -fsSL --retry 2 https://github.com/Zeruik/eidra-lang/releases/download/v0.19.0-alpha.1/eidra-0.19.0-alpha.1-linux-amd64.tar.gz -o old.tgz
-          echo '2404668bdbd76f5022388d2c9f260963e65f603516bd805bf9379c3e42c91a4e  old.tgz' | sha256sum -c
-          mkdir old "流水 🌠"
-          tar xzf old.tgz -C old
-          tar xzf upload/*amd64.tar.gz -C "流水 🌠"
-          (cd old && sha256sum --quiet -c MANIFEST.sha256)
-          cd "流水 🌠"
-          sha256sum --quiet -c MANIFEST.sha256
-          test "$(cat SOURCE_COMMIT)" = b65c2002bb4ef49e7bdf43dba7a967f76c112453
-          mkdir .local
-          go version
-          go test ./...
-          go build -o .local/ ./cmd/...
-          cmp .local/eidra bin/eidra
-          cmp .local/eidra-audit bin/eidra-audit
-          python3 -I -B qa/ledger_compat.py ../old/bin bin
-          python3 -I -B qa/ledger.py bin
-          python3 -I -B qa/journal.py bin > journal.log
-          cat journal.log
-          grep -Fx "repaired image cdc43f4054677382999feff16b194abd159af1555b8435f410fa9bd36e9faba7" journal.log
-          grep -Fx "swap dc1aa9686e78bcf362965a45c911da7a339ac827825be7b822463fb1db10eac4" journal.log
-          grep -Fx "policy 503c60383eabc3e0aa382efe31a9140321d121db455e3e904f2ff6b96a995479" journal.log
-          grep -Fx "masked ed5deb72af4b524f4beb3cfe3878fb89bafeca63e3933ab02d366afe1a5c8583" journal.log
-          python3 -I -B qa/installed.py bin
-          python3 -I -B qa/migration.py ../old/bin bin
-      - name: Verify official VS Code archive and exercise extension in a virtual display
-        shell: bash
+          test "$(git ls-remote https://github.com/Zeruik/eidra-lang.git refs/tags/v0.20.0-alpha.1 | cut -f1)" = "b65c2002bb4ef49e7bdf43dba7a967f76c112453"
+          git fetch -q --no-tags --depth=1 https://github.com/Zeruik/eidra-lang.git d295ca6220ab3711562c288fae954accb5aae5b5
+          git diff --exit-code FETCH_HEAD HEAD -- upload files.sha256 notes.md
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          curl -q -fsSL --proto '=https' --retry 1 --max-time 150 https://vscode.download.prss.microsoft.com/dbazure/download/stable/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/code-stable-x64-1797643138.tar.gz -o editor.tgz
-          echo 'c1deb877948ed2fc6245ed022871e965c75111387ca7a379006008d5386e8255  editor.tgz' | sha256sum -c
-          tar xzf editor.tgz
-          cd "流水 🌠"
-          xvfb-run -a python3 -I -B ../host.py ../VSCode-linux-x64/code
+          gh release create v0.20.0-alpha.1 --repo Zeruik/eidra-lang --verify-tag --prerelease --latest=false --title 'Eidra 0.20.0-alpha.1' --notes-file notes.md upload/*
