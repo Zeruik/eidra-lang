@@ -1,5 +1,7 @@
 # Eidra core · edition 1
 
+[Role postconditions](ROLE-LAWS.md) amend only the equality rule in generic ensures in this development tree.
+
 [Static role instances](ROLE-INSTANCES.md) defines per-entry propagation and its dev.3 limit.
 
 [One opaque role parameter](ROLE-PARAMETER.md) specifies the development-only function binder, inference and representation.

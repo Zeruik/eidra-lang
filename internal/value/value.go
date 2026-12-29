@@ -266,10 +266,7 @@ func (b *Budget) Binary(loc core.Span, op string, a, c Value) Value {
 		}
 		return Int(x / y)
 	case "==", "!=":
-		if a.T == core.Text {
-			b.charge(loc, min(len(a.S), len(c.S))/32)
-		}
-		same := x == y && a.B == c.B && a.S == c.S
+		same := b.equal(loc, a, c)
 		return Bool(same == (op == "=="))
 	case "<":
 		return Bool(x < y)
@@ -375,4 +372,35 @@ func (b *Budget) Builtin(loc core.Span, name string, args []Value) Value {
 		return Value{T: a.T, L: items}
 	}
 	panic("bad builtin")
+}
+
+// Only the type checker can admit these erased non-scalar shapes, and
+// only in a role postcondition. No user-defined equality or recursion.
+func (b *Budget) equal(loc core.Span, a, c Value) bool {
+	if a.T == core.IntResult || a.T == "Result<List<Int>>" {
+		if a.B != c.B {
+			return false
+		}
+		if !a.B {
+			b.charge(loc, min(len(a.S), len(c.S))/32)
+			return a.S == c.S
+		}
+		a, c = a.Payload(), c.Payload()
+	}
+	if a.T == "List<Int>" {
+		if len(a.L) != len(c.L) {
+			return false
+		}
+		b.charge(loc, len(a.L))
+		for i, x := range a.L {
+			if x.I != c.L[i].I {
+				return false
+			}
+		}
+		return true
+	}
+	if a.T == core.Text {
+		b.charge(loc, min(len(a.S), len(c.S))/32)
+	}
+	return a.I == c.I && a.B == c.B && a.S == c.S
 }

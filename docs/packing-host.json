@@ -1,0 +1,41 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "plan.eidra",
+      "E1601"
+    ],
+    [
+      "plan.eidra",
+      "clean"
+    ],
+    "definition and hover replace",
+    "definition and hover replace",
+    [
+      "plan.eidra",
+      "E1301"
+    ],
+    [
+      "plan.eidra",
+      "clean"
+    ],
+    "definition and hover finalSlot",
+    "surplus proof_unknown",
+    "replace proof_unknown",
+    [
+      "revision.eidra",
+      "E1307"
+    ],
+    [
+      "revision.eidra",
+      "W4102"
+    ],
+    [
+      "plan.eidra",
+      "W4102"
+    ],
+    "repaired, verified again, still unknown"
+  ],
+  "activationMs": 70,
+  "success": true
+}

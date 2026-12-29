@@ -1,0 +1,15 @@
+edition 1;
+import trays;
+import labels;
+import revision;
+expose surplus;
+module plan {
+    fn surplus(before: List<Int>, after: List<Int>, stickers: List<Int>) -> IntResult {
+        try bins = revision.replace(gather(-> trays.read, before), gather(-> trays.read, after));
+        try tags = revision.replace(gather(-> labels.read, [0]), gather(-> labels.read, stickers));
+        if len(bins) != len(tags) { fail "slots"; }
+        try lastBin = revision.finalSlot(bins);
+        try lastTag = revision.finalSlot(tags);
+        succeed labels.units(lastTag) - trays.units(lastBin);
+    }
+}

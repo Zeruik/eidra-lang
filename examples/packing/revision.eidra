@@ -1,0 +1,23 @@
+edition 1;
+expose replace;
+expose finalSlot;
+module revision {
+    fn apply<T: role>(old: List<T>, fresh: List<T>) -> List<T> {
+        return fresh;
+    }
+
+    fn replace<T: role>(base: Result<List<T>>, update: Result<List<T>>) -> Result<List<T>>
+    ensures exact: match(base, .ok(previous) -> result == update, .err(reason) -> match(result, .ok(xs) -> false, .err(code) -> code == reason));
+    {
+        try old = base;
+        try fresh = update;
+        succeed apply(old, fresh);
+    }
+
+    fn finalSlot<T: role>(rows: List<T>) -> Result<T>
+    ensures last: match(result, .ok(v) -> len(rows) > 0 && v == rows[len(rows) - 1], .err(e) -> len(rows) == 0 && e == "empty");
+    {
+        if len(rows) == 0 { fail "empty"; }
+        succeed rows[len(rows) - 1];
+    }
+}

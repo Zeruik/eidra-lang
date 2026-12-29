@@ -1,3 +1,7 @@
+# 0.22.0-dev.1 · [Ordered role laws](ROLE-LAWS.md)
+
+Development branch only. Windows source build, two engines and VS Code exercised. The 0.21 preview is still the published baseline.
+
 # 0.21.0-alpha.1 · [Evaluation candidate](PREVIEW-021.md)
 
 Combines the three checkpoints below. Development evidence describes its original build only. Match SOURCE_COMMIT, the release digests and package manifest before evaluation.

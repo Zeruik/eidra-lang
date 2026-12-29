@@ -72,6 +72,14 @@ func (c *checker) roleCall(e *Expr, f *Func) Type {
 		view.Params[i].Type = view.Params[i].Type.bindRole(r)
 	}
 	view.Return = f.Return.bindRole(r)
-	c.p.Refs = append(c.p.Refs, Reference{e.NameLoc, f.NameLoc, f.Name, Signature(&view) + " [T = " + string(r) + "]", c.f.Key(), true})
+	detail := Signature(&view) + " [T = " + string(r) + "]"
+	for i, law := range f.Ensures {
+		if i == 4 {
+			detail += " …"
+			break
+		}
+		detail += " ensures " + law.ID
+	}
+	c.p.Refs = append(c.p.Refs, Reference{e.NameLoc, f.NameLoc, f.Name, detail, c.f.Key(), true})
 	return view.Return
 }

@@ -6,12 +6,13 @@ import (
 )
 
 type checker struct {
-	roles *roleGraph
-	loops int
-	p     *Program
-	f     *Func
-	names map[string]Binding
-	ids   map[string]bool
+	roleLaw bool
+	roles   *roleGraph
+	loops   int
+	p       *Program
+	f       *Func
+	names   map[string]Binding
+	ids     map[string]bool
 }
 
 func Check(p *Program) (d *Diagnostic) {
@@ -42,9 +43,11 @@ func Check(p *Program) (d *Diagnostic) {
 		}
 		if !f.Test {
 			c.names["result"] = Binding{Name: "result", Type: f.Return, Slot: -1}
+			c.roleLaw = f.Generic()
 			for _, r := range f.Ensures {
 				c.clause(r)
 			}
+			c.roleLaw = false
 			delete(c.names, "result")
 		}
 		if !c.block(f.Body) && !f.Test {
@@ -330,8 +333,8 @@ func (c *checker) expr(e *Expr, pure bool) Type {
 			require(a.Loc, a.Type, Bool)
 			e.Type = Bool
 		case "==", "!=":
-			if !a.Type.Scalar() {
-				panic(Error("E1307", "type", e.Loc, "equality requires scalar values"))
+			if !a.Type.Scalar() && !(c.roleLaw && a.Type.openRole()) {
+				panic(Error("E1307", "type", e.Loc, "equality unavailable for %s", a.Type).Suggest("Use scalar values. Opaque T and its matching list/result shapes may only be compared in generic ensures."))
 			}
 			e.Type = Bool
 		case "<", "<=", ">", ">=":

@@ -3,7 +3,7 @@ from pathlib import Path
 import json,os,shutil,subprocess as sp,sys
 exe=Path(sys.argv[1]).resolve(strict=True)
 root=Path.cwd()
-cases={'closinghost':'closing','stockhost':'stock'}
+cases={'closinghost':'closing','stockhost':'stock','packinghost':'packing'}
 for test in [sys.argv[2] if len(sys.argv)>2 else 'closinghost']:
  example=cases[test]
  d=root/'.local'/test

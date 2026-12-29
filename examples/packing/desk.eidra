@@ -1,0 +1,17 @@
+edition 1;
+import plan;
+
+fn ticket(old: List<Int>, fresh: List<Int>, stickers: List<Int>) -> Text {
+    return match(plan.surplus(old, fresh, stickers), .ok(n) -> text(n), .err(e) -> e);
+}
+
+fn main() -> List<Text> {
+    return [ticket([3, 8], [8, 3], [9, 6]), ticket([1], [4], [2]), ticket([1], [2, 2], [3]), ticket([-1], [-2], [-3])];
+}
+
+test dispatch {
+    assert last: main()[0] == "3";
+    assert shortage: main()[1] == "-2";
+    assert slots: main()[2] == "slots";
+    assert priority: main()[3] == "trays_1";
+}

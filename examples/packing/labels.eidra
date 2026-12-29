@@ -1,0 +1,11 @@
+edition 1;
+expose read;
+expose units;
+module labels {
+    export type Count = distinct Int;
+    fn read(i: Int, n: Int) -> Result<Count> {
+        if n < 0 || n > 500 { fail "labels_" + text(i); }
+        succeed wrap(-> Count, n);
+    }
+    fn units(value: Count) -> Int { return unwrap(-> Count, value); }
+}
