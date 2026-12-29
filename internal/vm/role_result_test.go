@@ -17,21 +17,21 @@ const checkedCount = stockRoles + `
 
 func TestCheckedRoleBoundary(t *testing.T) {
 	for src, code := range map[string]string{
-		"fn f()->IntResult{return parse(1);}}":                                                        "E1301",
-		"fn f()->Checked{return okInt(2);}}":                                                          "E1301",
-		"fn f()->Checked{succeed 2;}}":                                                                "E1301",
-		"fn f()->Checked{succeed wrap(->Hold,1);}}":                                                   "E1301",
-		"fn f()->Count{return valueOr(parse(1),0);}}":                                                 "E1301",
-		"fn f()->Checked{return wrap(->Checked,3);}}":                                                 "E1334",
-		"fn f()->Int{return unwrap(->Checked,parse(1));}}":                                            "E1334",
-		"fn f(x:List<Checked>)->Int{return 1;}}":                                                      "E1107",
-		"fn f(x:Record(a:Checked))->Int{return 1;}}":                                                  "E1313",
-		"fn f(x:Result<Checked>)->Int{return 1;}}":                                                    "E1325",
-		"fn f(i:Int,x:Int)->Checked{return parse(x);}fn g()->Int{let xs=gather(->f,[1]);return 1;}}":  "E1328",
-		"}fn main()->stock.Checked{return stock.parse(1);}":                                           "E1335",
-		"}module other{type Local=stock.Alias;fn f()->stock.Checked{succeed wrap(->Local,3);}}":       "E1334",
-		"}fn f()->IntResult{try x=stock.parse(3);succeed unwrap(->stock.Count,x);}":                   "E1334",
-		"}module other{export type Count=distinct Int;fn f()->Result<Count>{return stock.parse(3);}}": "E1301",
+		"fn f()->IntResult{return parse(1);}}":             "E1301",
+		"fn f()->Checked{return okInt(2);}}":               "E1301",
+		"fn f()->Checked{succeed 2;}}":                     "E1301",
+		"fn f()->Checked{succeed wrap(->Hold,1);}}":        "E1301",
+		"fn f()->Count{return valueOr(parse(1),0);}}":      "E1301",
+		"fn f()->Checked{return wrap(->Checked,3);}}":      "E1334",
+		"fn f()->Int{return unwrap(->Checked,parse(1));}}": "E1334",
+		"fn f(x:List<Checked>)->Int{return 1;}}":           "E1107",
+		"fn f(x:Record(a:Checked))->Int{return 1;}}":       "E1313",
+		"fn f(x:Result<Checked>)->Int{return 1;}}":         "E1325",
+		"fn f(i:Int,x:Int)->Result<List<Count>>{succeed [make(x)];}fn g()->Int{let xs=gather(->f,[1]);return 1;}}": "E1328",
+		"}fn main()->stock.Checked{return stock.parse(1);}":                                                        "E1335",
+		"}module other{type Local=stock.Alias;fn f()->stock.Checked{succeed wrap(->Local,3);}}":                    "E1334",
+		"}fn f()->IntResult{try x=stock.parse(3);succeed unwrap(->stock.Count,x);}":                                "E1334",
+		"}module other{export type Count=distinct Int;fn f()->Result<Count>{return stock.parse(3);}}":              "E1301",
 	} {
 		_, d := core.Analyze(checkedCount + src)
 		if d == nil || d.Code != code {

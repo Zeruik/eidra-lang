@@ -1,6 +1,8 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.20.0-alpha.1
+# Eidra Language · 0.21.0-dev.1
+
+[Direct role lists / 独立角色列表](docs/ROLE-LISTS.md) · [Return depot / 退瓶核算](examples/returnsbin) · Development only / 开发检查点
 
 [Caller contracts and dependency review / 库存构造契约与依赖审查](docs/JOURNAL.md) · [Example / 示例](examples/journal)
 

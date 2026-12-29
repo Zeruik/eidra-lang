@@ -28,14 +28,14 @@ func (c *checker) checkCollect(e *Expr) {
 	out := mapper.Return
 	if e.Op == "gather" {
 		payload := out.Payload()
-		if !matchesOrdinal(mapper, elem) || !(payload.Scalar() || payload.Record()) {
-			panic(Error("E1328", "type", plan.Mapper.Loc, "gather expects (Int, %s) -> Result<T> with scalar or record T, found %s", elem, Signature(mapper)))
+		if !matchesOrdinal(mapper, elem) || !payload.ListElement() {
+			panic(Error("E1328", "type", plan.Mapper.Loc, "gather expects (Int, %s) -> Result<T> with scalar, distinct integer or record T, found %s", elem, Signature(mapper)))
 		}
 		e.Type = "Result<" + List(payload) + ">"
 		return
 	}
-	if !matchesOrdinal(mapper, elem) || !(out.Scalar() || out.Record()) {
-		panic(Error("E1319", "type", plan.Mapper.Loc, "expected mapper (Int, %s) -> scalar or Record, found %s", elem, Signature(mapper)))
+	if !matchesOrdinal(mapper, elem) || !out.ListElement() {
+		panic(Error("E1319", "type", plan.Mapper.Loc, "expected mapper (Int, %s) -> scalar, distinct integer or Record, found %s", elem, Signature(mapper)))
 	}
 	if plan.Keep.Name != "" {
 		keep := c.pureTarget(&plan.Keep, "collect")

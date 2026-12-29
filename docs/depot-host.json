@@ -1,0 +1,27 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "settle.eidra",
+      "E1601"
+    ],
+    [
+      "settle.eidra",
+      "clean"
+    ],
+    "definition and hover deposits",
+    "definition and hover loss",
+    [
+      "settle.eidra",
+      "E1301"
+    ],
+    [
+      "settle.eidra",
+      "clean"
+    ],
+    "definition and hover receipts",
+    "refund proof_unknown"
+  ],
+  "activationMs": 195,
+  "success": true
+}

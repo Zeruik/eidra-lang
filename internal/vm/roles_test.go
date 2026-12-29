@@ -20,7 +20,7 @@ func TestRoleBoundaries(t *testing.T) {
 		"type Plain=Int;fn f()->Int{return wrap(->Plain,2);}}":                                         "E1334",
 		"fn f(x:Count in 1..2)->Int{return 1;}}":                                                       "E1104",
 		"type R=Result<Count>;fn f(x:Record(n:R))->Int{return 1;}}":                                    "E1313",
-		"fn f(x:List<Count>)->Int{return 1;}}":                                                         "E1107",
+		"type Counts=List<Count>;fn f(x:List<Counts>)->Int{return 1;}}":                                "E1107",
 		"fn f()->Result<Result<Count>>{fail \"e\";}}":                                                  "E1325",
 		"fn f(x:Int in 1..2)->Result<Count>{succeed make(x);}fn g()->IntResult{return admit(->f,1);}}": "E1330",
 		"}fn main()->stock.Count{return stock.make(1);}":                                               "E1335",

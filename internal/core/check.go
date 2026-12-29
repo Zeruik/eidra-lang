@@ -130,7 +130,7 @@ func require(loc Span, got, want Type) {
 	}
 	if got != want {
 		if path := roleMismatch(got, want, "value"); path != "" && path != "value" {
-			panic(Error("E1301", "type", loc, "role mismatch at %s: expected %s, found %s", path, want, got).Suggest("Preserve the defining module and distinct type at this field."))
+			panic(Error("E1301", "type", loc, "role mismatch at %s: expected %s, found %s", path, want, got).Suggest("Preserve the defining module and distinct type at this position."))
 		}
 		panic(Error("E1301", "type", loc, "expected %s, found %s", want, got).Suggest("Use matching types. No implicit conversions are performed."))
 	}
@@ -292,8 +292,8 @@ func (c *checker) expr(e *Expr, pure bool) Type {
 		e.Slot, e.Type = c.project(e.Args[0].Type, e.Value, e.NameLoc)
 	case "list":
 		e.Type = List(e.Args[0].Type)
-		if !e.Args[0].Type.Scalar() && !e.Args[0].Type.Record() {
-			panic(Error("E1305", "type", e.Loc, "list elements must be scalar or record values"))
+		if !e.Args[0].Type.ListElement() {
+			panic(Error("E1305", "type", e.Loc, "list elements must be scalars, distinct integers or records"))
 		}
 		for _, x := range e.Args {
 			require(x.Loc, x.Type, e.Args[0].Type)

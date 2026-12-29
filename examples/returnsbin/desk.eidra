@@ -1,0 +1,14 @@
+edition 1;
+import settle;
+fn ticket(incoming: List<Text>, broken: List<Text>) -> Text {
+    return match(settle.refund(incoming, broken), .ok(n) -> text(n), .err(code) -> code);
+}
+fn main() -> List<Text> {
+    return [ticket(["9", "4", "0"], ["2", "1"]), ticket(["3"], ["4"]), ticket(["0", "-1"], ["bad"]), ticket(["2"], ["1", "x"])];
+}
+test depot {
+    assert cents: main()[0] == "250";
+    assert excess: main()[1] == "excess_damage";
+    assert priority: main()[2] == "row_2_range";
+    assert second: main()[3] == "row_2_syntax";
+}

@@ -150,7 +150,7 @@ func (p *parser) typ() Type {
 		}
 		t := p.listOrLeaf()
 		p.need(">")
-		if !t.Scalar() && !t.Role() && !t.Record() && t.Item() == "" {
+		if !t.ListElement() && t.Item() == "" {
 			panic(Error("E1325", "type", loc, "Result requires a scalar, distinct integer, record or list payload, found %s", t))
 		}
 		if t == Int {
@@ -174,8 +174,8 @@ func (p *parser) listOrLeaf() Type {
 		return t
 	}
 	p.need(">")
-	if !t.Scalar() && !t.Record() {
-		panic(Error("E1107", "type", loc, "List requires a scalar or Record"))
+	if !t.ListElement() {
+		panic(Error("E1107", "type", loc, "List requires a scalar, distinct integer or Record, found %s", t))
 	}
 	return List(t)
 }

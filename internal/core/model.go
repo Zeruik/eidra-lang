@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	Version       = "0.20.0-alpha.1"
+	Version       = "0.21.0-dev.1"
 	Edition       = 1
 	MaxSource     = 256 << 10
 	MaxTokens     = 24000
@@ -107,12 +107,19 @@ func (t Type) Payload() Type {
 }
 func (t Type) Scalar() bool { return t == Int || t == Bool || t == Text }
 func List(t Type) Type      { return "List<" + t + ">" }
+
+// ListElement defines the closed element family. Eligibility never grants
+// scalar operations (in particular equality or text conversion) to a role.
+func (t Type) ListElement() bool { return t.Scalar() || t.Role() || t.Record() }
+
 func (t Type) Item() Type {
 	if t == Text {
 		return Text
 	}
-	if t == List(Int) || t == List(Bool) || t == List(Text) || strings.HasPrefix(string(t), "List<Record(") {
-		return t[5 : len(t)-1]
+	if strings.HasPrefix(string(t), "List<") && strings.HasSuffix(string(t), ">") {
+		if elem := t[5 : len(t)-1]; elem.ListElement() {
+			return elem
+		}
 	}
 	return ""
 }
