@@ -1,0 +1,52 @@
+name: Eidra native Linux project gate
+on:
+  push:
+    branches: [check-review-856a0e0]
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.repository == 'Zeruik/eidra-lang'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - name: Check development source, independent oracle and old images
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init -q .
+          git fetch -q --no-tags --depth=1 https://github.com/Zeruik/eidra-lang.git "$GITHUB_SHA"
+          git checkout -q --detach "$GITHUB_SHA"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          curl -fsSL --retry 2 https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz -o go.tgz
+          echo '174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91  go.tgz' | sha256sum -c
+          tar xzf go.tgz
+          export PATH="$PWD/go/bin:$PATH" GOENV=off GOWORK=off GOTOOLCHAIN=local GOPROXY=off CGO_ENABLED=0 GOMAXPROCS=1 GOFLAGS="-trimpath -buildvcs=false -p=1 -mod=readonly"
+          curl -fsSL --retry 2 https://github.com/Zeruik/eidra-lang/releases/download/v0.21.0-alpha.1/eidra-0.21.0-alpha.1-linux-amd64.tar.gz -o old.tgz
+          echo 'd00b11b87f1e01795da34525c0da6847a02705ef7f5ccc5dfaf294edd76976eb  old.tgz' | sha256sum -c
+          mkdir old .local bin
+          tar xzf old.tgz -C old
+          (cd old && sha256sum --quiet -c MANIFEST.sha256)
+          go version
+          go test ./cmd/... ./internal/...
+          go vet ./cmd/... ./internal/...
+          go build -o bin/ ./cmd/...
+          bin/eidra version
+          python3 -I -B qa/packing.py old/bin bin | tee .local/packing.log
+          grep -F '237c2a2abc13d60af97e3081cff795c4b99ec2653045f44584354efef8dcf9ee' .local/packing.log
+          python3 -I -B qa/receiving.py old/bin bin | tee .local/selector.log
+          grep -F '31cd47ad7c3a1f9970415c553e2519d5b431c25c775f15b896e8ae862094923a image 27b629b5e26aaccfd277038254b416e70f0413269efd31f5040f78909fd444d8' .local/selector.log
+          python3 -I -B qa/review.py bin
+          python3 -I -B qa/migration.py old/bin bin
+      - name: Verify official VS Code archive and exercise extension in a virtual display
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -q -fsSL --proto '=https' --retry 1 --max-time 150 https://vscode.download.prss.microsoft.com/dbazure/download/stable/5333c1dd678257d8b3d71cbd683e0923ad2d3d0d/code-stable-x64-1797643138.tar.gz -o editor.tgz
+          echo 'c1deb877948ed2fc6245ed022871e965c75111387ca7a379006008d5386e8255  editor.tgz' | sha256sum -c
+          tar xzf editor.tgz
+          xvfb-run -a python3 -I -B qa/closinghost.py VSCode-linux-x64/code evidencehost bin | tee .local/host.log
+          grep -F '5990c546ff76a849a7bcb06ae6074a68103ac5acf59a12d2a9aa9602ccef5c5e' .local/host.log
+          grep -F '3d228406560204dd1db2b1aad98da5c9ce9cad52d59b83c3ebf6c7f28cb0fcb0' .local/host.log
+          grep -F '54d8b2c2f432952a6c9c5329969cfffff75c7e576d8d72c8908c85525b6f04bd' .local/host.log
+          grep -F '9a691bf893c264b073456d98c3cb7aaf86f36f4939ce8a460a75bd78fc46b34a' .local/host.log
