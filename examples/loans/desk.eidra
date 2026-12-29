@@ -1,0 +1,20 @@
+edition 1;
+import circulation;
+
+fn line(late: Int, count: Int) -> Text {
+    let fee = circulation.quote(late = late, count = count);
+    return match(fee, .ok(n) -> text(n), .err(code) -> code);
+}
+
+fn main() -> List<Text> {
+    return [line(5, 2), line(2, 5), line(0, 8), line(1, 7), line(3, 8)];
+}
+
+test allocation {
+    let x = main();
+    assert fiveDays: x[0] == "80";
+    assert twoDays: x[1] == "50";
+    assert first: x[2] == "domain_1";
+    assert grace: x[3] == "0";
+    assert second: x[4] == "domain_2";
+}

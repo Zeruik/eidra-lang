@@ -1,0 +1,9 @@
+edition 1;
+expose quote;
+module price {
+    fn quote(pages: Int in 1..12, copies: Int in 1..5) -> Int
+    ensures charge: result == (pages + 3) * copies;
+    {
+        return (pages + 3) * copies;
+    }
+}

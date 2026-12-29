@@ -1,0 +1,10 @@
+edition 1;
+expose fee;
+module locker {
+    fn fee(size: Int in 1..3, hours: Int in 1..24) -> Int
+    ensures positive: result > 0;
+    ensures total: result == size * hours * 20;
+    {
+        return size * hours * 20;
+    }
+}

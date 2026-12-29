@@ -37,11 +37,15 @@ primary = decimal | text | "true" | "false" | name | "result"
         | "collect" "(" "->" functionName "," expr [ "," "->" functionName ] ")"
         | "foldBy" "(" "." name "," expr "," functionName "," functionName ")"
         | "record" "(" name ":" expr { "," name ":" expr } ")"
-        | [ name "." ] name "(" [ expr { "," expr } ] ")"
+        | "admit" "(" "->" functionName "," arguments ")"
+        | functionName "(" [ arguments ] ")"
         | "[" expr { "," expr } "]" | "(" expr ")"
+arguments = expr { "," expr } | name "=" expr { "," name "=" expr }
 arm     = "." ( "ok" | "err" ) "(" name ")" "->" expr
 functionName = [ name "." ] name
 ```
+
+Development calls may use [ordered labels](LABELS.md) on every argument of a declared function or task. Match each label against its declaration slot. [Admission](ADMIT.md) accepts the same convention after the target. Builtins remain positional.
 
 Only ASCII letters and underscore start an identifier. Decimal digits may follow. Reserved words are the grammar keywords and primitive type names. A double slash begins a line comment. Space, tab, LF and CR are separators. Text literals use double quotes and escapes for quote, backslash, n, t and r. Use literal UTF-8 for other scalars. Invalid UTF-8, embedded control characters in literals and unrecognized escapes are errors. Spans use zero-based UTF-8 byte offsets with an exclusive end. Human coordinates start at 1. LSP ranges use zero-based UTF-16 code units.
 
@@ -88,3 +92,7 @@ See [bounded nested records](NESTED.md) for development limits and compatibility
 ## Development · CSV profile 1
 
 [CSV text profile](CSV.md) defines the original four pure, shadowable extensions and limits. Edition 1 and the existing bytecode layout are unchanged. No filesystem capability or proof profile is added. See [positioned cells](RECOVERY.md) for the csvTable extension and total cell bound.
+
+## Development · bounded calls
+
+See [parameter admission](ADMIT.md) for the contextual admit expression, evaluation order, strict traps, argument numbering, static restrictions and backward compatibility. No extension of the finite certificate profiles.

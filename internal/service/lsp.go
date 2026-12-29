@@ -258,7 +258,7 @@ func (s *session) lsp(r request) (any, *rpcError) {
 			return aliases, nil
 		}
 		items := []M{}
-		for _, word := range []string{"fn", "task", "module", "let", "var", "set", "if", "else", "while", "for", "in", "break", "continue", "assert", "return", "requires", "ensures", "invariant", "decreases", "test", "show", "len", "text", "push", "split", "csvTable", "csvRows", "csvFields", "csvIssue", "csvLine", "parseInt", "foldBy", "collect", "gather", "match", "record", "Record", "IntResult", "Result", "try", "succeed", "fail", "readInt", "okInt", "errInt", "isOk", "errorCode", "valueOr", "Int", "Text", "Bool", "List"} {
+		for _, word := range []string{"fn", "task", "module", "let", "var", "set", "if", "else", "while", "for", "in", "break", "continue", "assert", "return", "requires", "ensures", "invariant", "decreases", "test", "show", "len", "text", "push", "split", "csvTable", "csvRows", "csvFields", "csvIssue", "csvLine", "parseInt", "foldBy", "collect", "gather", "admit", "match", "record", "Record", "IntResult", "Result", "try", "succeed", "fail", "readInt", "okInt", "errInt", "isOk", "errorCode", "valueOr", "Int", "Text", "Bool", "List"} {
 			items = append(items, M{"label": word, "kind": 14})
 		}
 		if d.p != nil {
@@ -296,6 +296,22 @@ func (s *session) lsp(r request) (any, *rpcError) {
 		ref := d.reference(a.Position)
 		if ref == nil {
 			return nil, nil
+		}
+		// A single-document rename cannot migrate other open call sites.
+		if !ref.Function && (r.Method == "textDocument/prepareRename" || r.Method == "textDocument/rename") {
+			for _, other := range s.documents {
+				if other == d {
+					continue
+				}
+				for _, def := range other.defs {
+					if def.uri == uri && def.loc == d.span(ref.Decl) {
+						if r.Method == "textDocument/prepareRename" {
+							return nil, nil
+						}
+						return nil, &rpcError{-32602, "Rename would leave labelled arguments in another open document"}
+					}
+				}
+			}
 		}
 		switch r.Method {
 		case "textDocument/hover":

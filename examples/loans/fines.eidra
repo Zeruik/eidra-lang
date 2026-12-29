@@ -1,0 +1,9 @@
+edition 1;
+expose amount;
+module fines {
+    fn amount(days: Int in 1..7, books: Int in 1..7) -> Int
+    ensures rule: result == (days - 1) * books * 10;
+    {
+        return (days - 1) * books * 10;
+    }
+}

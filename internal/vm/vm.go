@@ -2,6 +2,8 @@
 package vm
 
 import (
+	"strconv"
+
 	"encoding/binary"
 
 	bc "github.com/Zeruik/eidra-lang/internal/bytecode"
@@ -70,7 +72,7 @@ func invoke(im *bc.Image, b *value.Budget, name string, args []value.Value) valu
 		case bc.Field:
 			v := pop()
 			stack = append(stack, v.L[n])
-		case bc.Builtin, bc.Call, bc.List, bc.Record:
+		case bc.Builtin, bc.Call, bc.Admit, bc.List, bc.Record:
 			start := len(stack) - n
 			operands := stack[start:]
 			var v value.Value
@@ -80,6 +82,23 @@ func invoke(im *bc.Image, b *value.Budget, name string, args []value.Value) valu
 					v = b.Outcome(loc, meta.Type, meta.Text == "$succeed", operands[0])
 				} else {
 					v = b.Builtin(loc, meta.Text, operands)
+				}
+			case bc.Admit:
+				target := im.ByName[meta.Text]
+				rejected := 0
+				for i, arg := range operands {
+					b.Tick(loc)
+					bounds := target.Params[i].Range
+					if bounds != nil && (arg.I < bounds.Lo || arg.I > bounds.Hi) {
+						rejected = i + 1
+						break
+					}
+				}
+				if rejected != 0 {
+					v = b.Outcome(loc, meta.Type, false, value.Text("domain_"+strconv.Itoa(rejected)))
+				} else {
+					out := invoke(im, b, meta.Text, operands)
+					v = b.Outcome(loc, meta.Type, true, out)
 				}
 			case bc.Call:
 				v = invoke(im, b, meta.Text, operands)

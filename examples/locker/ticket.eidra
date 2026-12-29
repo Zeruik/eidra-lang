@@ -1,0 +1,13 @@
+edition 1;
+import locker;
+expose issue;
+module ticket {
+    export type Slip = Record(cents: Int, hours: Int, size: Int);
+
+    fn issue(size: Int, hours: Int) -> Result<Slip>
+    ensures charged: match(result, .ok(slip) -> slip.cents > 0, .err(code) -> code != "");
+    {
+        try cents = admit(-> locker.fee, size, hours);
+        succeed record(cents: cents, hours: hours, size: size);
+    }
+}

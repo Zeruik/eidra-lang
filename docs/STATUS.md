@@ -1,3 +1,13 @@
+# 0.18.0-alpha.1 · [Portable evaluation](PREVIEW-018.md)
+
+The following observations apply to earlier development snapshots.
+
+# 0.18.0-dev.1 · parameter admission
+
+[Ordered labels](LABELS.md) · [Library loans](../examples/loans) · [Editor replay](labels-host.json). Windows development checks only. No candidate or release.
+
+[Call boundary replay](ADMISSION-BOUNDARY.md) · [Design and evidence](ADMIT.md) · [VS Code](admit-host.json). The locker project handles invalid intervals without copying limits. A stale guard traps after a provider edit. Development checkpoint against 0.17.0-alpha.1. No release assets.
+
 # 0.17.0-alpha.1
 
 [Preview guide and limits](PREVIEW-017.md). Earlier development results below describe their own snapshots.

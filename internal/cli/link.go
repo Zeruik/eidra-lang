@@ -8,6 +8,16 @@ import (
 	"strings"
 )
 
+// Bind a source span to the exact unit already supplied by the caller.
+// This digest identifies its coordinates, not the entire dependency graph.
+func unitLocation(texts map[string]string, unit string) map[string]string {
+	loc := map[string]string{"unit": unit}
+	if text, ok := texts[unit]; ok {
+		loc["unitSha256"] = core.Digest(text)
+	}
+	return loc
+}
+
 func link(o Options, r Report) Report {
 	if !strings.HasSuffix(o.File, ".eidra") || o.Units == "" || !strings.HasSuffix(o.Out, ".eidra") {
 		return r.Failure(usage("link ENTRY.eidra --units a,b --out NEW.eidra"), 2)
@@ -37,7 +47,7 @@ func link(o Options, r Report) Report {
 	}
 	p, issue := linker.Link(entry, texts)
 	if issue != nil {
-		r.Data = map[string]string{"unit": issue.Unit}
+		r.Data = unitLocation(texts, issue.Unit)
 		r.Plain = issue.Unit + ".eidra\n"
 		return r.Failure(issue.D, 1)
 	}

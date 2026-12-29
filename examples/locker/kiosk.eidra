@@ -1,0 +1,31 @@
+edition 1;
+import ticket;
+
+fn reason(code: Text) -> Text {
+    if code == "domain_1" { return "size"; }
+    if code == "domain_2" { return "hours"; }
+    return code;
+}
+
+fn describe(row: Int, request: Text) -> Text {
+    let fields = split(request, ",");
+    if len(fields) != 2 { return "columns"; }
+    let size = readInt(fields[0]);
+    let hours = readInt(fields[1]);
+    if !isOk(size) || !isOk(hours) { return "number"; }
+    let decision = ticket.issue(valueOr(size, 0), valueOr(hours, 0));
+    return match(decision, .ok(slip) -> text(slip.cents), .err(code) -> reason(code));
+}
+
+fn main() -> List<Text> {
+    let requests = ["1,1", "4,0", "2,25", "3,24", "2,x", "2", "2,3"];
+    return collect(-> describe, requests);
+}
+
+test boundaries {
+    let decisions = main();
+    assert first: decisions[1] == "size";
+    assert last: decisions[6] == "120";
+    assert upper: decisions[3] == "1440";
+    assert hour: decisions[2] == "hours";
+}

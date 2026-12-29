@@ -1,0 +1,29 @@
+edition 1;
+import order;
+import price;
+
+fn label(code: Text) -> Text {
+    if code == "domain_1" { return "pages"; }
+    if code == "domain_2" { return "copies"; }
+    return code;
+}
+
+task main() -> Int {
+    let jobs = [record(pages: 0, copies: 7), record(pages: 5, copies: 2), record(pages: 3, copies: 6), record(pages: 12, copies: 5)];
+    var total = 0;
+    for job, i in jobs {
+        let decision = order.submit(job.pages, job.copies);
+        show text(i + 1) + " " + match(decision, .ok(amount) -> text(amount), .err(code) -> label(code));
+        set total = total + valueOr(decision, 0);
+    }
+    return total;
+}
+
+test rejection {
+    let invalid = admit(-> price.quote, 0, 7);
+    let many = admit(-> price.quote, 2, 6);
+    let valid = admit(-> price.quote, 5, 2);
+    assert first: errorCode(invalid) == "domain_1";
+    assert second: errorCode(many) == "domain_2";
+    assert price: valueOr(valid, 0) == 16;
+}

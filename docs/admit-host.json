@@ -1,0 +1,36 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "ticket.eidra",
+      "E1601"
+    ],
+    [
+      "ticket.eidra",
+      "clean"
+    ],
+    "definition and hover fee",
+    "definition and hover cents",
+    "admit completion",
+    [
+      "ticket.eidra",
+      "E1301"
+    ],
+    [
+      "ticket.eidra",
+      "clean"
+    ],
+    [
+      "ticket.eidra",
+      "E1207"
+    ],
+    [
+      "ticket.eidra",
+      "clean"
+    ],
+    "definition and hover fee",
+    "ticket.issue proof_unknown"
+  ],
+  "activationMs": 1000,
+  "success": true
+}

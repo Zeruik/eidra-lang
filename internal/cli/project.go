@@ -86,7 +86,9 @@ func project(o Options, r Report) Report {
 		}
 		graph, issue := linker.Link(entry, allowed)
 		if issue != nil {
-			r.Data = map[string]string{"entry": entry, "unit": issue.Unit}
+			location := unitLocation(allowed, issue.Unit)
+			location["entry"] = entry
+			r.Data = location
 			r.Plain = entry + " via " + issue.Unit + ".eidra\n"
 			return r.Failure(issue.D, 1)
 		}
@@ -141,7 +143,9 @@ func locateResult(result Report, target string, chosen *linker.Program, texts ma
 		if unit, loc := chosen.Locate(d.Span); unit != "" {
 			d.Span = loc
 			d.At(texts[unit])
-			result.Data = map[string]string{"entry": target, "unit": unit, "unitSha256": core.Digest(texts[unit])}
+			location := unitLocation(texts, unit)
+			location["entry"] = target
+			result.Data = location
 			result.Plain = target + " via " + unit + ".eidra\n" + result.Plain
 		}
 	}

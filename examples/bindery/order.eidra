@@ -1,0 +1,17 @@
+edition 1;
+import price;
+expose submit;
+module order {
+    task input(label: Text, n: Int) -> Int {
+        show label;
+        return n;
+    }
+
+    task submit(pages: Int, copies: Int) -> IntResult
+    ensures classified: match(result, .ok(n) -> n > 0, .err(code) -> code == "domain_1" || code == "domain_2");
+    {
+        try amount = admit(-> price.quote, input("pages", pages), input("copies", copies));
+        show "accepted";
+        return okInt(amount);
+    }
+}

@@ -2,6 +2,8 @@
 package ref
 
 import (
+	"strconv"
+
 	"github.com/Zeruik/eidra-lang/internal/core"
 	"github.com/Zeruik/eidra-lang/internal/value"
 )
@@ -188,7 +190,7 @@ func (fr *frame) eval(e *core.Expr) value.Value {
 		return fr.fold(e)
 	case "field":
 		return fr.eval(e.Args[0]).L[e.Slot]
-	case "record", "list", "call":
+	case "record", "list", "call", "admit":
 		args := make([]value.Value, len(e.Args))
 		for i, x := range e.Args {
 			args[i] = fr.eval(x)
@@ -198,6 +200,19 @@ func (fr *frame) eval(e *core.Expr) value.Value {
 		}
 		if e.Op == "list" {
 			return fr.b.List(e.Loc, e.Type, args)
+		}
+		if e.Op == "admit" {
+			for i, param := range fr.p.ByName[e.Value].Params {
+				fr.b.Tick(e.Loc)
+				if r := param.Range; r != nil && (args[i].I < r.Lo || args[i].I > r.Hi) {
+					return fr.b.Outcome(e.Loc, e.Type, false, value.Text("domain_"+strconv.Itoa(i+1)))
+				}
+			}
+			if fr.called != nil {
+				*fr.called = true
+			}
+			out := call(fr.p, fr.b, e.Value, args, false, nil)
+			return fr.b.Outcome(e.Loc, e.Type, true, out)
 		}
 		if core.Builtin(e.Value) {
 			return fr.b.Builtin(e.Loc, e.Value, args)

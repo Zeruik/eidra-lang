@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	Version       = "0.17.0-alpha.1"
+	Version       = "0.18.0-alpha.1"
 	Edition       = 1
 	MaxSource     = 256 << 10
 	MaxTokens     = 24000
@@ -127,6 +127,7 @@ type Binding struct {
 	Mutable bool
 }
 type Expr struct {
+	Labels  []Target
 	Match   *Match
 	Collect *Collection
 	Fold    *Fold

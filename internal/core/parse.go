@@ -355,8 +355,19 @@ func (p *parser) arguments(end string, limit int, call *Expr) []*Expr {
 			if len(args) >= limit {
 				panic(Error("E1109", "parse", p.here().Loc, "item limit reached"))
 			}
-			if call != nil && call.Value == "match" && len(args) == 1 && p.is(".") {
+			if call != nil && call.Op == "call" && call.Value == "match" && len(call.Labels) == 0 && len(args) == 1 && p.is(".") {
 				return p.matchArms(call, args[0])
+			}
+			if call != nil {
+				labelled := p.is("name") && p.t[p.i+1].Kind == "="
+				if len(args) > 0 && labelled != (len(call.Labels) > 0) {
+					panic(Error("E1331", "parse", p.here().Loc, "label every argument or use only positional arguments"))
+				}
+				if labelled {
+					id := p.need("name")
+					p.need("=")
+					call.Labels = append(call.Labels, Target{Name: id.Raw, Loc: id.Loc})
+				}
 			}
 			args = append(args, p.expr(1))
 			if !p.match(",") {
@@ -397,7 +408,14 @@ func (p *parser) prefix() *Expr {
 		p.i++
 		e.Op = "name"
 		if t.Kind == "name" {
-			if (t.Raw == "collect" || t.Raw == "gather") && p.is("(") && p.t[p.i+1].Kind == "->" {
+			if t.Raw == "admit" && p.is("(") && p.t[p.i+1].Kind == "->" {
+				p.need("(")
+				p.need("->")
+				target := p.target()
+				e.Op, e.Value, e.NameLoc = "admit", target.Name, target.Loc
+				p.need(",")
+				e.Args = p.arguments(")", MaxArgs, e)
+			} else if (t.Raw == "collect" || t.Raw == "gather") && p.is("(") && p.t[p.i+1].Kind == "->" {
 				p.collectExpr(e)
 			} else if t.Raw == "foldBy" && p.is("(") && p.t[p.i+1].Kind == "." {
 				p.foldExpr(e)

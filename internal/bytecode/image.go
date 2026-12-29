@@ -44,6 +44,7 @@ const (
 	Fold
 	Collect
 	BranchErr
+	Admit
 )
 
 var codes = map[string]byte{
@@ -51,7 +52,7 @@ var codes = map[string]byte{
 	"binary": Binary, "builtin": Builtin, "call": Call, "list": List, "branchFalse": BranchFalse,
 	"jump": Jump, "short": Short, "requires": Requires, "ensures": Ensures, "assert": Assert,
 	"invariant": Invariant, "reset": Reset, "decrease": Decrease, "save": Save, "result": Result, "finish": Finish, "show": Show, "record": Record, "field": Field, "fold": Fold, "collect": Collect,
-	"branchErr": BranchErr,
+	"branchErr": BranchErr, "admit": Admit,
 }
 
 type Meta struct {

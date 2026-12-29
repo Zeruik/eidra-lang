@@ -1,0 +1,8 @@
+edition 1;
+import fines;
+expose quote;
+module circulation {
+    fn quote(late: Int, count: Int) -> IntResult {
+        return admit(-> fines.amount, days = late, books = count);
+    }
+}

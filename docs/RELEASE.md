@@ -1,5 +1,7 @@
 # Release gates · 发布关卡
 
+0.18.0-alpha.1 integrates [admission and ordered labels](PREVIEW-018.md). Check the exact installed archives on both platforms using the guide before publication. Archive checks, dependency review and each external and embedded SBOM must refer to the same source and hashes.
+
 0.17.0-alpha.1 combines [CSV](CSV.md), [recovery](RECOVERY.md) and the [order workshop](WORKSHOP.md). For one integrated preview, run qa/catalogue.py, qa/recovery.py and qa/workshop.py with new then 0.16 bin directories on both platforms. Run qa/installed.py and qa/migration.py (old then new). Use fresh editor profiles for the three corresponding .test.js scripts. Check both erroneous and repaired outputs. Preserve proof_unknown. The [dev.2 package evidence](RECOVERY-CHECKS.md) predates the workshop. It cannot certify an archive containing these new files. Final package manifests, dependency and privacy checks, license, SBOM, native Linux replay of this workshop, tag source and anonymous release downloads must match that exact candidate.
 
 0.16 combines [typed outcomes](TYPED-RESULTS.md) and [batch validation](BATCH.md). Run qa/outcomes.py and qa/batch.py with new then 0.15 bin directories, qa/migration.py in reverse order. Check the two editor scripts in isolated profiles. Prior development evidence covers an earlier snapshot.

@@ -1,0 +1,36 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "circulation.eidra",
+      "E1601"
+    ],
+    [
+      "circulation.eidra",
+      "clean"
+    ],
+    "definition and hover days",
+    "definition and hover books",
+    "definition and hover late",
+    [
+      "circulation.eidra",
+      "E1332"
+    ],
+    [
+      "circulation.eidra",
+      "clean"
+    ],
+    [
+      "circulation.eidra",
+      "E1331"
+    ],
+    [
+      "circulation.eidra",
+      "clean"
+    ],
+    "definition and hover days",
+    "circulation.quote proof_unknown"
+  ],
+  "activationMs": 146,
+  "success": true
+}

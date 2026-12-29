@@ -274,6 +274,8 @@ func (c *checker) expr(e *Expr, pure bool) Type {
 		e.Type = b.Type
 	case "record":
 		c.checkRecord(e)
+	case "admit":
+		c.checkAdmit(e)
 	case "collect", "gather":
 		c.checkCollect(e)
 	case "fold":
@@ -334,6 +336,12 @@ func (c *checker) call(e *Expr, pure bool) Type {
 			panic(Error("E1308", "type", e.Loc, "%s takes %d arguments, got %d", e.Value, n, len(e.Args)))
 		}
 	}
+	builtinCount := func(n int) {
+		count(n)
+		if len(e.Labels) > 0 {
+			panic(Error("E1333", "type", e.Labels[0].Loc, "builtin %s has no declared argument labels", e.Value))
+		}
+	}
 	// Preserve existing declarations and effect checks, even in linked modules.
 	if sig, ok := extensions[e.Value]; ok {
 		key := e.Value
@@ -341,7 +349,7 @@ func (c *checker) call(e *Expr, pure bool) Type {
 			key = c.f.Module + "." + key
 		}
 		if c.p.ByName[key] == nil {
-			count(len(sig.args))
+			builtinCount(len(sig.args))
 			if payload := e.Args[0].Type.Payload(); payload != "" && (e.Value == "isOk" || e.Value == "errorCode" || e.Value == "valueOr") {
 				e.Value = "$" + e.Value
 				if e.Value == "$valueOr" {
@@ -359,19 +367,19 @@ func (c *checker) call(e *Expr, pure bool) Type {
 	}
 	switch e.Value {
 	case "len":
-		count(1)
+		builtinCount(1)
 		if e.Args[0].Type.Item() == "" {
 			panic(Error("E1309", "type", e.Loc, "len requires Text or a List"))
 		}
 		return Int
 	case "text":
-		count(1)
+		builtinCount(1)
 		if !e.Args[0].Type.Scalar() {
 			panic(Error("E1310", "type", e.Loc, "text requires a scalar"))
 		}
 		return Text
 	case "push":
-		count(2)
+		builtinCount(2)
 		a, b := e.Args[0], e.Args[1]
 		if a.Type.Scalar() || a.Type.Item() == "" {
 			panic(Error("E1311", "type", a.Loc, "push requires a List"))
@@ -390,6 +398,7 @@ func (c *checker) call(e *Expr, pure bool) Type {
 		panic(Error("E1401", "effect", e.Loc, "task %s is forbidden in a pure context", e.Value).Suggest("Keep the calculation pure and move the task call outside the pure expression."))
 	}
 	count(len(f.Params))
+	c.checkLabels(e, f)
 	for i, b := range f.Params {
 		require(e.Args[i].Loc, e.Args[i].Type, b.Type)
 	}
