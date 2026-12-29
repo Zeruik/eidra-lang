@@ -10,13 +10,14 @@ import (
 const MaxUnits = 8
 
 type Unit struct {
-	Exported map[string]bool `json:"-"`
-	API      []string        `json:"api,omitempty"`
-	Name     string          `json:"name"`
-	Digest   string          `json:"sha256"`
-	Imports  []string        `json:"imports"`
-	Offset   int             `json:"byteOffset"`
-	Size     int             `json:"bytes"`
+	Types    map[string]core.Type `json:"types,omitempty"`
+	Exported map[string]bool      `json:"-"`
+	API      []string             `json:"api,omitempty"`
+	Name     string               `json:"name"`
+	Digest   string               `json:"sha256"`
+	Imports  []string             `json:"imports"`
+	Offset   int                  `json:"byteOffset"`
+	Size     int                  `json:"bytes"`
 }
 type Program struct {
 	Units  []*Unit       `json:"units"`
@@ -136,7 +137,7 @@ func Link(entry string, texts map[string]string) (*Program, *Issue) {
 			blank(t[i].Loc.Start, t[i+2].Loc.End)
 			i += 3
 		}
-		unit, d := core.Parse(string(body))
+		unit, d := core.ParseUnitSyntax(string(body))
 		if d != nil {
 			return fail(d)
 		}
@@ -145,7 +146,7 @@ func Link(entry string, texts map[string]string) (*Program, *Issue) {
 			return bad(exposed[0].Loc, "exports require a module")
 		}
 		if name != entry || module {
-			if !module || len(unit.Functions) == 0 || t[i+1].Raw != name {
+			if !module || len(unit.Functions)+len(unit.Aliases) == 0 || t[i+1].Raw != name {
 				return bad(t[i].Loc, "expected one nonempty module "+name)
 			}
 		}
@@ -158,7 +159,7 @@ func Link(entry string, texts map[string]string) (*Program, *Issue) {
 		for _, f := range unit.Functions {
 			if module && !f.Test && (public[name] == nil || public[name][f.Name]) {
 				found[f.Name] = true
-				u.API = append(u.API, core.Signature(f))
+				// Signatures are filled only after resolving the complete closure.
 			}
 			if module && f.Module != name {
 				return bad(f.NameLoc, "declaration outside module")
@@ -196,13 +197,28 @@ func Link(entry string, texts map[string]string) (*Program, *Issue) {
 		d.Span = loc
 		return nil, &Issue{name, d.At(texts[name])}
 	}
+	for _, u := range p.Units {
+		for _, f := range p.AST.Functions {
+			if f.Module == u.Name && u.Exported[f.Name] {
+				u.API = append(u.API, core.Signature(f))
+			}
+		}
+		for _, a := range p.AST.Aliases {
+			if a.Module == u.Name && a.Public {
+				if u.Types == nil {
+					u.Types = map[string]core.Type{}
+				}
+				u.Types[a.Name] = a.Expanded
+			}
+		}
+	}
 	for _, r := range p.AST.Refs {
-		if !r.Function {
+		if !r.Function && r.Scope != core.AliasScope {
 			continue
 		}
 		from, loc := p.Locate(r.Use)
 		to, _ := p.Locate(r.Decl)
-		if from != to && deps[from][to] && public[to] != nil && !public[to][r.Name] {
+		if r.Function && from != to && deps[from][to] && public[to] != nil && !public[to][r.Name] {
 			return nil, &Issue{from, core.Error("E1603", "link", loc, "%s.%s is internal to its module", to, r.Name).At(texts[from])}
 		}
 		if from != to && !deps[from][to] {

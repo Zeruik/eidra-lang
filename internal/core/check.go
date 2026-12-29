@@ -14,7 +14,7 @@ type checker struct {
 
 func Check(p *Program) (d *Diagnostic) {
 	defer catch(&d)
-	p.Refs = nil
+	p.Refs = append([]Reference(nil), p.TypeRefs...)
 	p.Projections = nil
 	for _, f := range p.Functions {
 		if Builtin(f.Name) {

@@ -252,7 +252,7 @@ async function activate(context) {
             async provideCompletionItems(doc, position) {
                 const items = await query('completion', doc, position);
                 return items.map(item => {
-                    const opt = new vscode.CompletionItem(item.label, item.kind === 5 ? vscode.CompletionItemKind.Field : item.kind === 3 ? vscode.CompletionItemKind.Function : vscode.CompletionItemKind.Keyword);
+                    const opt = new vscode.CompletionItem(item.label, item.kind === 25 ? vscode.CompletionItemKind.TypeParameter : item.kind === 5 ? vscode.CompletionItemKind.Field : item.kind === 3 ? vscode.CompletionItemKind.Function : vscode.CompletionItemKind.Keyword);
                     opt.detail = item.detail;
                     return opt;
                 });
@@ -268,7 +268,7 @@ async function activate(context) {
         lang.registerDocumentSymbolProvider(selector, {
             async provideDocumentSymbols(doc) {
                 const items = await query('documentSymbol', doc);
-                return items.map(x => new vscode.DocumentSymbol(x.name, '', vscode.SymbolKind.Function, range(x.range), range(x.selectionRange)));
+                return items.map(x => new vscode.DocumentSymbol(x.name, '', x.kind === 5 ? vscode.SymbolKind.Class : vscode.SymbolKind.Function, range(x.range), range(x.selectionRange)));
             }
         })
     );

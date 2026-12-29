@@ -7,13 +7,15 @@ The [finite consumer profile](CONSUMER.md) adds evidence for a restricted class 
 ## Grammar
 
 ```ebnf
-file    = "edition" "1" ";" { function | "module" name "{" { function } "}" | test }
+file    = "edition" "1" ";" { function | "module" name "{" { function | alias } "}" | test }
 function= ("fn" | "task") name "(" [ param { "," param } ] ")" "->" type
           { ("requires" | "ensures") clause } block
 param   = name ":" type [ "in" integer ".." integer ]
-type    = leaf | shape | "List" "<" ( atom | shape ) ">"
+alias   = [ "export" ] "type" name "=" type ";"
+named   = [ name "." ] name
+type    = leaf | shape | named | "List" "<" ( atom | shape | named ) ">"
 leaf    = atom | "IntResult"
-shape   = "Record" "(" name ":" ( leaf | shape ) { "," name ":" ( leaf | shape ) } ")"
+shape   = "Record" "(" name ":" ( leaf | shape | named ) { "," name ":" ( leaf | shape | named ) } ")"
 atom    = "Int" | "Bool" | "Text"
 test    = "test" name block
 clause  = name ":" expr ";"
@@ -56,7 +58,7 @@ See [Key-preserving folds](FOLD.md) for foldBy, pure reducers, key preservation 
 
 ## Names and effects
 
-Declarations are available throughout their module. Qualified calls use module.function. A module's unqualified calls resolve locally. Modules have no loading behavior. Parameters and let bindings are immutable. Assignment is explicit with set. Inner blocks cannot shadow a visible variable. Each function returns on every path. Tests run in isolation without return. An entry is an argument-free top-level main. A pure fn cannot call tasks or use show. A task may call pure functions or other tasks and emit text. No other host effect exists. A failed request discards buffered output.
+See [module aliases](ALIASES.md) for expansion and visibility rules. Restrictions on list elements and fields apply after expansion. Declarations are available throughout their module. Qualified calls use module.function. A module's unqualified calls resolve locally. Modules have no loading behavior. Parameters and let bindings are immutable. Assignment is explicit with set. Inner blocks cannot shadow a visible variable. Each function returns on every path. Tests run in isolation without return. An entry is an argument-free top-level main. A pure fn cannot call tasks or use show. A task may call pure functions or other tasks and emit text. No other host effect exists. A failed request discards buffered output.
 
 ## Contracts
 

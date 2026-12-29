@@ -1,0 +1,9 @@
+edition 1;
+import sizes;
+expose art;
+module artwork {
+    export type Item = Record(title: Text, paper: sizes.Size);
+    fn art(title: Text, w: Int, h: Int) -> Item {
+        return record(paper: record(height: h, width: w), title: title);
+    }
+}

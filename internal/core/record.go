@@ -105,17 +105,11 @@ func (p *parser) recordAt(depth int) Type {
 	for {
 		id := p.label(seen)
 		t := p.here()
-		if t.Kind == "name" && t.Raw == "Record" {
-			fields = append(fields, Field{id.Raw, p.recordAt(depth + 1)})
-		} else {
-			if !p.match("Int") && !p.match("Bool") && !p.match("Text") {
-				if t.Kind != "name" || t.Raw != "IntResult" {
-					panic(Error("E1313", "type", t.Loc, "expected Int, Bool, Text, IntResult or Record field"))
-				}
-				p.i++
-			}
-			fields = append(fields, Field{id.Raw, Type(t.Raw)})
+		typ := p.fieldType(depth + 1)
+		if !typ.Scalar() && typ != IntResult && !typ.Record() {
+			panic(Error("E1313", "type", t.Loc, "record fields cannot contain lists"))
 		}
+		fields = append(fields, Field{id.Raw, typ})
 		if !p.match(",") {
 			break
 		}

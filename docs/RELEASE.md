@@ -1,5 +1,7 @@
 # Release gates · 发布关卡
 
+0.14.0-alpha.1 requires qa/aliases.py and qa/nested.py against 0.13, plus qa/migration.py in old-to-new order. Verify a fresh editor profile with qa/aliases.test.js. See [aliases](ALIASES.md) and [nested records](NESTED.md).
+
 0.13.0-alpha.1 的新增门槛见 [REVIEW.md](REVIEW.md)、qa/review.py、qa/loom.py 和 qa/impact.py。版本切换必须检验 0.12 的四类证书和跨版本工程字节码。每次候选需记录完整源码清单、依赖锁和许可、构建选项、双平台验收、发布物 SHA-256、已知限制、可重现命令和远端确认结果。
 
 先审查输入和产物，再分别以全新路径安装。启动、check、compile、run、verify、独立复核、负例、资源耗尽、恢复、升级、回退和卸载都需要从安装后的入口测试。保留目录中的非项目文件。不得默认添加 PATH、开机服务、系统级关联或联网更新。未知完整性、未授权签名和疑似账户不一致均停止发布。

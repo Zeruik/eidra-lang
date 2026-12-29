@@ -1,0 +1,22 @@
+edition 1;
+import sizes;
+import artwork;
+expose batch;
+module mount {
+    export type Batch = List<Item>;
+    export type Item = Record(art: artwork.Item, outer: sizes.Size, rail: Int);
+    type Margin = Int;
+    fn edge(side: Int in 1..1000, margin: Margin in 15..17) -> Int
+    ensures even: result - side == 2 * margin;
+    { return side + margin * 2; }
+    fn frame(index: Int, art: artwork.Item) -> Item
+    ensures title: result.art.title == art.title;
+    ensures perimeter: result.rail == 2 * (result.outer.width + result.outer.height);
+    {
+        let outer: sizes.Size = record(width: edge(art.paper.width, 15), height: edge(art.paper.height, 15));
+        return record(rail: 2 * (outer.width + outer.height), outer: outer, art: art);
+    }
+    fn batch(pieces: List<artwork.Item>) -> Batch {
+        return collect(-> frame, pieces);
+    }
+}

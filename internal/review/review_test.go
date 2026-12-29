@@ -83,3 +83,18 @@ func TestBodyClause(t *testing.T) {
 		}
 	}
 }
+
+func TestAliasSurface(t *testing.T) {
+	parse := func(decl string) *core.Program {
+		return checked(t, "edition 1; module m { type Inner = Int; "+decl+" } fn main() -> Int { return 0; }")
+	}
+	base := parse("export type Width = Inner;")
+	if d := Diff(base, parse("export type Width = Int;")); len(d) != 0 {
+		t.Fatal(d)
+	}
+	for _, decl := range []string{"type Width = Int;", "export type Width = Bool;"} {
+		if d := Diff(base, parse(decl)); len(d) != 1 || d[0].Key != "m.Width/type" || !d[0].Review {
+			t.Fatal(d)
+		}
+	}
+}

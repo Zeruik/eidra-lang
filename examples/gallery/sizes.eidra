@@ -1,0 +1,5 @@
+edition 1;
+module sizes {
+    export type Size = Record(width: Millimetres, height: Millimetres);
+    type Millimetres = Int;
+}

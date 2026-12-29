@@ -20,6 +20,7 @@ type textRange struct {
 	End   point `json:"end"`
 }
 type document struct {
+	typeSymbols []M
 	projections []core.Projection
 	imports     bool
 	defs        []definition
@@ -233,8 +234,11 @@ func (s *session) lsp(r request) (any, *rpcError) {
 		}
 		return []M{{"range": d.span(core.Span{End: len(d.source)}), "newText": formatted}}, nil
 	case "textDocument/documentSymbol":
-		list := []M{}
+		list := append([]M{}, d.typeSymbols...)
 		if d.p != nil {
+			for _, a := range d.p.Aliases {
+				list = append(list, M{"name": a.Key(), "kind": 5, "range": d.span(a.Loc), "selectionRange": d.span(a.Loc)})
+			}
 			for _, f := range d.p.Functions {
 				list = append(list, M{"name": f.Key(), "kind": 12, "range": d.span(f.Loc), "selectionRange": d.span(f.NameLoc)})
 			}
@@ -249,6 +253,9 @@ func (s *session) lsp(r request) (any, *rpcError) {
 		}
 		if shape := s.partialField(uri, d, off); shape.Record() {
 			return fieldItems(shape), nil
+		}
+		if aliases := s.aliasItems(uri, d, off); len(aliases) > 0 {
+			return aliases, nil
 		}
 		items := []M{}
 		for _, word := range []string{"fn", "task", "module", "let", "var", "set", "if", "else", "while", "assert", "return", "requires", "ensures", "invariant", "decreases", "test", "show", "len", "text", "push", "split", "parseInt", "foldBy", "collect", "match", "record", "Record", "IntResult", "readInt", "okInt", "errInt", "isOk", "errorCode", "valueOr", "Int", "Text", "Bool", "List"} {
@@ -296,7 +303,7 @@ func (s *session) lsp(r request) (any, *rpcError) {
 		case "textDocument/definition":
 			return M{"uri": uri, "range": d.span(ref.Decl)}, nil
 		case "textDocument/prepareRename":
-			if ref.Function && ref.Name == "main" {
+			if ref.Scope == core.AliasScope || ref.Function && ref.Name == "main" {
 				return nil, nil
 			}
 			return M{"range": d.span(ref.Use), "placeholder": ref.Name}, nil
@@ -307,7 +314,7 @@ func (s *session) lsp(r request) (any, *rpcError) {
 	return nil, unknown()
 }
 func (d *document) rename(uri string, ref *core.Reference, name string) (any, *rpcError) {
-	if !core.ValidName(name) || core.Builtin(name) || ref.Function && (ref.Name == "main" || name == "main" || core.Extension(name)) {
+	if ref.Scope == core.AliasScope || !core.ValidName(name) || core.Builtin(name) || ref.Function && (ref.Name == "main" || name == "main" || core.Extension(name)) {
 		return nil, invalidParams()
 	}
 	var spans []core.Span

@@ -40,6 +40,7 @@ func (s *session) relink(changed string) {
 		uri := dir + name + ".eidra"
 		doc := s.documents[uri]
 		doc.defs = nil
+		doc.typeSymbols = nil
 		doc.projections = nil
 		graph, issue := linker.Link(name, texts)
 		if issue != nil {
@@ -55,6 +56,11 @@ func (s *session) relink(changed string) {
 			}
 			s.publish(uri, []M{{"range": doc.span(loc), "severity": 1, "source": "eidra", "code": d.Code, "message": msg}})
 			continue
+		}
+		for _, a := range graph.AST.Aliases {
+			if owner, loc := graph.Locate(a.Loc); owner == name {
+				doc.typeSymbols = append(doc.typeSymbols, M{"name": a.Key(), "kind": 5, "range": doc.span(loc), "selectionRange": doc.span(loc)})
+			}
 		}
 		for _, pr := range graph.AST.Projections {
 			unit, loc := graph.Locate(pr.Loc)
@@ -173,4 +179,64 @@ func (s *session) verifyOpen(uri string, d *document, pos point) (any, *rpcError
 		return result, nil
 	}
 	return nil, invalidParams()
+}
+
+// Resolve type completion from direct, already open imports only.
+// Recheck the provider separately because the user's annotation may be incomplete.
+func (s *session) aliasItems(uri string, d *document, off int) []M {
+	if !d.imports || off < 2 || off > len(d.source) {
+		return nil
+	}
+	ts, diag := core.Lex(d.source[:off], false)
+	if diag != nil {
+		return nil
+	}
+	i := len(ts) - 2
+	if i >= 0 && ts[i].Kind == "name" {
+		i--
+	}
+	if i < 3 || ts[i].Raw != "." || ts[i-1].Kind != "name" {
+		return nil
+	}
+	switch ts[i-2].Raw {
+	case ":", "->", "<":
+	case "=":
+		if i < 4 || ts[i-4].Raw != "type" {
+			return nil
+		}
+	default:
+		return nil
+	}
+	mod := ts[i-1].Raw
+	direct := false
+	for j := 3; j+2 < i && ts[j].Raw == "import" && ts[j+2].Raw == ";"; j += 3 {
+		if ts[j+1].Raw == mod {
+			direct = true
+		}
+	}
+	if !direct || !linker.Name(mod) {
+		return nil
+	}
+	dir, _ := sibling(uri)
+	texts := map[string]string{}
+	for key, doc := range s.documents {
+		prefix, n := sibling(key)
+		if prefix == dir && linker.Name(n) {
+			texts[n] = doc.source
+		}
+	}
+	if _, ok := texts[mod]; !ok {
+		return nil
+	}
+	g, issue := linker.Link(mod, texts)
+	if issue != nil {
+		return nil
+	}
+	var items []M
+	for _, a := range g.AST.Aliases {
+		if a.Public && a.Module == mod {
+			items = append(items, M{"label": a.Name, "detail": a.Detail(), "kind": 25})
+		}
+	}
+	return items
 }

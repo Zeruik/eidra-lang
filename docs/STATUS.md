@@ -1,3 +1,7 @@
+# Module aliases and nested records · 0.14.0-alpha.1 candidate
+
+[Gallery](ALIASES.md) · [Windows editor](aliases-host.json). Development checks covered independent rail calculations, both engines, stale evidence, ambiguous and private names, and an intentionally wrong perimeter. The earlier nested-only results below apply to that snapshot.
+
 # Bounded records · development 0.14.0-dev.1
 
 Source c12998678dac0c2ebedee0b6fbe8189ffe312b1e. [Design](NESTED.md) · [Windows editor](nested-host.json) · [Independent native Linux](https://github.com/Zeruik/eidra-lang/actions/runs/52427262070). No release tag. The existing personal evaluation license and dependency pins are unchanged.

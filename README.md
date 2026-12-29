@@ -1,8 +1,10 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.14.0-dev.1
+# Eidra Language · 0.14.0-alpha.1
 
-[Bounded nested records / 有界嵌套记录](docs/NESTED.md) · [Timetable / 时刻表](examples/timetable) · Development only
+[Bounded nested records / 有界嵌套记录](docs/NESTED.md) · [Timetable / 时刻表](examples/timetable) · [Module aliases / 模块类型别名](docs/ALIASES.md)
+
+[Gallery / 画展装框](examples/gallery) computes frame lengths with shared dimensions and distinct qualified item names. 运行四模块画展项目，核对框条长度与周长契约。
 
 [Replayable migration review / 可重放迁移审查](docs/REVIEW.md) · [Coordinated library preview / 多库联合预检](docs/COORDINATED.md) · [Single library](docs/API-IMPACT.md)
 

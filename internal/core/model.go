@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	Version       = "0.14.0-dev.1"
+	Version       = "0.14.0-alpha.1"
 	Edition       = 1
 	MaxSource     = 256 << 10
 	MaxTokens     = 24000
@@ -170,6 +170,8 @@ type Reference struct {
 	Function            bool
 }
 type Program struct {
+	Aliases     []*Alias
+	TypeRefs    []Reference
 	Projections []Projection
 	Source      string
 	Functions   []*Func

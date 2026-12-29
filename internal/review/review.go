@@ -50,6 +50,11 @@ func hash(v any) string {
 }
 func outline(p *core.Program) map[string]string {
 	out := map[string]string{}
+	for _, a := range p.Aliases {
+		if a.Public {
+			out[a.Key()+"/type"] = hash(a.Expanded)
+		}
+	}
 	for _, f := range p.Functions {
 		name := f.Key()
 		out[name+"/signature"] = hash(core.Signature(f))

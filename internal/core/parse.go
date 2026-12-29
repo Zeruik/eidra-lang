@@ -5,8 +5,12 @@ import (
 )
 
 type parser struct {
-	t        []Token
-	i, depth int
+	t          []Token
+	i, depth   int
+	module     string
+	env        *aliases
+	unresolved bool
+	longest    int
 }
 
 func (p *parser) here() Token      { return p.t[p.i] }
@@ -44,7 +48,45 @@ func Parse(src string) (program *Program, diagnostic *Diagnostic) {
 	if d != nil {
 		return nil, d
 	}
+	return parseTokens(src, tokens, false)
+}
+
+// ParseUnitSyntax validates boundaries and declarations before dependencies
+// are available. Never use its placeholder types as checked signatures.
+func ParseUnitSyntax(src string) (program *Program, diagnostic *Diagnostic) {
+	defer catch(&diagnostic)
+	tokens, d := Lex(src, false)
+	if d != nil {
+		return nil, d
+	}
+	return parseTokens(src, tokens, true)
+}
+func parseTokens(src string, tokens []Token, syntaxOnly bool) (*Program, *Diagnostic) {
 	p := parser{t: tokens}
+	m, d := p.declarations(src)
+	if d != nil || syntaxOnly || (!p.unresolved && len(m.Aliases) == 0) {
+		return m, d
+	}
+	env := &aliases{known: m.Aliases, byKey: map[string]*Alias{}}
+	for _, a := range m.Aliases {
+		if env.byKey[a.Key()] != nil {
+			return nil, Error("E1210", "names", a.Loc, "duplicate type %s", a.Key())
+		}
+		env.byKey[a.Key()] = a
+	}
+	for _, a := range m.Aliases {
+		env.resolve(tokens, a, a.Loc)
+	}
+	q := parser{t: tokens, env: env}
+	checked, d := q.declarations(src)
+	if d != nil {
+		return nil, d
+	}
+	checked.Aliases = m.Aliases
+	checked.TypeRefs = env.refs
+	return checked, nil
+}
+func (p *parser) declarations(src string) (*Program, *Diagnostic) {
 	m := &Program{Source: src, ByName: map[string]*Func{}}
 	p.need("edition")
 	v := p.need("number")
@@ -54,7 +96,7 @@ func Parse(src string) (program *Program, diagnostic *Diagnostic) {
 	p.need(";")
 	modules := map[string]bool{}
 	add := func(f *Func) {
-		if len(m.Functions) >= MaxDecls {
+		if len(m.Functions)+len(m.Aliases) >= MaxDecls {
 			panic(Error("E1103", "parse", f.NameLoc, "declaration limit reached"))
 		}
 		if m.ByName[f.Key()] != nil {
@@ -74,9 +116,15 @@ func Parse(src string) (program *Program, diagnostic *Diagnostic) {
 			}
 			modules[mod.Raw] = true
 			p.need("{")
+			p.module = mod.Raw
 			for !p.match("}") {
+				if p.here().Raw == "type" || p.here().Raw == "export" {
+					p.aliasDecl(m)
+					continue
+				}
 				add(p.function(mod.Raw))
 			}
+			p.module = ""
 		} else {
 			add(p.function(""))
 		}
@@ -154,36 +202,6 @@ func parseNumber(t Token, negative bool) int64 {
 func (p *parser) bound() int64 {
 	negative := p.match("-")
 	return parseNumber(p.need("number"), negative)
-}
-func (p *parser) typ() Type {
-	if p.is("name") && p.here().Raw == "IntResult" {
-		p.i++
-		return IntResult
-	}
-	list := p.match("List")
-	if list {
-		p.need("<")
-	}
-	if p.is("name") && p.here().Raw == "Record" {
-		t := p.recordType()
-		if list {
-			p.need(">")
-			return List(t)
-		}
-		return t
-	}
-	t := p.here()
-	if !p.match("Int") && !p.match("Text") && !p.match("Bool") {
-		if list {
-			panic(Error("E1107", "parse", t.Loc, "List requires a scalar or Record"))
-		}
-		panic(Error("E1107", "parse", t.Loc, "expected Int, Text, Bool, IntResult, Record or List"))
-	}
-	if list {
-		p.need(">")
-		return List(Type(t.Raw))
-	}
-	return Type(t.Raw)
 }
 func (p *parser) clause() Clause {
 	id := p.need("name")

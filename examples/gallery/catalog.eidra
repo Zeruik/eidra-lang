@@ -1,0 +1,14 @@
+edition 1;
+import artwork;
+import mount;
+fn main() -> mount.Batch {
+    let pieces: List<artwork.Item> = [artwork.art("Dawn", 210, 297), artwork.art("Delta", 300, 200)];
+    return mount.batch(pieces);
+}
+test order {
+    let rows: mount.Batch = main();
+    let first: mount.Item = rows[0];
+    assert identity: first.art.title == "Dawn" && first.art.paper.width == 210;
+    assert size: first.outer.height == 327 && first.rail == 1134;
+    assert second: rows[1].rail == 1120;
+}

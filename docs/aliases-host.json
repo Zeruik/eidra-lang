@@ -1,0 +1,31 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "catalog.eidra",
+      "E1601"
+    ],
+    [
+      "catalog.eidra",
+      "clean"
+    ],
+    "definition and hover mount.Item",
+    "definition and hover artwork.Item",
+    [
+      "catalog.eidra",
+      "E1212"
+    ],
+    [
+      "catalog.eidra",
+      "E1100"
+    ],
+    "public aliases only",
+    [
+      "catalog.eidra",
+      "clean"
+    ],
+    "definition and hover mount.Item"
+  ],
+  "activationMs": 1062,
+  "success": true
+}

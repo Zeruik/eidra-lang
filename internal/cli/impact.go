@@ -207,6 +207,26 @@ func impact(o Options, r Report, roots, names []string, roles, texts map[string]
 			continue
 		}
 		after, newImports := apiSurface(provider, name)
+		oldTypes, newTypes := publicTypes(old, name), publicTypes(provider, name)
+		var typeChanges []string
+		for k, t := range oldTypes {
+			if newTypes[k] != t {
+				typeChanges = append(typeChanges, k)
+			}
+		}
+		for k := range newTypes {
+			if oldTypes[k] == "" {
+				typeChanges = append(typeChanges, k)
+			}
+		}
+		if len(typeChanges) > 0 {
+			slices.Sort(typeChanges)
+			item["changedTypes"] = typeChanges
+			item["beforeTypes"] = oldTypes
+			item["afterTypes"] = newTypes
+			fmt.Fprintf(&plain, "%s exported types changed: %v\n", name, typeChanges)
+		}
+
 		changes := apiDiff(before, after)
 		contracts := contractDiff(old, provider, before, after)
 		item["afterImports"] = newImports
@@ -245,6 +265,14 @@ func impact(o Options, r Report, roots, names []string, roles, texts map[string]
 	return r.OK("compiled", "compiler", r.Plain, data)
 }
 
+func publicTypes(g *linker.Program, name string) map[string]core.Type {
+	for _, u := range g.Units {
+		if u.Name == name {
+			return u.Types
+		}
+	}
+	return nil
+}
 func edges(g *linker.Program) map[string][]string {
 	result := map[string][]string{}
 	for _, u := range g.Units {
