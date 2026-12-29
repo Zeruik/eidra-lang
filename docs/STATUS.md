@@ -1,3 +1,11 @@
+# 0.19.0-alpha.1 · [Stock and invoices](PREVIEW-019.md)
+
+Earlier evidence below describes the original development snapshots.
+
+# 0.19.0-dev.1 · [Distinct integer roles](ROLES.md)
+
+[Checked classification](ROLE-RESULTS.md) adds role-aware results. Development checkpoint only. No release assets.
+
 # 0.18.0-alpha.1 · [Portable evaluation](PREVIEW-018.md)
 
 The following observations apply to earlier development snapshots.

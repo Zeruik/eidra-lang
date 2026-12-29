@@ -1,0 +1,16 @@
+edition 1;
+import amounts;
+expose invoice;
+module billing {
+    fn discount(raw: Text) -> Result<amounts.Credit> {
+        try cents = readInt(raw);
+        return admit(-> amounts.voucher, cents = cents);
+    }
+
+    fn invoice(total: Text, coupon: Text) -> IntResult {
+        try cents = readInt(total);
+        try gross = amounts.price(cents);
+        try credit = discount(coupon);
+        return amounts.settle(gross = gross, credit = credit);
+    }
+}

@@ -49,7 +49,7 @@ func call(p *core.Program, b *value.Budget, name string, args []value.Value, tri
 		fr.called = &trace.called
 	}
 	for i, param := range f.Params {
-		if args[i].T != param.Type {
+		if args[i].T != param.Type.Representation() {
 			panic(core.Error("E2204", "runtime", param.Loc, "argument type mismatch"))
 		}
 		value.CheckRange(f.Obligation("domain."+param.Name), param.Range, args[i], param.Loc)
@@ -95,12 +95,12 @@ func (fr *frame) body(ss []*core.Stmt) flow {
 		case "try":
 			input := fr.eval(s.Value)
 			if !input.B {
-				fr.result = fr.b.Outcome(s.Loc, fr.f.Return, false, value.Text(input.S))
+				fr.result = fr.b.Outcome(s.Loc, fr.f.Return.Representation(), false, value.Text(input.S))
 				return returned
 			}
 			fr.slots[s.Binding.Slot] = input.Payload()
 		case "succeed", "fail":
-			fr.result = fr.b.Outcome(s.Loc, fr.f.Return, s.Op == "succeed", fr.eval(s.Value))
+			fr.result = fr.b.Outcome(s.Loc, fr.f.Return.Representation(), s.Op == "succeed", fr.eval(s.Value))
 			return returned
 		case "return":
 			fr.result = fr.eval(s.Value)
@@ -169,6 +169,8 @@ func (fr *frame) body(ss []*core.Stmt) flow {
 func (fr *frame) eval(e *core.Expr) value.Value {
 	fr.b.Tick(e.Loc)
 	switch e.Op {
+	case "wrap", "unwrap":
+		return fr.eval(e.Args[0])
 	case "int", "bool", "text":
 		return value.Literal(e.Type, e.Value)
 	case "name":
@@ -205,14 +207,14 @@ func (fr *frame) eval(e *core.Expr) value.Value {
 			for i, param := range fr.p.ByName[e.Value].Params {
 				fr.b.Tick(e.Loc)
 				if r := param.Range; r != nil && (args[i].I < r.Lo || args[i].I > r.Hi) {
-					return fr.b.Outcome(e.Loc, e.Type, false, value.Text("domain_"+strconv.Itoa(i+1)))
+					return fr.b.Outcome(e.Loc, e.Type.Representation(), false, value.Text("domain_"+strconv.Itoa(i+1)))
 				}
 			}
 			if fr.called != nil {
 				*fr.called = true
 			}
 			out := call(fr.p, fr.b, e.Value, args, false, nil)
-			return fr.b.Outcome(e.Loc, e.Type, true, out)
+			return fr.b.Outcome(e.Loc, e.Type.Representation(), true, out)
 		}
 		if core.Builtin(e.Value) {
 			return fr.b.Builtin(e.Loc, e.Value, args)

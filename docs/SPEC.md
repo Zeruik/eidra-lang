@@ -11,7 +11,7 @@ file    = "edition" "1" ";" { function | "module" name "{" { function | alias } 
 function= ("fn" | "task") name "(" [ param { "," param } ] ")" "->" type
           { ("requires" | "ensures") clause } block
 param   = name ":" type [ "in" integer ".." integer ]
-alias   = [ "export" ] "type" name "=" type ";"
+alias   = [ "export" ] "type" name "=" ( type | "distinct" "Int" ) ";"
 named   = [ name "." ] name
 type    = leaf | shape | named | list | "Result" "<" ( atom | shape | named | list ) ">"
 list    = "List" "<" ( atom | shape | named ) ">"
@@ -37,6 +37,7 @@ primary = decimal | text | "true" | "false" | name | "result"
         | "collect" "(" "->" functionName "," expr [ "," "->" functionName ] ")"
         | "foldBy" "(" "." name "," expr "," functionName "," functionName ")"
         | "record" "(" name ":" expr { "," name ":" expr } ")"
+        | ( "wrap" | "unwrap" ) "(" "->" named "," expr ")"
         | "admit" "(" "->" functionName "," arguments ")"
         | functionName "(" [ arguments ] ")"
         | "[" expr { "," expr } "]" | "(" expr ")"
@@ -44,6 +45,8 @@ arguments = expr { "," expr } | name "=" expr { "," name "=" expr }
 arm     = "." ( "ok" | "err" ) "(" name ")" "->" expr
 functionName = [ name "." ] name
 ```
+
+See [distinct integer roles](ROLES.md) for owner-only conversions and [checked classification](ROLE-RESULTS.md) for Result payloads and admission in the development frontend.
 
 Development calls may use [ordered labels](LABELS.md) on every argument of a declared function or task. Match each label against its declaration slot. [Admission](ADMIT.md) accepts the same convention after the target. Builtins remain positional.
 

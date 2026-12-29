@@ -1,0 +1,20 @@
+edition 1;
+import quantities;
+import ledger;
+
+fn order(shelf: Int, pending: Int, goal: Int) -> Int {
+    let available = quantities.shelf(shelf);
+    let committed = quantities.hold(pending);
+    return ledger.replenish(stock = available, held = committed, target = goal);
+}
+
+fn main() -> List<Int> {
+    return [order(12, 5, 10), order(4, 7, 10), order(20, 4, 8)];
+}
+
+test reorder {
+    let orders = main();
+    assert normal: orders[0] == 3;
+    assert backlog: orders[1] == 13;
+    assert enough: orders[2] == 0;
+}

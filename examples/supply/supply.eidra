@@ -1,0 +1,23 @@
+edition 1;
+import quantities;
+import ledger;
+import billing;
+import amounts;
+fn purchase(stock: Int, held: Int, target: Int, voucher: Text) -> Text {
+    let counted = quantities.shelf(stock);
+    let reserved = quantities.hold(held);
+    let need = ledger.replenish(stock = counted, held = reserved, target = target);
+    let due = billing.invoice(total = text(need * 40), coupon = voucher);
+    return match(due, .ok(n) -> text(n), .err(reason) -> reason);
+}
+fn main() -> List<Text> {
+    return [purchase(12, 5, 10, "20"), purchase(9, 2, 5, "1"), purchase(0, 5, 8, "bad"), purchase(2, 2, 2, "80")];
+}
+
+test replenishment {
+    let rows = main();
+    assert payment: rows[0] == "100";
+    assert excess: rows[1] == "excess_credit";
+    assert priority: rows[2] == "price_limit";
+    assert paid: rows[3] == "0";
+}

@@ -57,7 +57,10 @@ type builder struct {
 func Lower(p *core.Program) Module {
 	m := Module{Version: Version, Edition: core.Edition, Digest: core.Digest(p.Source)}
 	for _, fn := range p.Functions {
-		f := Function{Name: fn.Key(), Loc: fn.NameLoc, Slots: append([]core.Type(nil), fn.Slots...), Result: fn.Return, IsTask: fn.Task, IsTest: fn.Test}
+		f := Function{Name: fn.Key(), Loc: fn.NameLoc, Slots: append([]core.Type(nil), fn.Slots...), Result: fn.Return.Representation(), IsTask: fn.Task, IsTest: fn.Test}
+		for i, t := range f.Slots {
+			f.Slots[i] = t.Representation()
+		}
 		for _, param := range fn.Params {
 			f.Params = append(f.Params, Parameter{param.Name, param.Range, param.Loc})
 		}
@@ -79,7 +82,7 @@ func Lower(p *core.Program) Module {
 func (b *builder) label() int               { b.labels++; return b.labels }
 func (b *builder) mark(id int, s core.Span) { b.add("label", "", id, "", s) }
 func (b *builder) add(op string, t core.Type, n int, text string, loc core.Span) {
-	b.f.Code = append(b.f.Code, Instruction{Op: op, Type: t, N: n, Text: text, Loc: loc})
+	b.f.Code = append(b.f.Code, Instruction{Op: op, Type: t.Representation(), N: n, Text: text, Loc: loc})
 }
 func (b *builder) contract(kind string, r core.Clause) {
 	b.expr(r.Value)
@@ -222,6 +225,8 @@ func (b *builder) body(ss []*core.Stmt) {
 func (b *builder) expr(e *core.Expr) {
 	b.add("tick", "", 0, "", e.Loc)
 	switch e.Op {
+	case "wrap", "unwrap":
+		b.expr(e.Args[0])
 	case "int", "text", "bool":
 		b.add("literal", e.Type, 0, e.Value, e.Loc)
 	case "name":

@@ -408,7 +408,16 @@ func (p *parser) prefix() *Expr {
 		p.i++
 		e.Op = "name"
 		if t.Kind == "name" {
-			if t.Raw == "admit" && p.is("(") && p.t[p.i+1].Kind == "->" {
+			if (t.Raw == "wrap" || t.Raw == "unwrap") && p.is("(") && p.t[p.i+1].Kind == "->" {
+				p.i += 2
+				e.Op = t.Raw
+				e.NameLoc = p.here().Loc
+				e.Value = string(p.namedType())
+				e.NameLoc = e.NameLoc.To(p.prev())
+				p.need(",")
+				e.Args = []*Expr{p.expr(1)}
+				p.need(")")
+			} else if t.Raw == "admit" && p.is("(") && p.t[p.i+1].Kind == "->" {
 				p.need("(")
 				p.need("->")
 				target := p.target()

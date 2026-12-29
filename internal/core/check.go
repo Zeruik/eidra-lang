@@ -25,6 +25,9 @@ func Check(p *Program) (d *Diagnostic) {
 		f.FirstMatch = Span{}
 		c := checker{p: p, f: f, names: map[string]Binding{}, ids: map[string]bool{}}
 		c.functionRef(f.NameLoc, f)
+		if f.Key() == "main" && (f.Return.Role() || f.Return.Payload().Role()) {
+			return Error("E1335", "type", f.NameLoc, "main must project %s through a module function before returning", f.Return)
+		}
 		for i := range f.Params {
 			c.bind(&f.Params[i])
 		}
@@ -274,6 +277,8 @@ func (c *checker) expr(e *Expr, pure bool) Type {
 		e.Type = b.Type
 	case "record":
 		c.checkRecord(e)
+	case "wrap", "unwrap":
+		c.checkRole(e)
 	case "admit":
 		c.checkAdmit(e)
 	case "collect", "gather":

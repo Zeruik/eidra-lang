@@ -1,0 +1,36 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "ledger.eidra",
+      "E1601"
+    ],
+    [
+      "ledger.eidra",
+      "clean"
+    ],
+    "definition and hover OnHand",
+    "definition and hover stock",
+    "definition and hover held",
+    [
+      "ledger.eidra",
+      "E1301"
+    ],
+    [
+      "ledger.eidra",
+      "clean"
+    ],
+    [
+      "ledger.eidra",
+      "E1332"
+    ],
+    [
+      "ledger.eidra",
+      "clean"
+    ],
+    "definition and hover Reserved",
+    "ledger.replenish proof_unknown"
+  ],
+  "activationMs": 443,
+  "success": true
+}

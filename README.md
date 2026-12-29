@@ -1,8 +1,10 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.18.0-alpha.1
+# Eidra Language · 0.19.0-alpha.1
 
-[Ordered labels / 调用参数核名](docs/LABELS.md) · [Bounded calls / 有界调用](docs/ADMIT.md) · [Evaluation guide / 评估指南](docs/PREVIEW-018.md)
+[Checked classification / 账单校验](docs/ROLE-RESULTS.md) · [Distinct integer roles / 库存语义类型](docs/ROLES.md) · [Example / 示例](examples/balance) · [Five-module walkthrough / 五模块补货](docs/PREVIEW-019.md)
+
+[Ordered labels / 调用参数核名](docs/LABELS.md) · [Bounded calls / 有界调用](docs/ADMIT.md) · [0.18 evaluation guide / 上版评估指南](docs/PREVIEW-018.md)
 
 [Order repair workshop / 订单纠错实验](docs/WORKSHOP.md) · [Recoverable orders / 逐行校验](docs/RECOVERY.md) · [CSV text profile / 表格文本](docs/CSV.md) · [Catalogue / 展品目录](examples/catalogue) · [0.17 preview / 上一版预览](docs/PREVIEW-017.md)
 

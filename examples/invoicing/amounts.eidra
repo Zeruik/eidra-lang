@@ -1,0 +1,24 @@
+edition 1;
+expose price;
+expose voucher;
+expose settle;
+module amounts {
+    export type Price = distinct Int;
+    export type Credit = distinct Int;
+
+    fn price(cents: Int) -> Result<Price> {
+        if cents < 0 { fail "negative_price"; }
+        if cents > 500 { fail "price_limit"; }
+        succeed wrap(-> Price, cents);
+    }
+
+    fn voucher(cents: Int in 0..200) -> Credit {
+        return wrap(-> Credit, cents);
+    }
+
+    fn settle(gross: Price, credit: Credit) -> IntResult {
+        let due = unwrap(-> Price, gross) - unwrap(-> Credit, credit);
+        if due < 0 { fail "excess_credit"; }
+        succeed due;
+    }
+}

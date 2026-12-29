@@ -1,0 +1,27 @@
+edition 1;
+import billing;
+
+fn packs(cents: Int in 0..500) -> Int
+ensures upper: result * 100 >= cents;
+ensures lower: (result - 1) * 100 < cents;
+{
+    return (cents + 99) / 100;
+}
+
+fn line(total: Text, coupon: Text) -> Text {
+    let answer = billing.invoice(total = total, coupon = coupon);
+    return match(answer, .ok(n) -> text(n) + "/" + text(packs(n)), .err(code) -> code);
+}
+
+fn main() -> List<Text> {
+    return [line("350", "75"), line("-1", "bad"), line("80", "81"), line("500", "201"), line("200", "200")];
+}
+
+test invoices {
+    let rows = main();
+    assert standard: rows[0] == "275/3";
+    assert priority: rows[1] == "negative_price";
+    assert excess: rows[2] == "excess_credit";
+    assert bounded: rows[3] == "domain_1";
+    assert paid: rows[4] == "0/0";
+}

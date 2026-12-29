@@ -1,0 +1,24 @@
+edition 1;
+expose shelf;
+expose hold;
+expose free;
+module quantities {
+    export type OnHand = distinct Int;
+    export type Reserved = distinct Int;
+
+    fn shelf(n: Int) -> OnHand
+    requires nonnegative: n >= 0;
+    {
+        return wrap(-> OnHand, n);
+    }
+
+    fn hold(n: Int) -> Reserved
+    requires nonnegative: n >= 0;
+    {
+        return wrap(-> Reserved, n);
+    }
+
+    fn free(stock: OnHand, held: Reserved) -> Int {
+        return unwrap(-> OnHand, stock) - unwrap(-> Reserved, held);
+    }
+}

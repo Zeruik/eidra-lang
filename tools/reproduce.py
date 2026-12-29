@@ -12,7 +12,7 @@ if subprocess.check_output(["git","status","--porcelain"]):
 env=dict(os.environ,GOENV="off",GOTOOLCHAIN="local",GOWORK="off",GOPROXY="off",
          CGO_ENABLED="0",GOMAXPROCS="1",GOFLAGS="-buildvcs=false -trimpath -mod=readonly -p=1",
          GOAMD64="v1",GOMEMLIMIT="160MiB")
-version="0.18.0-alpha.1"
+version="0.19.0-alpha.1"
 commit=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
 go=subprocess.check_output(["go","version"],env=env,text=True).strip()
 assert " go1.27.5 " in go
@@ -39,7 +39,8 @@ with tempfile.TemporaryDirectory(dir=local) as folder:
             evidence["binaries"][system+"/"+stem]=one
 out=local/("release-"+version)
 def package():
-    subprocess.run([sys.executable,"-I","-B","tools/package.py"],check=True)
+    subprocess.run([sys.executable,"-I","-B","tools/package.py","--verified-inputs"],
+                   input=json.dumps(evidence).encode(),check=True)
     sums=(out/"SHA256SUMS").read_text()
     for line in sums.splitlines():
         expected,path=line.split("  ")
@@ -48,6 +49,7 @@ def package():
 first=package()
 second=package()
 assert first==second,"non-reproducible archives"
-evidence["archives"]=first.splitlines()
+evidence["archives"]=[line for line in first.splitlines() if not line.endswith(".cdx.json")]
+evidence["supplements"]=[line for line in first.splitlines() if line.endswith(".cdx.json")]
 (out/"reproduction.json").write_bytes((json.dumps(evidence,indent=2)+"\n").encode())
 print("Matching binaries from two source roots and identical archive hashes")

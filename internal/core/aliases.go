@@ -2,17 +2,22 @@ package core
 
 import "strings"
 
-// Alias identity is lexical. Only Expanded flows to the existing checker and IR.
+// Expanded is structural for ordinary aliases and qualified for distinct integers.
 type Alias struct {
 	Module, Name       string
-	Public             bool
+	Public, Distinct   bool
 	Loc                Span
 	Expanded           Type
 	start, end, height int
 }
 
-func (a *Alias) Key() string    { return a.Module + "." + a.Name }
-func (a *Alias) Detail() string { return "type " + a.Key() + " = " + string(a.Expanded) }
+func (a *Alias) Key() string { return a.Module + "." + a.Name }
+func (a *Alias) Detail() string {
+	if a.Distinct {
+		return "type " + a.Key() + " = distinct Int"
+	}
+	return "type " + a.Key() + " = " + string(a.Expanded)
+}
 
 type aliases struct {
 	byKey map[string]*Alias
@@ -43,7 +48,12 @@ func (p *parser) aliasDecl(m *Program) {
 		panic(Error("E1103", "parse", id.Loc, "declaration limit reached"))
 	}
 	a := &Alias{Module: p.module, Name: id.Raw, Public: public, Loc: id.Loc, start: p.i}
-	p.typ()
+	if p.here().Raw == "distinct" && p.t[p.i+1].Kind == "Int" {
+		a.Distinct = true
+		p.i += 2
+	} else {
+		p.typ()
+	}
 	p.need(";")
 	a.end = p.i
 	m.Aliases = append(m.Aliases, a)
@@ -63,10 +73,15 @@ func (env *aliases) resolve(tokens []Token, a *Alias, loc Span) Type {
 	}
 	if a.Expanded == "" {
 		env.path = append(env.path, key)
-		part := parser{t: tokens, i: a.start, module: a.Module, env: env}
-		a.Expanded = part.typ()
-		part.need(";")
-		a.height = part.longest + 1
+		if a.Distinct {
+			a.Expanded = Type(key)
+			a.height = 1
+		} else {
+			part := parser{t: tokens, i: a.start, module: a.Module, env: env}
+			a.Expanded = part.typ()
+			part.need(";")
+			a.height = part.longest + 1
+		}
 		env.path = env.path[:len(env.path)-1]
 		env.refs = append(env.refs, Reference{a.Loc, a.Loc, a.Name, a.Detail(), AliasScope, false})
 	}
@@ -131,12 +146,12 @@ func (p *parser) typ() Type {
 		p.i += 2
 		loc := p.here().Loc
 		if p.here().Raw == "Result" && p.t[p.i+1].Kind == "<" {
-			panic(Error("E1325", "type", loc, "Result requires a scalar, record or list payload"))
+			panic(Error("E1325", "type", loc, "Result requires a scalar, distinct integer, record or list payload"))
 		}
 		t := p.listOrLeaf()
 		p.need(">")
-		if !t.Scalar() && !t.Record() && t.Item() == "" {
-			panic(Error("E1325", "type", loc, "Result requires a scalar, record or list payload, found %s", t))
+		if !t.Scalar() && !t.Role() && !t.Record() && t.Item() == "" {
+			panic(Error("E1325", "type", loc, "Result requires a scalar, distinct integer, record or list payload, found %s", t))
 		}
 		if t == Int {
 			return IntResult

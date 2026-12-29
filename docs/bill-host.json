@@ -1,0 +1,36 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "billing.eidra",
+      "E1601"
+    ],
+    [
+      "billing.eidra",
+      "clean"
+    ],
+    "definition and hover Credit",
+    "definition and hover price",
+    "definition and hover credit",
+    [
+      "billing.eidra",
+      "E1301"
+    ],
+    [
+      "billing.eidra",
+      "clean"
+    ],
+    [
+      "billing.eidra",
+      "E1334"
+    ],
+    [
+      "billing.eidra",
+      "clean"
+    ],
+    "definition and hover voucher",
+    "billing.invoice proof_unknown"
+  ],
+  "activationMs": 669,
+  "success": true
+}

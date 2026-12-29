@@ -107,7 +107,7 @@ func (p *parser) recordAt(depth int) Type {
 		t := p.here()
 		typ := p.fieldType(depth + 1)
 		if !typ.Scalar() && typ != IntResult && !typ.Record() {
-			panic(Error("E1313", "type", t.Loc, "record fields cannot contain lists or non-integer results"))
+			panic(Error("E1313", "type", t.Loc, "record fields need Int, Bool, Text, IntResult or Record, found %s", typ))
 		}
 		fields = append(fields, Field{id.Raw, typ})
 		if !p.match(",") {
