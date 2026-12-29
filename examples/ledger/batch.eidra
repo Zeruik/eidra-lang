@@ -1,0 +1,18 @@
+edition 1;
+import lines;
+import flow;
+expose load;
+expose balance;
+module batch {
+    export type Rows = List<lines.Line>;
+    fn load(raw: List<Text>) -> Result<Rows> {
+        return gather(-> lines.parse, raw);
+    }
+    fn balance(rows: Rows, sku: Text) -> Int {
+        var net = 0;
+        for row in rows {
+            if row.sku == sku { set net = net + flow.delta(row.movement); }
+        }
+        return net;
+    }
+}

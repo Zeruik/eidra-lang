@@ -1,0 +1,14 @@
+edition 1;
+import flow;
+expose parse;
+module lines {
+    export type Line = Record(sku: Text, movement: flow.Movement);
+    fn parse(index: Int, raw: Text) -> Result<Line> {
+        let parts = split(raw, "|");
+        if len(parts) != 3 || parts[0] == "" { fail "columns"; }
+        try received = readInt(parts[1]);
+        try shipped = readInt(parts[2]);
+        try movement = flow.classify(received, shipped);
+        succeed record(sku: parts[0], movement: movement);
+    }
+}

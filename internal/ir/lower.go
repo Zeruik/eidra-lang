@@ -249,11 +249,11 @@ func (b *builder) expr(e *core.Expr) {
 	case "collect", "gather":
 		b.expr(e.Args[0])
 		plan := e.Collect
-		b.f.Code = append(b.f.Code, Instruction{Op: "collect", Type: e.Type, Loc: e.Loc, Collect: &Collection{Gather: e.Op == "gather", Mapper: plan.Mapper.Name, Keep: plan.Keep.Name}})
+		b.f.Code = append(b.f.Code, Instruction{Op: "collect", Type: e.Type.Representation(), Loc: e.Loc, Collect: &Collection{Gather: e.Op == "gather", Mapper: plan.Mapper.Name, Keep: plan.Keep.Name}})
 	case "fold":
 		b.expr(e.Args[0])
 		f := e.Fold
-		b.f.Code = append(b.f.Code, Instruction{Op: "fold", Type: e.Type, N: e.Slot, Text: e.Value, Loc: e.NameLoc, Fold: &Fold{Init: f.Init.Name, Step: f.Step.Name, StateSlot: f.StateSlot}})
+		b.f.Code = append(b.f.Code, Instruction{Op: "fold", Type: e.Type.Representation(), N: e.Slot, Text: e.Value, Loc: e.NameLoc, Fold: &Fold{Init: f.Init.Name, Step: f.Step.Name, StateSlot: f.StateSlot}})
 	case "field":
 		b.expr(e.Args[0])
 		b.add("field", e.Type, e.Slot, e.Value, e.Loc)

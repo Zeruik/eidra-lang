@@ -1,0 +1,18 @@
+edition 1;
+expose classify;
+expose delta;
+module flow {
+    export type Incoming = distinct Int;
+    export type Outgoing = distinct Int;
+    export type Movement = Record(received: Incoming, shipped: Outgoing);
+
+    fn classify(a: Int, b: Int) -> Result<Movement> {
+        if a < 0 || b < 0 { fail "negative"; }
+        if a > 999 || b > 999 { fail "limit"; }
+        succeed record(received: wrap(-> Incoming, a), shipped: wrap(-> Outgoing, b));
+    }
+
+    fn delta(m: Movement) -> Int {
+        return unwrap(-> Incoming, m.received) - unwrap(-> Outgoing, m.shipped);
+    }
+}

@@ -25,7 +25,7 @@ func Check(p *Program) (d *Diagnostic) {
 		f.FirstMatch = Span{}
 		c := checker{p: p, f: f, names: map[string]Binding{}, ids: map[string]bool{}}
 		c.functionRef(f.NameLoc, f)
-		if f.Key() == "main" && (f.Return.Role() || f.Return.Payload().Role()) {
+		if f.Key() == "main" && f.Return.ContainsRole() {
 			return Error("E1335", "type", f.NameLoc, "main must project %s through a module function before returning", f.Return)
 		}
 		for i := range f.Params {
@@ -129,6 +129,9 @@ func require(loc Span, got, want Type) {
 		panic(Error("E1312", "type", loc, "expected Int, found IntResult").Suggest("Check isOk and use valueOr with an explicit fallback."))
 	}
 	if got != want {
+		if path := roleMismatch(got, want, "value"); path != "" && path != "value" {
+			panic(Error("E1301", "type", loc, "role mismatch at %s: expected %s, found %s", path, want, got).Suggest("Preserve the defining module and distinct type at this field."))
+		}
 		panic(Error("E1301", "type", loc, "expected %s, found %s", want, got).Suggest("Use matching types. No implicit conversions are performed."))
 	}
 }

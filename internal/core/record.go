@@ -106,8 +106,8 @@ func (p *parser) recordAt(depth int) Type {
 		id := p.label(seen)
 		t := p.here()
 		typ := p.fieldType(depth + 1)
-		if !typ.Scalar() && typ != IntResult && !typ.Record() {
-			panic(Error("E1313", "type", t.Loc, "record fields need Int, Bool, Text, IntResult or Record, found %s", typ))
+		if !typ.Scalar() && typ != IntResult && !typ.Role() && !typ.Record() {
+			panic(Error("E1313", "type", t.Loc, "record fields need Int, Bool, Text, distinct Int, IntResult or Record, found %s", typ))
 		}
 		fields = append(fields, Field{id.Raw, typ})
 		if !p.match(",") {
@@ -136,8 +136,8 @@ func (c *checker) checkRecord(e *Expr) {
 	labels := strings.Split(e.Value, ",")
 	var fields []Field
 	for i, x := range e.Args {
-		if !x.Type.Scalar() && x.Type != IntResult && !x.Type.Record() {
-			panic(Error("E1313", "type", x.Loc, "field %s needs Int, Bool, Text, IntResult or Record", labels[i]))
+		if !x.Type.Scalar() && x.Type != IntResult && !x.Type.Role() && !x.Type.Record() {
+			panic(Error("E1313", "type", x.Loc, "field %s needs Int, Bool, Text, distinct Int, IntResult or Record", labels[i]))
 		}
 		fields = append(fields, Field{labels[i], x.Type})
 	}

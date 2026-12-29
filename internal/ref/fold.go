@@ -25,7 +25,7 @@ func (fr *frame) fold(e *core.Expr) value.Value {
 		fr.b.KeepKey(loc, id, next, plan.StateSlot)
 		states[id] = next
 	}
-	out := value.Value{T: e.Type, L: make([]value.Value, len(order))}
+	out := value.Value{T: e.Type.Representation(), L: make([]value.Value, len(order))}
 	for i, k := range order {
 		out.L[i] = states[k]
 	}

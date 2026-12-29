@@ -198,10 +198,10 @@ func (fr *frame) eval(e *core.Expr) value.Value {
 			args[i] = fr.eval(x)
 		}
 		if e.Op == "record" {
-			return fr.b.Record(e.Loc, e.Type, e.Value, args)
+			return fr.b.Record(e.Loc, e.Type.Representation(), e.Value, args)
 		}
 		if e.Op == "list" {
-			return fr.b.List(e.Loc, e.Type, args)
+			return fr.b.List(e.Loc, e.Type.Representation(), args)
 		}
 		if e.Op == "admit" {
 			for i, param := range fr.p.ByName[e.Value].Params {

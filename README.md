@@ -1,6 +1,8 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.19.0-alpha.1
+# Eidra Language · 0.20.0-dev.1
+
+[Typed inventory batches / 批量库存与字段身份](docs/ROLE-FIELDS.md) · Development only / 仅开发检查点
 
 [Checked classification / 账单校验](docs/ROLE-RESULTS.md) · [Distinct integer roles / 库存语义类型](docs/ROLES.md) · [Example / 示例](examples/balance) · [Five-module walkthrough / 五模块补货](docs/PREVIEW-019.md)
 

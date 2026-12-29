@@ -1,0 +1,25 @@
+edition 1;
+import batch;
+fn report(raw: List<Text>, sku: Text) -> IntResult {
+    try rows = batch.load(raw);
+    succeed batch.balance(rows, sku);
+}
+fn shortage(net: Int in -20..20) -> Int
+ensures covered: result >= 0 && result + net >= 0;
+ensures exact: result == 0 || result + net == 0;
+{
+    if net < 0 { return -net; }
+    return 0;
+}
+fn main() -> List<Text> {
+    let raw = ["茶|9|2", "灯|2|9", "茶|1|3"];
+    let tea = report(raw, "茶");
+    let lamp = report(raw, "灯");
+    return [text(valueOr(tea, 0)), text(valueOr(lamp, 0)), errorCode(report(["茶|-1|2", "bad"], "茶"))];
+}
+test ledger {
+    assert tea: main()[0] == "5";
+    assert lamp: main()[1] == "-7";
+    assert replenish: shortage(valueOr(report(["灯|2|9"], "灯"), 0)) == 7;
+    assert priority: main()[2] == "negative";
+}

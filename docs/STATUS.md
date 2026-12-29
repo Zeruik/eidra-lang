@@ -1,3 +1,7 @@
+# 0.20.0-dev.1 · [Typed movement batches and evidence](ROLE-FIELDS.md)
+
+Local development checkpoint. No package or release.
+
 # 0.19.0-alpha.1 · [Stock and invoices](PREVIEW-019.md)
 
 Earlier evidence below describes the original development snapshots.

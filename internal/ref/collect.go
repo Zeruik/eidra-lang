@@ -8,7 +8,7 @@ import (
 func (fr *frame) collect(e *core.Expr) value.Value {
 	rows := fr.eval(e.Args[0])
 	fr.b.Reserve(e.Loc, 96*len(rows.L))
-	t := e.Type
+	t := e.Type.Representation()
 	if e.Op == "gather" {
 		t = t.Payload()
 	}
@@ -19,7 +19,7 @@ func (fr *frame) collect(e *core.Expr) value.Value {
 		item := call(fr.p, fr.b, e.Collect.Mapper.Name, []value.Value{line, row}, false, nil)
 		if e.Op == "gather" {
 			if !item.B {
-				return fr.b.Outcome(e.Loc, e.Type, false, value.Text(item.S))
+				return fr.b.Outcome(e.Loc, e.Type.Representation(), false, value.Text(item.S))
 			}
 			item = item.Payload()
 		}
@@ -29,7 +29,7 @@ func (fr *frame) collect(e *core.Expr) value.Value {
 		out.L = append(out.L, item)
 	}
 	if e.Op == "gather" {
-		return fr.b.Outcome(e.Loc, e.Type, true, out)
+		return fr.b.Outcome(e.Loc, e.Type.Representation(), true, out)
 	}
 	return out
 }

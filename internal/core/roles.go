@@ -8,16 +8,62 @@ func (t Type) Role() bool {
 	return !strings.ContainsAny(string(t), "<(") && strings.Contains(string(t), ".")
 }
 
-// Representation is for lowering and runtime argument checks. Keep qualified identity in signatures,
-// references, compatibility checks and the finite source checker.
+// Only nominal leaves retain a qualifier after alias expansion.
+func (t Type) ContainsRole() bool { return strings.Contains(string(t), ".") }
+
+// Representation is used only after source checking. Never compare erased APIs.
 func (t Type) Representation() Type {
-	if t.Payload().Role() {
-		return IntResult
+	if !t.ContainsRole() {
+		return t
 	}
 	if t.Role() {
 		return Int
 	}
-	return t
+	if p := t.Payload(); p != "" {
+		if p.Role() {
+			return IntResult
+		}
+		return "Result<" + p.Representation() + ">"
+	}
+	if i := t.Item(); i != "" {
+		return List(i.Representation())
+	}
+	fields := t.Fields()
+	for i := range fields {
+		fields[i].Type = fields[i].Type.Representation()
+	}
+	return shape(fields)
+}
+
+// Walk matching constructors only. Fields are already in canonical order.
+func roleMismatch(got, want Type, path string) string {
+	if got == want || (!got.ContainsRole() && !want.ContainsRole()) {
+		return ""
+	}
+	if got.Role() || want.Role() {
+		return path
+	}
+	if a, b := got.Payload(), want.Payload(); a != "" && b != "" {
+		return roleMismatch(a, b, path+".ok")
+	}
+	if a, b := got.Item(), want.Item(); a != "" && b != "" && got != Text && want != Text {
+		return roleMismatch(a, b, path+"[]")
+	}
+	a, b := got.Fields(), want.Fields()
+	if len(a) != len(b) {
+		return ""
+	}
+	for i, f := range a {
+		if f.Name != b[i].Name {
+			return ""
+		}
+	}
+	for i, f := range a {
+		if hit := roleMismatch(f.Type, b[i].Type, path+"."+f.Name); hit != "" {
+			return hit
+		}
+	}
+	return ""
 }
 
 func (c *checker) checkRole(e *Expr) {
