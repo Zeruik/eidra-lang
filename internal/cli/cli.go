@@ -21,6 +21,7 @@ const help = `Eidra Language 路 TechABJ
 Usage: eidra COMMAND [OPTIONS] FILE
   fmt           preview, --check or --out FILE.eidra
   check         resolve names and types
+  build         build NAME.eidrap [--changed a,b] (new entry images only)
   project       project NAME.eidrap | use --project NAME.eidrap with check, compile, link, run or test
   link          link ENTRY.eidra --units a,b --out FILE.eidra
   inspect       validate an EIB image without running it
@@ -41,10 +42,10 @@ Supply relative paths inside the current directory. No network required.
 `
 
 type Options struct {
-	Command, File, Other, Engine, Out, Function, Receipt, Units, Project string
-	Image                                                                *bytecode.Image
-	JSON, Check                                                          bool
-	Fuel                                                                 int
+	Command, File, Other, Engine, Out, Function, Receipt, Units, Project, Changed string
+	Image                                                                         *bytecode.Image
+	JSON, Check                                                                   bool
+	Fuel                                                                          int
 }
 type Report struct {
 	Schema     string           `json:"schema"`
@@ -110,13 +111,15 @@ func parse(args []string) (Options, *core.Diagnostic) {
 		case "--json":
 		case "--check":
 			o.Check = true
-		case "--project", "--units", "--fuel", "--engine", "--out", "--function", "--receipt":
+		case "--changed", "--project", "--units", "--fuel", "--engine", "--out", "--function", "--receipt":
 			i++
 			if i == len(args) || args[i] == "" || strings.HasPrefix(args[i], "-") {
 				return o, usage("missing option value")
 			}
 			v := args[i]
 			switch arg {
+			case "--changed":
+				o.Changed = v
 			case "--project":
 				o.Project = v
 			case "--units":
@@ -150,7 +153,7 @@ func parse(args []string) (Options, *core.Diagnostic) {
 		}
 	}
 	allowed := map[string]string{
-		"--fuel": " run test ", "--engine": " run test ", "--units": " link ", "--project": " link check compile run test ", "--out": " link compile ir fmt verify replay ",
+		"--changed": " build ", "--fuel": " run test ", "--engine": " run test ", "--units": " link ", "--project": " link check compile run test ", "--out": " link compile ir fmt verify replay ",
 		"--function": " verify audit replay compare ", "--receipt": " audit ", "--check": " fmt ",
 	}
 	for flag, commands := range allowed {
@@ -223,7 +226,7 @@ func Main(args []string, in io.Reader, out, errout io.Writer) int {
 
 func Dispatch(o Options) Report {
 	r := New(o.Command)
-	if o.Command == "project" || o.Project != "" {
+	if o.Command == "build" || o.Command == "test" && strings.HasSuffix(o.File, ".eidrap") || o.Command == "project" || o.Project != "" {
 		return project(o, r)
 	}
 	if o.Command == "link" {

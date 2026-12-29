@@ -7,7 +7,7 @@ from switch_version import switch, select as activate
 
 WIN = sys.platform == 'win32'
 EXT = '.exe' if WIN else ''
-OLD, NEW = '0.10.0-alpha.1', '0.11.0-alpha.1'
+OLD, NEW = '0.11.0-alpha.1', '0.12.0-alpha.1'
 def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -123,6 +123,10 @@ def exercise(root, oldbin, newbin):
     run('compile',shop,'--out',shop_image)
     run('verify',shop,'--function','invoice.charge','--out',guarded)
     run(shop,'invoice.charge',guarded,audit=True)
+    for unit in Path('examples/studio').iterdir():
+        shutil.copyfile(unit,data/unit.name)
+    studio_image=data/'budget.eib'
+    subprocess.run([tool().resolve(),'compile','budget.eidra','--project','studio.eidrap'],cwd=data,check=True,capture_output=True,timeout=30)
     decision=root/'decision.eidra'
     decision.write_text('edition 1;fn main()->Int{return match(okInt(7),.ok(x)->x,.err(e)->1/0);}')
     decision_image=root/'decision.eib'
@@ -145,8 +149,11 @@ def exercise(root, oldbin, newbin):
     prior=root/'old-consumer.receipt.json'
     run('verify',queue,'--function','routing.review','--out',prior)
     assert sha(prior)==sha(projected)
-    run(shop,'invoice.charge',guarded,rc=1,audit=True)
-    run('verify',shop,'--function','invoice.charge',rc=3)
+    run(shop,'invoice.charge',guarded,audit=True)
+    old_guard=root/'old-guard.receipt.json'
+    run('verify',shop,'--function','invoice.charge','--out',old_guard)
+    assert sha(old_guard)==sha(guarded)
+    assert json.loads(run('run',studio_image,'--json'))['data']['value']==5750
     assert json.loads(run('run',shop_image,'--json'))['data']['value']==99
     assert run('run',decision_image)==b'7'
 
@@ -168,7 +175,7 @@ def exercise(root, oldbin, newbin):
             output,rss=measure(cmd)
             if label=='inventory': assert int(output)==sum(sizes)
             stats[label].append(rss)
-    print(json.dumps(dict(platform=sys.platform,old=OLD,new=NEW,upgrade='passed',rollback='passed',sizes=sizes,peakBytes=stats,oldImage=sha(image),collectImage=sha(fold),decisionImage=sha(decision_image),outcomeReceipt=sha(tagged),consumerReceipt=sha(projected),guardedReceipt=sha(guarded),queueImage=sha(queue_image),receipt=sha(proof))))
+    print(json.dumps(dict(platform=sys.platform,old=OLD,new=NEW,upgrade='passed',rollback='passed',sizes=sizes,peakBytes=stats,oldImage=sha(image),collectImage=sha(fold),decisionImage=sha(decision_image),outcomeReceipt=sha(tagged),consumerReceipt=sha(projected),guardedReceipt=sha(guarded),studioImage=sha(studio_image),queueImage=sha(queue_image),receipt=sha(proof))))
 
 if __name__=='__main__':
     if not __debug__: raise RuntimeError('Assertions required')

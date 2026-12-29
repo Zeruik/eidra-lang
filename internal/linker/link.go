@@ -57,6 +57,7 @@ func HasImports(src string) bool {
 func Link(entry string, texts map[string]string) (*Program, *Issue) {
 	p := &Program{}
 	state := map[string]int{}
+	var path []string
 	public := map[string]map[string]bool{}
 	deps := map[string]map[string]bool{}
 	var out strings.Builder
@@ -72,6 +73,8 @@ func Link(entry string, texts map[string]string) (*Program, *Issue) {
 			return bad(core.Span{}, "invalid unit name or graph budget exceeded")
 		}
 		state[name] = 1
+		path = append(path, name)
+		defer func() { path = path[:len(path)-1] }()
 		deps[name] = map[string]bool{}
 		t, d := core.Lex(src, false)
 		if d != nil {
@@ -101,7 +104,7 @@ func Link(entry string, texts map[string]string) (*Program, *Issue) {
 				return bad(loc, "duplicate import "+dep)
 			}
 			if state[dep] == 1 {
-				return bad(loc, "import cycle through "+dep)
+				return bad(loc, "import cycle: "+strings.Join(append(path, dep), " -> "))
 			}
 			if _, ok := texts[dep]; !ok {
 				return fail(core.Error("E1601", "link", loc, "missing unit %s.eidra", dep).Suggest("Open the sibling in the editor or explicitly list it in --units."))

@@ -83,7 +83,15 @@ func compile(o Options, r Report, p *core.Program) Report {
 		"obligations": obligations(p), "proof": "not-run", "tests": "not-run", "receipt": nil,
 	}
 	sidecar, _ := json.MarshalIndent(manifest, "", "  ")
-	if d := safe.Pair(o.Out, raw, o.Out+".build.json", append(sidecar, '\n')); d != nil {
+	sidecar = append(sidecar, '\n')
+	if o.Command == "build" && ordinary(o.Out) && ordinary(o.Out+".build.json") {
+		before, d := safe.Read(o.Out, len(raw))
+		meta, e := safe.Read(o.Out+".build.json", len(sidecar))
+		if d == nil && e == nil && before == string(raw) && meta == string(sidecar) {
+			return r.OK("unchanged", "compiler", "identical output pair\n", manifest)
+		}
+	}
+	if d := safe.Pair(o.Out, raw, o.Out+".build.json", sidecar); d != nil {
 		return r.Failure(d, 2)
 	}
 	return r.OK("compiled", "compiler", fmt.Sprintf("compiled %d bytes (includes source) + build manifest\n", len(raw)), manifest)

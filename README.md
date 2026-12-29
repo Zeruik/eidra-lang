@@ -1,12 +1,29 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.11.0-alpha.1
+# Eidra Language · 0.12.0-alpha.1
 
 **Define what must hold. Build what can be checked.**
 
 Eidra is a small, offline programming language with checked arithmetic, named contracts, a reference interpreter and a portable bytecode VM. The finite checker can show where a contract fails and emit a receipt for independent replay. No API key or model is needed.
 
 Eidra 是面向人和编程助手的离线语言实验。源码可以直接解释，也可以编译成可移植字节码。失败时可以定位到具体契约，把反例生成回归用例，再用独立程序复核新证书。
+
+## Multi-entry workflow · 多入口工程
+
+In [examples/studio](examples/studio) run the following with trusted 0.12 tools.
+
+```sh
+eidra project studio.eidrap --json
+eidra test studio.eidrap --engine ref
+eidra test studio.eidrap --engine vm
+eidra build studio.eidrap
+eidra build studio.eidrap --changed rates
+eidra run budget.eidra --project studio.eidrap
+```
+
+The three sessions round separately to 2, 3 and 5 quarter-hour blocks. The bill is 5,750 cents. The [project guide](docs/PROJECTS.md) covers API visibility, selection and reproducibility. Only use trusted project directories. Module visibility provides no sandbox.
+
+录音棚示例把工时和费用拆成两个入口。修改 rates 后只需重建费用入口。修改 minutes 后两个入口都要重建。请列出全部改动单元，不能确定时运行完整构建。项目检查、运行测试与有限证书的含义不同。
 
 ## Guarded calls · 提前返回与跨模块契约
 

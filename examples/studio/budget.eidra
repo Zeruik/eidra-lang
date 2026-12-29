@@ -1,0 +1,9 @@
+edition 1;
+import rates;
+fn main() -> Int {
+    return rates.fee(16, false) + rates.fee(45, true) + rates.fee(61, false);
+}
+test charges {
+    assert weekend: rates.fee(45, true) == 2250;
+    assert empty: rates.fee(0, false) == 0;
+}

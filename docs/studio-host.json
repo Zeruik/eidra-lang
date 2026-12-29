@@ -1,0 +1,35 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "budget.eidra",
+      "E1601"
+    ],
+    [
+      "budget.eidra",
+      "clean"
+    ],
+    "jump fee",
+    "jump blocks",
+    "jump blocks",
+    [
+      "budget.eidra",
+      "E1600"
+    ],
+    [
+      "timesheet.eidra",
+      "E1600"
+    ],
+    [
+      "budget.eidra",
+      "clean"
+    ],
+    [
+      "timesheet.eidra",
+      "clean"
+    ],
+    "jump blocks"
+  ],
+  "activationMs": 301,
+  "success": true
+}

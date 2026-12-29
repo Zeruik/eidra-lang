@@ -1,3 +1,9 @@
+# 0.12.0-alpha.1 · TechABJ
+
+[Studio](../examples/studio) · [Editor evidence](studio-host.json) · [Project rules](PROJECTS.md)
+
+The Windows CLI and VS Code 1.135.0 reported the same cycle and recovered after repair. The CLI checked shared test fuel, blocked incomplete and conflicting builds, confirmed old VM compatibility, and selected a single entry for the rate-only edit. During integration an earlier build with identical source but a different tool version caused E3002. Version-qualified filenames fixed this without overwriting old outputs. Static checks and example tests add no proof rule.
+
 # 0.12.0-dev.1 · local development
 
 [Project guide](PROJECTS.md) · [Catering](../examples/catering) · [VS Code host](project-host.json)

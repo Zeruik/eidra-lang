@@ -1,0 +1,9 @@
+edition 1;
+import minutes;
+fn main() -> Int {
+    return minutes.blocks(16) + minutes.blocks(45) + minutes.blocks(61);
+}
+test round {
+    assert partial: minutes.blocks(16) == 2;
+    assert exact: minutes.blocks(45) == 3;
+}

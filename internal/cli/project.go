@@ -22,7 +22,11 @@ func ordinary(name string) bool {
 // root's reachable graph is passed to that handler.
 func project(o Options, r Report) Report {
 	manifest := o.Project
-	if o.Command == "project" {
+	all := o.Command == "project" || o.Command == "build" || o.Command == "test" && strings.HasSuffix(o.File, ".eidrap")
+	if all {
+		if manifest != "" {
+			return r.Failure(usage("unexpected --project with manifest input"), 2)
+		}
 		manifest = o.File
 	}
 	base, ok := strings.CutSuffix(manifest, ".eidrap")
@@ -51,7 +55,7 @@ func project(o Options, r Report) Report {
 		}
 	}
 	target, source := strings.CutSuffix(o.File, ".eidra")
-	if len(roots) == 0 || o.Command != "project" && (!source || roles[target] != "entry") {
+	if len(roots) == 0 || !all && (!source || roles[target] != "entry") {
 		return r.Failure(usage("select a declared entry NAME.eidra"), 2)
 	}
 	texts := map[string]string{}
@@ -68,7 +72,8 @@ func project(o Options, r Report) Report {
 		texts[name] = text
 		left -= len(text)
 	}
-	var chosen *linker.Program
+	graphs := map[string]*linker.Program{}
+	affected := map[string][]string{}
 	var plain strings.Builder
 	used := map[string]bool{}
 	reports := []map[string]any{}
@@ -88,11 +93,10 @@ func project(o Options, r Report) Report {
 		if f := graph.AST.ByName["main"]; f == nil || len(f.Params) > 0 || f.Test {
 			return r.Failure(core.Error("E3102", "entry", core.Span{}, "%s requires main()", entry), 1)
 		}
-		if entry == target {
-			chosen = graph
-		}
+		graphs[entry] = graph
 		for _, u := range graph.Units {
 			used[u.Name] = true
+			affected[u.Name] = append(affected[u.Name], entry)
 		}
 		digest := core.Digest(graph.Source)
 		fmt.Fprintf(&plain, "%s checked (%d units) %s\n", entry, len(graph.Units), digest)
@@ -104,8 +108,12 @@ func project(o Options, r Report) Report {
 		}
 	}
 	if o.Command == "project" {
-		return r.OK("checked", "static", plain.String(), map[string]any{"schema": "eidra.project/1", "manifestSha256": core.Digest(raw), "entries": reports})
+		return r.OK("checked", "static", plain.String(), map[string]any{"schema": "eidra.project/1", "manifestSha256": core.Digest(raw), "entries": reports, "affectedEntries": affected})
 	}
+	if all {
+		return projectBatch(o, r, roots, graphs, affected, texts)
+	}
+	chosen := graphs[target]
 	r.Digest = core.Digest(chosen.Source)
 	if o.Command == "link" {
 		if !strings.HasSuffix(o.Out, ".eidra") {
@@ -116,7 +124,9 @@ func project(o Options, r Report) Report {
 		}
 		return r.OK("linked", "static", "linked "+r.Digest+"\n", map[string]any{"schema": "eidra.link/1", "units": chosen.Units})
 	}
-	result := handlers[o.Command](o, r, chosen.AST)
+	return locateResult(handlers[o.Command](o, r, chosen.AST), target, chosen, texts)
+}
+func locateResult(result Report, target string, chosen *linker.Program, texts map[string]string) Report {
 	if d := result.Diagnostic; d != nil && d.Span.End > d.Span.Start {
 		if unit, loc := chosen.Locate(d.Span); unit != "" {
 			d.Span = loc
@@ -126,4 +136,64 @@ func project(o Options, r Report) Report {
 		}
 	}
 	return result
+}
+
+// Batch builds never trust old artifacts. A selection describes requested
+// work, not a claim about which files actually changed.
+func projectBatch(o Options, r Report, roots []string, graphs map[string]*linker.Program, affected map[string][]string, texts map[string]string) Report {
+	selected := map[string]bool{}
+	if o.Changed != "" {
+		seen := map[string]bool{}
+		for _, unit := range strings.Split(o.Changed, ",") {
+			if seen[unit] || len(affected[unit]) == 0 {
+				return r.Failure(usage("expected distinct declared units in --changed"), 2)
+			}
+			seen[unit] = true
+			for _, entry := range affected[unit] {
+				selected[entry] = true
+			}
+		}
+	}
+	var results []map[string]any
+	var summary strings.Builder
+	opts := o
+	for _, entry := range roots {
+		if o.Changed != "" && !selected[entry] {
+			continue
+		}
+		graph := graphs[entry]
+		item := New(o.Command)
+		item.Digest = core.Digest(graph.Source)
+		opts.File = entry + ".eidra"
+		if o.Command == "test" {
+			if opts.Fuel <= 0 {
+				r.Data = map[string]any{"entry": entry, "completed": results}
+				return r.Failure(core.Error("E3103", "limit", core.Span{}, "project fuel exhausted before %s", entry), 1)
+			}
+			item = execute(opts, item, graph.AST)
+		} else {
+			opts.Out = entry + "-" + core.Version + "-" + item.Digest + ".eib"
+			item = compile(opts, item, graph.AST)
+		}
+		if item.Exit != 0 {
+			item = locateResult(item, entry, graph, texts)
+			item.Plain = summary.String() + entry + " failed\n" + item.Plain
+			item.Data = map[string]any{"entry": entry, "completed": results, "location": item.Data}
+			return item
+		}
+		row := map[string]any{"entry": entry, "sourceSha256": item.Digest, "report": item.Data}
+		if o.Command == "test" {
+			opts.Fuel -= item.Data.(map[string]any)["steps"].(int)
+			fmt.Fprintf(&summary, "%s %s", entry, item.Plain)
+		} else {
+			row["image"] = opts.Out
+			row["status"] = item.Status
+			fmt.Fprintf(&summary, "%s %s %s\n", entry, item.Status, opts.Out)
+		}
+		results = append(results, row)
+	}
+	if o.Command == "test" {
+		return r.OK("tested", "examples", summary.String(), map[string]any{"entries": results, "steps": o.Fuel - opts.Fuel})
+	}
+	return r.OK("compiled", "compiler", summary.String(), map[string]any{"entries": results, "selection": o.Changed})
 }

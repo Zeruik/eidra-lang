@@ -1,0 +1,12 @@
+edition 1;
+import minutes;
+expose fee;
+module rates {
+    fn unitPrice(peak: Bool) -> Int {
+        if peak { return 750; }
+        return 500;
+    }
+    fn fee(duration: Int in 0..180, peak: Bool) -> Int {
+        return minutes.blocks(duration) * unitPrice(peak);
+    }
+}

@@ -1,0 +1,8 @@
+edition 1;
+expose blocks;
+module minutes {
+    fn blocks(duration: Int in 0..180) -> Int
+    ensures enough: result * 15 >= duration;
+    ensures least: (result - 1) * 15 < duration;
+    { return (duration + 14) / 15; }
+}
