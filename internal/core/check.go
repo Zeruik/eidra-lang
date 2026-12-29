@@ -6,6 +6,7 @@ import (
 )
 
 type checker struct {
+	roles *roleGraph
 	loops int
 	p     *Program
 	f     *Func
@@ -17,13 +18,15 @@ func Check(p *Program) (d *Diagnostic) {
 	defer catch(&d)
 	p.Refs = append([]Reference(nil), p.TypeRefs...)
 	p.Projections = nil
+	p.RoleInstances = nil
+	var roles roleGraph
 	for _, f := range p.Functions {
 		if Builtin(f.Name) {
 			return Error("E1202", "names", f.NameLoc, "reserved builtin %s", f.Name)
 		}
 		f.Slots = nil
 		f.FirstMatch = Span{}
-		c := checker{p: p, f: f, names: map[string]Binding{}, ids: map[string]bool{}}
+		c := checker{roles: &roles, p: p, f: f, names: map[string]Binding{}, ids: map[string]bool{}}
 		c.functionRef(f.NameLoc, f)
 		for _, loc := range f.RoleRefs {
 			p.Refs = append(p.Refs, Reference{loc, f.RoleRefs[0], "T", "T: opaque distinct integer role", AliasScope, false})
@@ -48,7 +51,7 @@ func Check(p *Program) (d *Diagnostic) {
 			return Error("E1300", "type", f.NameLoc, "missing return in %s", f.Key()).Suggest("Return a value on every path.")
 		}
 	}
-	return nil
+	return roles.finish(p)
 }
 
 // Extension calls can be shadowed by existing declarations.

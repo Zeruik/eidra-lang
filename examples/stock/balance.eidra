@@ -1,0 +1,16 @@
+edition 1;
+import readings;
+import shelf;
+import booked;
+import damage;
+expose free;
+module balance {
+    fn free(start: Int, end: Int, reserved: Int, lost: Int) -> IntResult {
+        try total = readings.current(shelf.checked(start), shelf.checked(end));
+        try held = readings.current(booked.checked(0), booked.checked(reserved));
+        try broken = readings.current(damage.checked(0), damage.checked(lost));
+        let left = shelf.units(total) - booked.units(held) - damage.units(broken);
+        if left < 0 { fail "overallocated"; }
+        succeed left;
+    }
+}

@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	Version       = "0.21.0-dev.2"
+	Version       = "0.21.0-dev.3"
 	Edition       = 1
 	MaxSource     = 256 << 10
 	MaxTokens     = 24000
@@ -194,13 +194,14 @@ type Reference struct {
 	Function            bool
 }
 type Program struct {
-	Aliases     []*Alias
-	TypeRefs    []Reference
-	Projections []Projection
-	Source      string
-	Functions   []*Func
-	ByName      map[string]*Func
-	Refs        []Reference
+	RoleInstances []RoleInstance
+	Aliases       []*Alias
+	TypeRefs      []Reference
+	Projections   []Projection
+	Source        string
+	Functions     []*Func
+	ByName        map[string]*Func
+	Refs          []Reference
 }
 
 func Analyze(source string) (*Program, *Diagnostic) {

@@ -1,0 +1,11 @@
+edition 1;
+import balance;
+fn main() -> Int {
+    return valueOr(balance.free(20, 16, 5, 2), 0);
+}
+test shipping {
+    assert available: main() == 9;
+    assert order: errorCode(balance.free(3, 2, -1, -1)) == "booked";
+    assert losses: errorCode(balance.free(3, 2, 1, -1)) == "damage";
+    assert excess: errorCode(balance.free(3, 2, 2, 1)) == "overallocated";
+}

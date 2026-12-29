@@ -1,5 +1,7 @@
 # Eidra core · edition 1
 
+[Static role instances](ROLE-INSTANCES.md) defines per-entry propagation and its dev.3 limit.
+
 [One opaque role parameter](ROLE-PARAMETER.md) specifies the development-only function binder, inference and representation.
 
 [Direct role lists](ROLE-LISTS.md) extend eligible elements in the development tree. Prior list restrictions describe the earlier tools.

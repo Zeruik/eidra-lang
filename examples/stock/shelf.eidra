@@ -1,0 +1,13 @@
+edition 1;
+expose count;
+expose checked;
+expose units;
+module shelf {
+    export type Count = distinct Int;
+    fn count(n: Int) -> Count { return wrap(-> Count, n); }
+    fn checked(n: Int) -> Result<Count> {
+        if n < 0 { fail "shelf"; }
+        succeed count(n);
+    }
+    fn units(n: Count) -> Int { return unwrap(-> Count, n); }
+}

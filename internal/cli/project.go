@@ -103,6 +103,12 @@ func project(o Options, r Report) Report {
 		digest := core.Digest(graph.Source)
 		fmt.Fprintf(&plain, "%s checked (%d units) %s\n", entry, len(graph.Units), digest)
 		reports = append(reports, map[string]any{"entry": entry, "sourceSha256": digest, "units": graph.Units})
+		if len(graph.AST.RoleInstances) > 0 {
+			reports[len(reports)-1]["roleInstances"] = graph.AST.RoleInstances
+			for _, inst := range graph.AST.RoleInstances {
+				fmt.Fprintf(&plain, "  %s<T = %s>\n", inst.Function, inst.Role)
+			}
+		}
 	}
 	for _, name := range names {
 		if !used[name] {

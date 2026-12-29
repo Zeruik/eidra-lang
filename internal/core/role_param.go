@@ -64,6 +64,7 @@ func (c *checker) roleCall(e *Expr, f *Func) Type {
 		require(e.Args[i].Loc, got, b.Type.bindRole(r))
 	}
 	// The declaration stays abstract, including when two uses share an AST.
+	c.roles.call(c.f.Key(), f.Key(), r, e.NameLoc)
 	view := *f
 	view.RoleRefs = nil
 	view.Params = append([]Binding(nil), f.Params...)

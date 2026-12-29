@@ -1,0 +1,28 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "balance.eidra",
+      "E1601"
+    ],
+    [
+      "balance.eidra",
+      "clean"
+    ],
+    "definition and hover current",
+    "definition and hover current",
+    "definition and hover current",
+    [
+      "balance.eidra",
+      "E1301"
+    ],
+    [
+      "balance.eidra",
+      "clean"
+    ],
+    "definition and hover current",
+    "free proof_unknown"
+  ],
+  "activationMs": 363,
+  "success": true
+}

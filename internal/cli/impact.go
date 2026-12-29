@@ -145,6 +145,9 @@ func impact(o Options, r Report, roots, names []string, roles, texts map[string]
 		old := graphs[entry]
 		prev := core.Digest(old.Source)
 		row := map[string]any{"entry": entry, "before": prev, "beforeGraph": edges(old)}
+		if len(old.AST.RoleInstances) > 0 {
+			row["beforeRoleInstances"] = old.AST.RoleInstances
+		}
 		rows = append(rows, row)
 		if err != nil {
 			file := err.Unit
@@ -169,6 +172,9 @@ func impact(o Options, r Report, roots, names []string, roles, texts map[string]
 			providers[u.Name] = g
 		}
 		row["afterGraph"] = edges(g)
+		if len(old.AST.RoleInstances)+len(g.AST.RoleInstances) > 0 {
+			row["afterRoleInstances"] = append([]core.RoleInstance{}, g.AST.RoleInstances...)
+		}
 		raw := bytecode.Encode(g.Source, bytecode.Assemble(ir.Lower(g.AST)))
 		digest := core.Digest(g.Source)
 		evidence := "replay-required"

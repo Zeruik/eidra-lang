@@ -82,6 +82,9 @@ func compile(o Options, r Report, p *core.Program) Report {
 		"bytes": len(raw), "flags": []string{"contracts-on", "embed-source", "no-optimization"},
 		"obligations": obligations(p), "proof": "not-run", "tests": "not-run", "receipt": nil,
 	}
+	if len(p.RoleInstances) > 0 {
+		manifest["roleInstances"] = p.RoleInstances
+	}
 	sidecar, _ := json.MarshalIndent(manifest, "", "  ")
 	sidecar = append(sidecar, '\n')
 	if o.Command == "build" && ordinary(o.Out) && ordinary(o.Out+".build.json") {

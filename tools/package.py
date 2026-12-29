@@ -8,7 +8,7 @@ def digest(data):
 if sys.argv[1:] != ["--verified-inputs"]:
     raise SystemExit("Use python3 -I -B tools/reproduce.py to build and verify the inputs first")
 verified = json.load(sys.stdin)
-version="0.21.0-dev.2"
+version="0.21.0-dev.3"
 root = Path(".local")/("release-"+version)
 root.mkdir(parents=True,exist_ok=True)
 if not __debug__: raise SystemExit("Package validation requires assertions")

@@ -1,3 +1,7 @@
+# 0.21.0-dev.3 · [Static role instances](ROLE-INSTANCES.md)
+
+Local candidate only. Multi-entry stock allocation, transitive instance accounting and replacement reports. Windows and WSL2 Linux tested with portable binaries, Windows VS Code tested. Separate Linux host, Linux IDE and release packaging outstanding.
+
 # 0.21.0-dev.2 · [Shared role functions](ROLE-PARAMETER.md)
 
 Local development checkpoint. Windows and WSL2 Ubuntu CLI, Windows VS Code. Separate Linux host and Linux editor pending. No assets or tag.

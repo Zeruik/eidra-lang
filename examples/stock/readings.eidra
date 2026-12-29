@@ -1,0 +1,14 @@
+edition 1;
+expose current;
+module readings {
+    fn choose<T: role>(values: List<T>) -> Result<T> {
+        if len(values) == 0 { fail "missing"; }
+        succeed values[len(values) - 1];
+    }
+
+    fn current<T: role>(base: Result<T>, correction: Result<T>) -> Result<T> {
+        try first = base;
+        try last = correction;
+        return choose([first, last]);
+    }
+}

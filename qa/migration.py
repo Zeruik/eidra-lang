@@ -7,7 +7,7 @@ from switch_version import switch, select as activate
 
 WIN = sys.platform == 'win32'
 EXT = '.exe' if WIN else ''
-OLD, NEW = '0.20.0-alpha.1', '0.21.0-dev.2'
+OLD, NEW = '0.20.0-alpha.1', '0.21.0-dev.3'
 def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
@@ -84,6 +84,7 @@ def exercise(root, oldbin, newbin):
     rebuilt=root/'rebuilt.eib'
     run('compile',stock,'--out',rebuilt)
     assert sha(rebuilt)==sha(fold)
+    assert json.loads(proof.read_bytes())['schema']=='eidra.receipt/1'
     run(src,'normalize',proof,audit=True)
     assert json.loads(run('inspect',image,'--json'))['data']['executed'] is False
     run('compile',src,'--out',image,rc=2)

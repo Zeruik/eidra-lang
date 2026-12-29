@@ -1,0 +1,11 @@
+edition 1;
+import readings;
+import shelf;
+fn main() -> Int {
+    let old = shelf.count(20);
+    let latest = readings.current(shelf.checked(20), shelf.checked(16));
+    return shelf.units(valueOr(latest, old));
+}
+test snapshot {
+    assert stock: main() == 16;
+}

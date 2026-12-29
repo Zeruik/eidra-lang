@@ -1,6 +1,8 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.21.0-dev.2
+# Eidra Language · 0.21.0-dev.3
+
+[Static role instances / 静态角色实例](docs/ROLE-INSTANCES.md) · [Stock allocation / 库存分配](examples/stock)
 
 [Shared role functions / 受限角色参数](docs/ROLE-PARAMETER.md) · [Closing / 退瓶补录](examples/closing)
 
