@@ -93,65 +93,77 @@ func apiDiff(before, after map[string]*core.Func) []apiDelta {
 	return result
 }
 
-// Compare a checked provider in isolation before checking each frozen consumer.
-// No replacement text or bytecode is written to the caller's directory.
+// Stage every mapping before linking any consumer. User order never selects a winner.
 func impact(o Options, r Report, roots, names []string, roles, texts map[string]string, graphs map[string]*linker.Program, affected map[string][]string, left int) Report {
-	name, file, ok := strings.Cut(o.Replace, "=")
-	if !ok || roles[name] != "library" || !linker.Name(file) || roles[file] != "" || !ordinary(file+".eidra") {
-		return r.Failure(usage("expected --replace declaredLibrary=unusedSiblingName"), 2)
-	}
-	src, d := safe.Read(file+".eidra", left+len(texts[name]))
-	if d != nil {
-		return r.Failure(d, 2)
+	plan := map[string]string{}
+	taken := map[string]bool{}
+	for _, pair := range strings.Split(o.Replace, ",") {
+		n, file, ok := strings.Cut(pair, "=")
+		if !ok || roles[n] != "library" || !linker.Name(file) || roles[file] != "" {
+			return r.Failure(usage("expected --replace library=unusedSiblingName[,library=unusedSiblingName]"), 2)
+		}
+		if plan[n] != "" || taken[file] {
+			return r.Failure(usage("duplicate replacement library or candidate in "+pair), 2)
+		}
+		plan[n] = file
+		taken[file] = true
+		left += len(texts[n])
 	}
 	allowed := map[string]string{}
-	for n, role := range roles {
-		if role == "library" {
-			allowed[n] = texts[n]
+	var selected []string
+	for _, n := range names {
+		if roles[n] != "library" {
+			continue
+		}
+		allowed[n] = texts[n]
+		if file := plan[n]; file != "" {
+			if !ordinary(file + ".eidra") {
+				return r.Failure(usage("expected ordinary sibling "+file+".eidra"), 2)
+			}
+			src, d := safe.Read(file+".eidra", left)
+			if d != nil {
+				return r.Failure(d, 2)
+			}
+			allowed[n] = src
+			left -= len(src)
+			selected = append(selected, n)
 		}
 	}
-	allowed[name] = src
-	probe := roots[0]
-	allowed[probe] = "edition 1; import " + name + "; fn main() -> Int { return 0; }"
-	provider, issue := linker.Link(probe, allowed)
-	delete(allowed, probe)
-	if issue != nil {
-		r.Plain = "replacement via " + issue.Unit + "\n"
-		r.Data = map[string]string{"unit": issue.Unit, "candidate": file, "behavior": "unknown"}
-		return r.Failure(issue.D, 1)
-	}
-	before, oldImports := apiSurface(graphs[affected[name][0]], name)
-	after, newImports := apiSurface(provider, name)
-	changes := apiDiff(before, after)
-	var plain strings.Builder
-	fmt.Fprintf(&plain, "%s imports %v -> %v | behavior unknown\n", name, oldImports, newImports)
-	for _, v := range changes {
-		fmt.Fprintf(&plain, "%s: %s\n  old %s\n  new %s\n", v.Symbol, strings.Join(v.Changes, ", "), v.Before, v.After)
-	}
+	var plain, details strings.Builder
 	rows := []map[string]any{}
-	used := map[string]bool{}
+	providers := map[string]*linker.Program{}
 	var first *core.Diagnostic
+	data := map[string]any{"schema": "eidra.impact/2", "behavior": "unknown", "proof": "not-run"}
 	for _, entry := range roots {
 		allowed[entry] = texts[entry]
 		g, err := linker.Link(entry, allowed)
 		delete(allowed, entry)
-		prev := core.Digest(graphs[entry].Source)
-		row := map[string]any{"entry": entry, "before": prev}
+		old := graphs[entry]
+		prev := core.Digest(old.Source)
+		row := map[string]any{"entry": entry, "before": prev, "beforeGraph": edges(old)}
 		rows = append(rows, row)
 		if err != nil {
+			file := err.Unit
+			if plan[file] != "" {
+				file = plan[file]
+			}
 			if first == nil {
 				first = err.D
+				data["unit"] = err.Unit
+				data["file"] = file + ".eidra"
 			}
 			row["unit"] = err.Unit
+			row["file"] = file + ".eidra"
 			row["diagnostic"] = err.D
 			row["status"] = "rejected"
 			row["evidence"] = "unavailable"
-			fmt.Fprintf(&plain, "%s rejected via %s: %s %s\n", entry, err.Unit, err.D.Code, err.D.Message)
+			fmt.Fprintf(&details, "%s rejected via %s.eidra: %s %s\n", entry, file, err.D.Code, err.D.Message)
 			continue
 		}
 		for _, u := range g.Units {
-			used[u.Name] = true
+			providers[u.Name] = g
 		}
+		row["afterGraph"] = edges(g)
 		raw := bytecode.Encode(g.Source, bytecode.Assemble(ir.Lower(g.AST)))
 		digest := core.Digest(g.Source)
 		evidence := "replay-required"
@@ -162,21 +174,109 @@ func impact(o Options, r Report, roots, names []string, roles, texts map[string]
 		row["after"] = digest
 		row["artifactSha256"] = core.Digest(string(raw))
 		row["evidence"] = evidence
-		fmt.Fprintf(&plain, "%s compiled | evidence %s\n", entry, evidence)
+		fmt.Fprintf(&details, "%s compiled | evidence %s | linked %s\n", entry, evidence, strings.Join(unitNames(g), ", "))
 	}
 	if first == nil {
 		for _, n := range names {
-			if !used[n] {
+			if providers[n] == nil {
 				first = usage("unreachable library " + n)
 				break
 			}
 		}
 	}
-	data := map[string]any{"schema": "eidra.impact/1", "library": name, "candidate": file, "beforeImports": oldImports, "afterImports": newImports, "changes": changes, "entries": rows, "behavior": "unknown", "proof": "not-run"}
-	r.Plain = plain.String()
+	libraries := []map[string]any{}
+	for _, name := range selected {
+		file := plan[name]
+		old := graphs[affected[name][0]]
+		before, oldImports := apiSurface(old, name)
+		item := map[string]any{"library": name, "candidate": file, "beforeImports": oldImports, "sourceSha256": core.Digest(allowed[name])}
+		libraries = append(libraries, item)
+		provider := providers[name]
+		// On consumer failure salvage typed interface differences when possible.
+		if provider == nil {
+			probe := roots[0]
+			allowed[probe] = "edition 1; import " + name + "; fn main() -> Int { return 0; }"
+			provider, _ = linker.Link(probe, allowed)
+			delete(allowed, probe)
+		}
+		if provider == nil {
+			item["surface"] = "unavailable"
+			fmt.Fprintf(&plain, "%s interface unavailable\n", name)
+			continue
+		}
+		after, newImports := apiSurface(provider, name)
+		changes := apiDiff(before, after)
+		contracts := contractDiff(old, provider, before, after)
+		item["afterImports"] = newImports
+		item["changes"] = changes
+		item["contractEdits"] = contracts
+		fmt.Fprintf(&plain, "%s imports %v -> %v | contract edits %v\n", name, oldImports, newImports, contracts)
+		for _, v := range changes {
+			fmt.Fprintf(&plain, "%s: %s\n  old %s\n  new %s\n", v.Symbol, strings.Join(v.Changes, ", "), v.Before, v.After)
+		}
+	}
+	if len(libraries) == 1 {
+		data["schema"] = "eidra.impact/1"
+		for k, v := range libraries[0] {
+			data[k] = v
+		}
+	} else {
+		data["libraries"] = libraries
+	}
+	data["entries"] = rows
+	data["accepted"] = first == nil
+	r.Plain = plain.String() + details.String() + "behavior unknown | proof not run\n"
 	r.Data = data
 	if first != nil {
 		return r.Failure(first, 1)
 	}
 	return r.OK("compiled", "compiler", r.Plain, data)
+}
+
+func edges(g *linker.Program) map[string][]string {
+	result := map[string][]string{}
+	for _, u := range g.Units {
+		result[u.Name] = u.Imports
+	}
+	return result
+}
+func unitNames(g *linker.Program) []string {
+	var names []string
+	for _, u := range g.Units {
+		names = append(names, u.Name)
+	}
+	return names
+}
+
+// Clause identity is scoped to a retained public function. Include kind and
+// order so moving a condition across a boundary cannot disappear.
+func clauseTokens(src string, clauses []core.Clause) []string {
+	var out []string
+	for _, c := range clauses {
+		tokens, d := core.Lex(src[c.Loc.Start:c.Loc.End], false)
+		if d != nil {
+			return []string{src[c.Loc.Start:c.Loc.End]}
+		}
+		for _, t := range tokens {
+			out = append(out, t.Raw)
+		}
+	}
+	return out
+}
+func contractDiff(old, next *linker.Program, before, after map[string]*core.Func) []string {
+	edits := []string{}
+	for key, a := range before {
+		b := after[key]
+		if b == nil {
+			continue
+		}
+		if !slices.Equal(clauseTokens(old.Source, a.Requires), clauseTokens(next.Source, b.Requires)) {
+			edits = append(edits, key+" requires")
+		}
+		if !slices.Equal(clauseTokens(old.Source, a.Ensures), clauseTokens(next.Source, b.Ensures)) {
+			edits = append(edits, key+" ensures")
+		}
+	}
+	slices.Sort(edits)
+	return edits
 }

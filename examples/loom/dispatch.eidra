@@ -1,0 +1,7 @@
+edition 1;
+import bundles;
+fn main() -> Int { return bundles.pairs(110); }
+test batch {
+    assert short: bundles.pairs(109) == 1;
+    assert exact: bundles.pairs(110) == 2;
+}

@@ -1,0 +1,15 @@
+edition 1;
+import trim;
+expose cut;
+expose count;
+module cloth {
+    fn count(cm: Int in 0..100) -> Int
+    ensures fits: result * 25 <= cm;
+    ensures maximal: (result + 1) * 25 > cm;
+    { return cm / 25; }
+    fn cut(length: Int) -> Record(pieces: Int, leftover: Int) {
+        let cm = trim.usable(length);
+        let n = count(cm);
+        return record(pieces: n, leftover: cm - n * 25);
+    }
+}

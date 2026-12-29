@@ -1,0 +1,4 @@
+edition 1;
+import trim;
+fn main() -> Int { return trim.usable(110); }
+test allowance { assert ends: trim.usable(110) == 100; }

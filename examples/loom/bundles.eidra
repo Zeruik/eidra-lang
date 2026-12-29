@@ -1,0 +1,6 @@
+edition 1;
+import cloth;
+import trim;
+module bundles {
+    fn pairs(length: Int) -> Int { return cloth.cut(trim.usable(length)) / 2; }
+}

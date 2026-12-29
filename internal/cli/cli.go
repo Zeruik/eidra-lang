@@ -22,7 +22,7 @@ Usage: eidra COMMAND [OPTIONS] FILE
   fmt           preview, --check or --out FILE.eidra
   check         resolve names and types
   build         build NAME.eidrap [--changed a,b] (new entry images only)
-  project       project NAME.eidrap [--replace library=trial] | use --project NAME.eidrap with check, compile, link, run or test
+  project       project NAME.eidrap [--replace lib=trial,lib2=trial2] | use --project NAME.eidrap with check, compile, link, run or test
   link          link ENTRY.eidra --units a,b --out FILE.eidra
   inspect       validate an EIB image without running it
   compile       write an EIB image and a build manifest

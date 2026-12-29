@@ -1,0 +1,4 @@
+edition 1;
+module trim {
+    fn usable(length: Int) -> Int { return length - 10; }
+}

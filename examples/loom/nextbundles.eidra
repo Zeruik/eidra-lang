@@ -1,0 +1,5 @@
+edition 1;
+import cloth;
+module bundles {
+    fn pairs(length: Int) -> Int { return cloth.cut(length).pieces / 2; }
+}

@@ -1,0 +1,9 @@
+edition 1;
+expose cut;
+expose count;
+module cloth {
+    fn count(cm: Int in 0..100) -> Int
+    ensures fits: result * 25 <= cm;
+    { return cm / 25; }
+    fn cut(cm: Int) -> Int { return count(cm); }
+}
