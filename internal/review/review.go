@@ -80,7 +80,10 @@ func outline(p *core.Program) map[string]string {
 					clause("assert", s.ID, here, s.Value)
 				}
 				child := here
-				if s.Op == "if" || s.Op == "while" {
+				if s.Op == "for" {
+					x = []any{x, s.Binding.Name, s.Traversal.Position.Name}
+				}
+				if s.Op == "if" || s.Op == "while" || s.Op == "for" {
 					child = hash([]string{here, s.Op, hash(x)})
 				}
 				for _, c := range s.Invariants {

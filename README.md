@@ -1,6 +1,8 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.14.0-alpha.1
+# Eidra Language · 0.15.0-dev.1
+
+[Snapshot traversal / 有界快照遍历](docs/TRAVERSAL.md) · Development only
 
 [Bounded nested records / 有界嵌套记录](docs/NESTED.md) · [Timetable / 时刻表](examples/timetable) · [Module aliases / 模块类型别名](docs/ALIASES.md)
 

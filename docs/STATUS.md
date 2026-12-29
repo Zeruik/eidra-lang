@@ -1,3 +1,7 @@
+# Snapshot traversal · 0.15.0-dev.1
+
+[Semantics and reproduction](TRAVERSAL.md) · [Editor evidence](traverse-host.json). Windows development run matched the manual 0.14 implementation and direct rate table for the six-row manifest and 27 boundary cases. The old gallery project rebuilt identically. An omitted increment failed the runtime invariant. No new finite profile. No release tag for this development step.
+
 # Module aliases and nested records · 0.14.0-alpha.1 candidate
 
 [Gallery](ALIASES.md) · [Windows editor](aliases-host.json). Development checks covered independent rail calculations, both engines, stale evidence, ambiguous and private names, and an intentionally wrong perimeter. The earlier nested-only results below apply to that snapshot.

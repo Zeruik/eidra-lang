@@ -98,3 +98,19 @@ func TestAliasSurface(t *testing.T) {
 		}
 	}
 }
+
+func TestTraversalChangesContractContext(t *testing.T) {
+	parse := func(items string) *core.Program {
+		return checked(t, "edition 1; fn main()->Int{for x,i in "+items+" invariant bounded:i<=1;{assert ok:x>0;} return 0;}")
+	}
+	changes := Diff(parse("[1]"), parse("[1,2]"))
+	flagged := 0
+	for _, d := range changes {
+		if d.Review {
+			flagged++
+		}
+	}
+	if flagged != 2 {
+		t.Fatal(changes)
+	}
+}

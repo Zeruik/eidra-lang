@@ -1,0 +1,14 @@
+edition 1;
+module parcels {
+    export type Parcel = Record(zone: Text, grams: Int);
+    fn manifest() -> List<Parcel> {
+        return [
+            record(zone: "A", grams: 250),
+            record(zone: "B", grams: 251),
+            record(zone: "A", grams: 0),
+            record(zone: "C", grams: 400),
+            record(zone: "A", grams: 1001),
+            record(zone: "B", grams: 1000)
+        ];
+    }
+}

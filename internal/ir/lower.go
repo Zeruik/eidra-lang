@@ -107,6 +107,35 @@ func (b *builder) body(ss []*core.Stmt) {
 			b.mark(no, s.Loc)
 			b.body(s.Else)
 			b.mark(done, s.Loc)
+		case "for":
+			head, end := b.label(), b.label()
+			src, pos := s.Traversal.Snapshot, s.Traversal.Position.Slot
+			t, at := s.Value.Type, s.Loc
+			b.expr(s.Value)
+			b.add("store", t, src, "", at)
+			b.add("literal", core.Int, 0, "0", at)
+			b.add("store", core.Int, pos, "", at)
+			b.mark(head, at)
+			b.add("tick", "", 0, "", at)
+			for _, c := range s.Invariants {
+				b.contract("invariant", c)
+			}
+			b.add("load", core.Int, pos, "", at)
+			b.add("load", t, src, "", at)
+			b.add("builtin", core.Int, 1, "len", at)
+			b.add("binary", core.Bool, 0, "<", at)
+			b.add("branchFalse", core.Bool, end, "", at)
+			b.add("load", t, src, "", at)
+			b.add("load", core.Int, pos, "", at)
+			b.add("binary", s.Binding.Type, 0, "index", at)
+			b.add("store", s.Binding.Type, s.Binding.Slot, "", at)
+			b.body(s.Then)
+			b.add("load", core.Int, pos, "", at)
+			b.add("literal", core.Int, 0, "1", at)
+			b.add("binary", core.Int, 0, "+", at)
+			b.add("store", core.Int, pos, "", at)
+			b.add("jump", "", head, "", at)
+			b.mark(end, at)
 		case "while":
 			head, end := b.label(), b.label()
 			measure := b.f.Measures

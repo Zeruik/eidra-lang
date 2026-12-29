@@ -89,6 +89,22 @@ func (fr *frame) body(ss []*core.Stmt) bool {
 			if fr.body(branch) {
 				return true
 			}
+		case "for":
+			rows := fr.eval(s.Value).L
+			for pos := 0; ; pos++ {
+				fr.b.Tick(s.Loc)
+				fr.slots[s.Traversal.Position.Slot] = value.Int(int64(pos))
+				for _, c := range s.Invariants {
+					value.Check("invariant", fr.f.Obligation(c.ID), fr.eval(c.Value), c.Loc)
+				}
+				if pos == len(rows) {
+					break
+				}
+				fr.slots[s.Binding.Slot] = rows[pos]
+				if fr.body(s.Then) {
+					return true
+				}
+			}
 		case "while":
 			prev := int64(-1)
 			for {

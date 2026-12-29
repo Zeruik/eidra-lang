@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	Version       = "0.14.0-alpha.1"
+	Version       = "0.15.0-dev.1"
 	Edition       = 1
 	MaxSource     = 256 << 10
 	MaxTokens     = 24000
@@ -134,7 +134,12 @@ type Clause struct {
 	Loc   Span
 	Value *Expr
 }
+type Traversal struct {
+	Position Binding
+	Snapshot int
+}
 type Stmt struct {
+	Traversal  *Traversal
 	Op         string
 	Loc        Span
 	Binding    Binding

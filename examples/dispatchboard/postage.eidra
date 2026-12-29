@@ -1,0 +1,28 @@
+edition 1;
+import parcels;
+expose quote;
+module postage {
+    type Band = Record(zone: Text, ceiling: Int, cents: Int);
+    fn rates() -> List<Band> {
+        return [
+            record(zone: "A", ceiling: 250, cents: 180),
+            record(zone: "B", ceiling: 250, cents: 230),
+            record(zone: "A", ceiling: 1000, cents: 320),
+            record(zone: "B", ceiling: 1000, cents: 490)
+        ];
+    }
+    fn quote(parcel: parcels.Parcel) -> IntResult
+    ensures positive: valueOr(result, 1) > 0;
+    {
+        if parcel.grams <= 0 { return errInt("weight"); }
+        var known = false;
+        for band in rates() {
+            if band.zone == parcel.zone {
+                set known = true;
+                if parcel.grams <= band.ceiling { return okInt(band.cents); }
+            }
+        }
+        if known { return errInt("oversize"); }
+        return errInt("zone");
+    }
+}

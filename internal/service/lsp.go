@@ -258,7 +258,7 @@ func (s *session) lsp(r request) (any, *rpcError) {
 			return aliases, nil
 		}
 		items := []M{}
-		for _, word := range []string{"fn", "task", "module", "let", "var", "set", "if", "else", "while", "assert", "return", "requires", "ensures", "invariant", "decreases", "test", "show", "len", "text", "push", "split", "parseInt", "foldBy", "collect", "match", "record", "Record", "IntResult", "readInt", "okInt", "errInt", "isOk", "errorCode", "valueOr", "Int", "Text", "Bool", "List"} {
+		for _, word := range []string{"fn", "task", "module", "let", "var", "set", "if", "else", "while", "for", "in", "assert", "return", "requires", "ensures", "invariant", "decreases", "test", "show", "len", "text", "push", "split", "parseInt", "foldBy", "collect", "match", "record", "Record", "IntResult", "readInt", "okInt", "errInt", "isOk", "errorCode", "valueOr", "Int", "Text", "Bool", "List"} {
 			items = append(items, M{"label": word, "kind": 14})
 		}
 		if d.p != nil {

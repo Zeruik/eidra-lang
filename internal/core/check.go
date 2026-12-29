@@ -166,6 +166,34 @@ func (c *checker) block(stmts []*Stmt) bool {
 			require(s.Value.Loc, c.expr(s.Value, false), Bool)
 			a, b := c.block(s.Then), c.block(s.Else)
 			returns = a && b
+		case "for":
+			t := c.expr(s.Value, false)
+			if t == Text || t.Item() == "" {
+				panic(Error("E1323", "type", s.Value.Loc, "for expects a List, found %s", t))
+			}
+			if len(c.f.Slots)+3 > MaxSlots {
+				panic(Error("E1204", "names", s.Binding.Loc, "traversal requires three local slots"))
+			}
+			loop := s.Traversal
+			loop.Snapshot = len(c.f.Slots)
+			c.f.Slots = append(c.f.Slots, t)
+			index := &loop.Position
+			if index.Name != "" {
+				c.bind(index)
+			} else {
+				index.Slot = len(c.f.Slots)
+				c.f.Slots = append(c.f.Slots, Int)
+			}
+			for _, r := range s.Invariants {
+				c.clause(r)
+			}
+			s.Binding.Type = t.Item()
+			c.bind(&s.Binding)
+			c.block(s.Then)
+			delete(c.names, s.Binding.Name)
+			if index.Name != "" {
+				delete(c.names, index.Name)
+			}
 		case "while":
 			require(s.Value.Loc, c.expr(s.Value, false), Bool)
 			for _, r := range s.Invariants {

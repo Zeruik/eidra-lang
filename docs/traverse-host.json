@@ -1,0 +1,43 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "board.eidra",
+      "E1601"
+    ],
+    [
+      "board.eidra",
+      "clean"
+    ],
+    "definition and hover parcel",
+    "definition and hover row",
+    "definition and hover quote",
+    [
+      "board.eidra",
+      "E1323"
+    ],
+    [
+      "board.eidra",
+      "clean"
+    ],
+    [
+      "board.eidra",
+      "E1303"
+    ],
+    [
+      "board.eidra",
+      "clean"
+    ],
+    [
+      "board.eidra",
+      "E1205"
+    ],
+    [
+      "board.eidra",
+      "clean"
+    ],
+    "definition and hover parcel"
+  ],
+  "activationMs": 557,
+  "success": true
+}

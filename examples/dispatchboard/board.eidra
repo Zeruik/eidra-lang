@@ -1,0 +1,28 @@
+edition 1;
+import parcels;
+import postage;
+
+task main() -> Record(accepted: Int, cents: Int, rejected: Int) {
+    var accepted = 0;
+    var rejected = 0;
+    var cents = 0;
+    for parcel, row in parcels.manifest()
+    invariant accounted: accepted + rejected == row;
+    {
+        let fee = postage.quote(parcel);
+        if isOk(fee) {
+            set cents = cents + valueOr(fee, 0);
+            set accepted = accepted + 1;
+        } else {
+            show "row " + text(row + 1) + " " + errorCode(fee);
+            set rejected = rejected + 1;
+        }
+    }
+    return record(accepted: accepted, rejected: rejected, cents: cents);
+}
+
+test bands {
+    assert inclusive: valueOr(postage.quote(record(grams: 250, zone: "A")), 0) == 180;
+    assert above: valueOr(postage.quote(record(grams: 251, zone: "A")), 0) == 320;
+    assert priority: errorCode(postage.quote(record(grams: 0, zone: "C"))) == "weight";
+}

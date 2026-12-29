@@ -223,6 +223,25 @@ func (p *parser) block() []*Stmt {
 func (p *parser) statement() *Stmt {
 	t := p.here()
 	s := &Stmt{Op: t.Kind}
+	if t.Kind == "name" && t.Raw == "for" {
+		p.i++
+		s.Op = "for"
+		item := p.need("name")
+		s.Binding = Binding{Name: item.Raw, Loc: item.Loc}
+		s.Traversal = &Traversal{Position: Binding{Type: Int}}
+		if p.match(",") {
+			id := p.need("name")
+			s.Traversal.Position = Binding{Name: id.Raw, Loc: id.Loc, Type: Int}
+		}
+		p.need("in")
+		s.Value = p.expr(1)
+		for p.match("invariant") {
+			s.Invariants = append(s.Invariants, p.clause())
+		}
+		s.Then = p.block()
+		s.Loc = t.Loc.To(p.prev())
+		return s
+	}
 	switch t.Kind {
 	case "let", "var", "set":
 		p.i++
