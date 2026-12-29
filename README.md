@@ -1,12 +1,12 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.22.0-dev.3
+# Eidra Language · 0.22.0-alpha.1
 
-[Independent business expectations / 独立业务预期与回执重验](docs/REVIEW-CASES.md) · [Six examples / 六项入库预期](examples/receiving/desk.cases)
+[0.22 evaluation preview / 个人评估预览](docs/PREVIEW-022.md) · [Independent business expectations / 独立业务预期与回执重验](docs/REVIEW-CASES.md) · [Six examples / 六项入库预期](examples/receiving/desk.cases)
 
-[Finite selector receipts / 有限选择器回执](docs/FINITE-SELECTOR.md) · [Receiving / 入库修订](examples/receiving) · Development only / 开发检查点
+[Finite selector receipts / 有限选择器回执](docs/FINITE-SELECTOR.md) · [Receiving / 入库修订](examples/receiving)
 
-[Postconditions for opaque roles / 不透明角色后置条件](docs/ROLE-LAWS.md) · [Packing corrections / 装箱修订](examples/packing) · Development only / 开发检查点
+[Postconditions for opaque roles / 不透明角色后置条件](docs/ROLE-LAWS.md) · [Packing corrections / 装箱修订](examples/packing)
 
 [Static role instances / 静态角色实例](docs/ROLE-INSTANCES.md) · [Stock allocation / 库存分配](examples/stock)
 

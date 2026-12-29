@@ -62,15 +62,18 @@ with tempfile.TemporaryDirectory(dir='.local',prefix='desk-') as tmp:
                 assert 'excludedByFirstFalse' not in after['selectorDetail']
                 assert rows['lockedBoxes']['diagnostic']['obligation']=='policy.reconcile#keep'
                 assert rows['lockedBoxes']['location']['unit']=='policy'
+                assert rows['lockedBoxes']['diagnostic']['start']==dict(line=10,column=13)
             if label=='private':
                 assert rows['applyUpdate']['diagnostic']['obligation']=='policy.reconcile#revise'
+                assert rows['applyUpdate']['diagnostic']['start']==dict(line=11,column=13)
             if label=='weakened':
                 assert finite['admissible']==24 and finite['status']=='proved-in-subset'
                 assert e['impact']['contractEdits']==['policy.reconcile ensures']
                 assert rows['lockedBoxes']['actual']=='"cartons_high"'
                 assert rows['lockedCards']['actual']=='"inserts_low"'
                 assert rows['lockedCards']['diagnostic']['code']=='E3105'
-                assert rows['lockedBoxes']['diagnostic']['start']['line']==3
+                for key in ('lockedBoxes','lockedCards'):
+                    assert rows[key]['diagnostic']['start']==dict(line=3,column=4)
             if not rc:
                 assert all(x['status']=='matched' for x in rows.values())
         print(label,finite['status'],finite['visited'],e['baselineReceiptOnCandidate'],digest,flush=True)

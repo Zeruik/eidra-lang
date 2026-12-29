@@ -1,3 +1,5 @@
+# [0.22.0-alpha.1](PREVIEW-022.md) · Generic laws, finite selectors and independent caller examples
+
 # 0.22.0-dev.2 · [Finite selector receipts](FINITE-SELECTOR.md)
 
 Development source only. Adds one abstract table over two checked inputs with independently reconstructed rows. Public 0.21 remains unchanged. The runtime-only findings below still apply to list laws and unsupported generic functions.
