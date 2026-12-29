@@ -1,31 +1,30 @@
-name: Eidra publish verified inventory contracts
+name: Eidra Linux project download acceptance
 on:
   push:
     branches: [stage-eidra-0.20.0-alpha.1]
 permissions:
   contents: read
 jobs:
-  release:
+  test:
     if: github.repository == 'Zeruik/eidra-lang'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
+    timeout-minutes: 10
     steps:
-      - name: Check tested assets and public tag
+      - name: Install and check public release
         shell: bash
         run: |
           set -euo pipefail
-          git init -q .
-          git fetch -q --no-tags --depth=1 https://github.com/Zeruik/eidra-lang.git "$GITHUB_SHA"
-          git checkout -q --detach "$GITHUB_SHA"
-          sha256sum --check --strict files.sha256
-          (cd upload && sha256sum -c SHA256SUMS)
-          test "$(git ls-remote https://github.com/Zeruik/eidra-lang.git refs/tags/v0.20.0-alpha.1 | cut -f1)" = "b65c2002bb4ef49e7bdf43dba7a967f76c112453"
-          git fetch -q --no-tags --depth=1 https://github.com/Zeruik/eidra-lang.git d295ca6220ab3711562c288fae954accb5aae5b5
-          git diff --exit-code FETCH_HEAD HEAD -- upload files.sha256 notes.md
-      - name: Publish prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create v0.20.0-alpha.1 --repo Zeruik/eidra-lang --verify-tag --prerelease --latest=false --title 'Eidra 0.20.0-alpha.1' --notes-file notes.md upload/*
+          curl -fsSL --retry 2 https://github.com/Zeruik/eidra-lang/releases/download/v0.20.0-alpha.1/eidra-0.20.0-alpha.1-linux-amd64.tar.gz -o new.tgz
+          echo 'b50ac996d4502b6767440f31cb961fe42352bc373bb6dd08573e32a56f24c02a  new.tgz' | sha256sum -c
+          mkdir new
+          tar xzf new.tgz -C new
+          cd new
+          sha256sum --quiet -c MANIFEST.sha256
+          mkdir .local
+          bin/eidra version
+          curl -q -fsSL --proto '=https' --max-time 100 https://github.com/Zeruik/eidra-lang/releases/download/v0.19.0-alpha.1/eidra-0.19.0-alpha.1-linux-amd64.tar.gz -o ../old.tgz
+          echo '2404668bdbd76f5022388d2c9f260963e65f603516bd805bf9379c3e42c91a4e  ../old.tgz' | sha256sum -c
+          mkdir ../old
+          tar xzf ../old.tgz -C ../old
+          python3 -I -B qa/ledger_compat.py ../old/bin bin
+          python3 -I -B qa/journal.py bin
