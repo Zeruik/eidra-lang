@@ -1,3 +1,7 @@
+# 0.21.0-alpha.1 · [Evaluation candidate](PREVIEW-021.md)
+
+Combines the three checkpoints below. Development evidence describes its original build only. Match SOURCE_COMMIT, the release digests and package manifest before evaluation.
+
 # 0.21.0-dev.3 · [Static role instances](ROLE-INSTANCES.md)
 
 Local candidate only. Multi-entry stock allocation, transitive instance accounting and replacement reports. Windows and WSL2 Linux tested with portable binaries, Windows VS Code tested. Separate Linux host, Linux IDE and release packaging outstanding.

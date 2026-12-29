@@ -3,7 +3,9 @@ from pathlib import Path
 import hashlib,itertools,json,os,re,subprocess,sys,tempfile
 
 if not __debug__: raise SystemExit("Assertions required")
-new,prior=[Path(t).resolve()/('eidra.exe' if os.name=='nt' else 'eidra') for t in sys.argv[1:]]
+new,prior=[None if x=='--current-only' else Path(x).resolve()/('eidra.exe' if os.name=='nt' else 'eidra') for x in sys.argv[1:]]
+if new is None: raise SystemExit('Current bin directory required')
+if prior is None: print('Explicit current-only run. Skipping intermediate dev compatibility.')
 with tempfile.TemporaryDirectory(dir='.local',prefix='结算 ') as tmp:
     root=Path(tmp)
     def cli(*args,rc=0,exe=new):
@@ -31,8 +33,8 @@ with tempfile.TemporaryDirectory(dir='.local',prefix='结算 ') as tmp:
     r,image=pair()
     assert r['value']==expected
     saved=image.read_bytes()
-    assert cli('check',desk.name,'--project',m,exe=prior,rc=1)['diagnostic']['code']=='E1100'
-    assert cli('run',image.name,exe=prior,rc=1)['diagnostic']['code']=='E3200'
+    if prior is not None: assert cli('check',desk.name,'--project',m,exe=prior,rc=1)['diagnostic']['code']=='E1100'
+    if prior is not None: assert cli('run',image.name,exe=prior,rc=1)['diagnostic']['code']=='E3200'
     cli('link',desk.name,'--project',m,'--out','joined.eidra')
     for fn in ('batch.close','batch.append','settle.refund'):
         proof=cli('verify','joined.eidra','--function',fn,rc=3)
@@ -78,7 +80,7 @@ with tempfile.TemporaryDirectory(dir='.local',prefix='结算 ') as tmp:
     caller.write_bytes(dual)
     other,large=pair()
     assert other==r
-    assert cli('run',large.name,exe=prior)['data']['value']==expected
+    if prior is not None: assert cli('run',large.name,exe=prior)['data']['value']==expected
     print('shared/duplicated source bytes',len(generic)+len(code),len(duplicate)+len(dual),'image bytes',len(saved),large.stat().st_size,'steps',r['steps'],'charge',r['allocationCharge'])
     values=['0','1','11','12','500','501','-1','bad','01','']
     grid=list(itertools.product(values,repeat=2))

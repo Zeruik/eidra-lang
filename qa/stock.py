@@ -2,7 +2,9 @@
 import hashlib,json,os,subprocess,sys,tempfile
 from pathlib import Path
 if not __debug__: raise RuntimeError('Assertions required')
-new,prior=[Path(x).resolve()/('eidra.exe' if os.name=='nt' else 'eidra') for x in sys.argv[1:]]
+new,prior=[None if x=='--current-only' else Path(x).resolve()/('eidra.exe' if os.name=='nt' else 'eidra') for x in sys.argv[1:]]
+if new is None: raise SystemExit('Current bin directory required')
+if prior is None: print('Explicit current-only run. Skipping intermediate dev compatibility.')
 m='stock.eidrap'
 with tempfile.TemporaryDirectory(dir='.local',prefix='盘点 ') as td:
     root=Path(td)
@@ -34,7 +36,7 @@ with tempfile.TemporaryDirectory(dir='.local',prefix='盘点 ') as td:
         (root/f.name).write_bytes(f.read_bytes())
     stock=['booked','damage','shelf']
     expected=[16-5-2,16]
-    old=rows('build',exe=prior)
+    if prior is not None: old=rows('build',exe=prior)
     project=rows('project')
     base=rows('build')
     saved=list(map(image,base))
@@ -42,7 +44,7 @@ with tempfile.TemporaryDirectory(dir='.local',prefix='盘点 ') as td:
     for i,roles in enumerate([stock,['shelf']]):
         instances=[dict(function='readings.'+f,role=r+'.Count') for f in ('choose','current') for r in roles]
         assert project[i]['roleInstances']==instances==base[i]['report']['roleInstances']
-        assert image(old[i])==saved[i] and run(old[i])==run(old[i],prior)
+        if prior is not None: assert image(old[i])==saved[i] and run(old[i])==run(old[i],prior)
         budget.append(check(base[i],expected[i]))
     print('images',[hashlib.sha256(x).hexdigest() for x in saved],'budget',[(v['steps'],v['allocationCharge']) for v in budget],flush=True)
     for eng in ('ref','vm'): cli('test',m,'--engine',eng)

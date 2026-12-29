@@ -1,12 +1,12 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.21.0-dev.3
+# Eidra Language · 0.21.0-alpha.1
 
 [Static role instances / 静态角色实例](docs/ROLE-INSTANCES.md) · [Stock allocation / 库存分配](examples/stock)
 
 [Shared role functions / 受限角色参数](docs/ROLE-PARAMETER.md) · [Closing / 退瓶补录](examples/closing)
 
-[Direct role lists / 独立角色列表](docs/ROLE-LISTS.md) · [Return depot / 退瓶核算](examples/returnsbin) · Development only / 开发检查点
+[Direct role lists / 独立角色列表](docs/ROLE-LISTS.md) · [Return depot / 退瓶核算](examples/returnsbin) · [Evaluation preview / 评估预览](docs/PREVIEW-021.md)
 
 [Caller contracts and dependency review / 库存构造契约与依赖审查](docs/JOURNAL.md) · [Example / 示例](examples/journal)
 
