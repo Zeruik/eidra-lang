@@ -1,0 +1,30 @@
+edition 1;
+import table;
+module rules {
+    export type Decision = Record(item: table.Issue, quantity: table.Issue, width: table.Issue, units: Int);
+
+    fn inspect(cells: List<table.Cell>, start: Int, stop: Int, taken: Bool) -> Decision
+    requires valid: start >= 0 && start < stop && stop <= len(cells);
+    ensures located: result.item.row == cells[start].row;
+    ensures admitted: (result.units > 0) == (result.item.code == "" && result.quantity.code == "" && result.width.code == "");
+    {
+        let first = cells[start];
+        var item = table.at(first, "");
+        if first.value == "" { set item = table.at(first, "name"); }
+        if taken { set item = table.at(first, "duplicate"); }
+        var quantity = table.missing(first);
+        var units = 0;
+        if stop > start + 1 {
+            let cell = cells[start + 1];
+            let parsed = readInt(cell.value);
+            set units = valueOr(parsed, 0);
+            set quantity = table.at(cell, "");
+            if !isOk(parsed) { set quantity = table.at(cell, "integer"); }
+            if isOk(parsed) && (units < 1 || units > 999) { set quantity = table.at(cell, "range"); }
+        }
+        var width = table.at(first, "");
+        if stop > start + 2 { set width = table.at(cells[start + 2], "extra"); }
+        if item.code != "" || quantity.code != "" || width.code != "" { set units = 0; }
+        return record(item: item, quantity: quantity, width: width, units: units);
+    }
+}

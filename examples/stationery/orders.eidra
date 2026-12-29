@@ -1,0 +1,19 @@
+edition 1;
+import intake;
+import table;
+
+fn audit(source: Text) -> intake.Report {
+    try rows = intake.review(source);
+    succeed rows;
+}
+
+fn main() -> intake.Report {
+    return audit("\"笔🌠\n蓝\",3\r\n夹,x\n夹,2\n\"笔🌠\n蓝\",1\n纸\n盒,2,3\n尺,0\n墨,9");
+}
+
+test recovery {
+    let data = main();
+    assert caught: match(data, .ok(rows) -> rows[3].code == "duplicate" && rows[3].row == 4, .err(c) -> false);
+    assert repaired: match(data, .ok(rows) -> rows[1].field == 2 && rows[2].code == "" && rows[7].code == "", .err(c) -> false);
+    assert fatal: errorCode(audit("夹,x\n\"坏")) == "csv_unclosed";
+}

@@ -1,0 +1,14 @@
+edition 1;
+module exhibit {
+    export type Item = Record(number: Int, title: Text, room: Text, year: Int);
+    fn parse(number: Int, row: Text) -> Result<Item>
+    ensures numbered: match(result, .ok(item) -> item.number == number, .err(reason) -> reason != "");
+    {
+        try fields = csvFields(row);
+        if len(fields) != 3 { fail "columns"; }
+        if fields[0] == "" { fail "title"; }
+        try year = readInt(fields[2]);
+        if year < 1 || year > 9999 { fail "year"; }
+        succeed record(number: number, title: fields[0], room: fields[1], year: year);
+    }
+}

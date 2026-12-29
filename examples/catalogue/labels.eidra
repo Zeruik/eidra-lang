@@ -1,0 +1,9 @@
+edition 1;
+import exhibit;
+module labels {
+    fn exportRow(index: Int, item: exhibit.Item) -> Result<Text>
+    requires sequence: index == item.number;
+    {
+        return csvLine([item.title, item.room, text(item.year)]);
+    }
+}

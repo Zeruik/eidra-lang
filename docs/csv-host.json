@@ -1,0 +1,43 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "register.eidra",
+      "E1601"
+    ],
+    [
+      "register.eidra",
+      "clean"
+    ],
+    "definition and hover rows",
+    "definition and hover parse",
+    "CSV completions",
+    [
+      "register.eidra",
+      "E1301"
+    ],
+    [
+      "register.eidra",
+      "clean"
+    ],
+    [
+      "register.eidra",
+      "E1327"
+    ],
+    [
+      "register.eidra",
+      "clean"
+    ],
+    [
+      "register.eidra",
+      "E1328"
+    ],
+    [
+      "register.eidra",
+      "clean"
+    ],
+    "definition and hover parse"
+  ],
+  "activationMs": 512,
+  "success": true
+}

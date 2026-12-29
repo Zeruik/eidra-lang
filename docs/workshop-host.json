@@ -1,0 +1,41 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "checkout.eidra",
+      "E1601"
+    ],
+    [
+      "checkout.eidra",
+      "clean"
+    ],
+    "ledger.audit",
+    {
+      "name": "pending",
+      "count": 8,
+      "output": "R2 C2 @17 integer - enter an integer\nR4 C1 @23 duplicate - item already accepted\nR4 C2 @35 range - use 1..999\nR4 C3 @37 extra - remove extra fields\nR5 C1 @43 name - enter item\nR5 C2 @44 integer - enter an integer\nR5 C3 @48 extra - remove extra fields\nR6 C2 @55 missing - add quantity\nAccepted 3/7 | units 9 | issues 8\n"
+    },
+    [
+      "checkout.eidra",
+      "E1301"
+    ],
+    [
+      "checkout.eidra",
+      "clean"
+    ],
+    "shipment.repaired",
+    {
+      "name": "repaired",
+      "count": 0,
+      "output": "Accepted 7/7 | units 29 | issues 0\n"
+    },
+    "proof_unknown",
+    "carton.decode",
+    [
+      "manifest.eidra",
+      "clean"
+    ]
+  ],
+  "activationMs": 1137,
+  "success": true
+}

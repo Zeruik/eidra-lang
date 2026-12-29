@@ -1,3 +1,19 @@
+# 0.17.0-alpha.1
+
+[Preview guide and limits](PREVIEW-017.md). Earlier development results below describe their own snapshots.
+
+# Order workshop · 0.17.0-dev.2
+
+[Order repair](WORKSHOP.md) · [VS Code](workshop-host.json). Source-only addition on top of 8ad24d2. Windows used the ddfa87f binaries with this example. Both engines agreed on eight issues before repair and zero after, with accepted units rising from 9 to 29. A 64-row invalid batch emitted 192 ordered issues. The earlier package evidence covers the runtime only. No new release.
+
+# Positioned CSV · 0.17.0-dev.2
+
+[Recovery and limits](RECOVERY.md) · [VS Code](recovery-host.json). A prior invalid quantity must not reserve a name. The two engines and the project test detect that mutation. Development checkpoint, no new proof profile.
+
+# In-memory CSV · 0.17.0-dev.1
+
+[Semantics and reproduction](CSV.md) · [VS Code](csv-host.json). The catalogue tests quoted multilingual text, first-error precedence and column fidelity. A swapped-column mutant keeps the row count but fails on both engines. CSV remains outside finite verification. Development only.
+
 # Typed and batch outcomes · 0.16.0-alpha.1
 
 [Ordered batch semantics](BATCH.md) · [Editor](batch-host.json). Of 100 two-carton combinations, eight succeeded and 92 gave the expected first error. Replacing every SKU with INK preserves 165 cents but fails the identity test. The 0.16 development restriction on list payloads is superseded. No new witness profile.

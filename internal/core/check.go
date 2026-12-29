@@ -51,7 +51,17 @@ type signature struct {
 	args []Type
 }
 
+const CSVCell Type = "Record(end:Int,field:Int,offset:Int,row:Int,value:Text)"
+const CSVTable Type = "Result<List<" + CSVCell + ">>"
+const CSVParts Type = "Result<List<Text>>"
+const CSVIssue Type = "Record(code:Text,field:Int,offset:Int,row:Int)"
+
 var extensions = map[string]signature{
+	"csvTable":  {CSVTable, []Type{Text}},
+	"csvRows":   {CSVParts, []Type{Text}},
+	"csvFields": {CSVParts, []Type{Text}},
+	"csvIssue":  {CSVIssue, []Type{Text}},
+	"csvLine":   {"Result<Text>", []Type{List(Text)}},
 	"parseInt":  {List(Int), []Type{Text}},
 	"split":     {List(Text), []Type{Text, Text}},
 	"readInt":   {IntResult, []Type{Text}},

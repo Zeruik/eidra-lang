@@ -1,0 +1,31 @@
+edition 1;
+import table;
+import stock;
+module intake {
+    export type Report = Result<List<table.Issue>>;
+    fn review(source: Text) -> Report {
+        try cells = csvTable(source);
+        let starts = table.starts(cells);
+        if len(starts) == 0 { fail "empty"; }
+        if len(starts) > 64 { fail "batch"; }
+        var stop = len(cells);
+        if len(starts) > 1 { set stop = starts[1]; }
+        var decisions = [stock.check(cells, 0, stop)];
+        for start, i in starts {
+            if i == 0 { continue; }
+            set stop = len(cells);
+            if i + 1 < len(starts) { set stop = starts[i + 1]; }
+            var issue = stock.check(cells, start, stop);
+            if issue.code == "" {
+                for prior, j in decisions {
+                    if prior.code == "" && cells[starts[j]].value == cells[start].value {
+                        set issue = table.at(cells[start], "duplicate");
+                        break;
+                    }
+                }
+            }
+            set decisions = push(decisions, issue);
+        }
+        succeed decisions;
+    }
+}

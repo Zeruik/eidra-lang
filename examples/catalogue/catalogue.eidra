@@ -1,0 +1,20 @@
+edition 1;
+import register;
+import labels;
+
+fn normalize(source: Text) -> Result<List<Text>> {
+    try items = register.load(source);
+    return gather(-> labels.exportRow, items);
+}
+
+fn main() -> Result<List<Text>> {
+    return normalize("\"桥, 影\",North,2024\r\n\"灯\"\"塔\",,2025\n\"星🌠\n图\",East,2026");
+}
+
+test fidelity {
+    let data = register.load("\"桥, 影\",North,2024");
+    assert title: match(data, .ok(entries) -> entries[0].title == "桥, 影", .err(code) -> false);
+    assert first: errorCode(register.load("x,y,zero\n\"bad")) == "csv_unclosed";
+    let fault = csvIssue("🌠,a\r\n桥,\"光\"尾");
+    assert located: fault.code == "csv_tail" && fault.row == 2 && fault.field == 2 && fault.offset == 10;
+}

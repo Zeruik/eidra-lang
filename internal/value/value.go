@@ -342,6 +342,12 @@ func (b *Budget) Builtin(loc core.Span, name string, args []Value) Value {
 			}
 		}
 		return Value{T: core.List(core.Int)}
+	case "$csvTable":
+		return b.csvTable(loc, a.S)
+	case "$csvRows", "$csvFields", "$csvIssue":
+		return b.csvRead(loc, name, a.S)
+	case "$csvLine":
+		return b.csvLine(loc, a.L)
 	case "$split":
 		sep := args[1].S
 		if sep == "" {

@@ -1,0 +1,36 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "intake.eidra",
+      "E1601"
+    ],
+    [
+      "intake.eidra",
+      "clean"
+    ],
+    "definition and hover cells",
+    "definition and hover check",
+    "CSV completions",
+    [
+      "intake.eidra",
+      "E1301"
+    ],
+    [
+      "intake.eidra",
+      "clean"
+    ],
+    [
+      "intake.eidra",
+      "E1301"
+    ],
+    [
+      "intake.eidra",
+      "clean"
+    ],
+    "definition and hover starts",
+    "definition and hover check"
+  ],
+  "activationMs": 211,
+  "success": true
+}

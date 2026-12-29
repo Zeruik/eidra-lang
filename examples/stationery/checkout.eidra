@@ -1,0 +1,56 @@
+edition 1;
+import ledger;
+import rules;
+import shipment;
+import table;
+
+fn hint(code: Text) -> Text {
+    if code == "name" { return "enter item"; }
+    if code == "duplicate" { return "item already accepted"; }
+    if code == "integer" { return "enter an integer"; }
+    if code == "range" { return "use 1..999"; }
+    if code == "missing" { return "add quantity"; }
+    if code == "extra" { return "remove extra fields"; }
+    return "check CSV syntax";
+}
+
+task explain(issue: table.Issue) -> Int {
+    if issue.code == "" { return 0; }
+    show "R" + text(issue.row) + " C" + text(issue.field) + " @" + text(issue.offset) + " " + issue.code + " - " + hint(issue.code);
+    return 1;
+}
+
+task main() -> Int {
+    let source = shipment.pending();
+    let resultSet = ledger.audit(source);
+    return match(resultSet, .ok(items) -> printRows(items), .err(reason) -> rejected(source, reason));
+}
+
+task rejected(source: Text, reason: Text) -> Int {
+    let problem = csvIssue(source);
+    if problem.code != "" { return explain(problem); }
+    show "Document rejected - " + reason;
+    return 1;
+}
+
+task printRows(rows: List<rules.Decision>) -> Int {
+    var count = 0;
+    var accepted = 0;
+    var units = 0;
+    for row in rows {
+        set count = count + explain(row.item);
+        set count = count + explain(row.quantity);
+        set count = count + explain(row.width);
+        if row.units > 0 { set accepted = accepted + 1; }
+        set units = units + row.units;
+    }
+    show "Accepted " + text(accepted) + "/" + text(len(rows)) + " | units " + text(units) + " | issues " + text(count);
+    return count;
+}
+
+test isolation {
+    let sample = ledger.audit(shipment.pending());
+    assert corrected: match(sample, .ok(rows) -> rows[1].units == 0 && rows[2].units == 2, .err(code) -> false);
+    assert multiple: match(sample, .ok(rows) -> rows[3].item.code == "duplicate" && rows[3].quantity.code == "range" && rows[3].width.code == "extra", .err(code) -> false);
+    assert after: match(ledger.audit(shipment.repaired()), .ok(rows) -> rows[5].units == 8, .err(code) -> false);
+}

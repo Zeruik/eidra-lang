@@ -1,0 +1,18 @@
+edition 1;
+import table;
+module stock {
+    fn check(cells: List<table.Cell>, start: Int, stop: Int) -> table.Issue
+    requires span: start >= 0 && stop > start && stop <= len(cells);
+    ensures ordered: result.row == cells[start].row;
+    {
+        let item = cells[start];
+        if stop - start == 1 { return table.missing(item); }
+        if stop - start > 2 { return table.at(cells[start + 2], "extra"); }
+        if item.value == "" { return table.at(item, "name"); }
+        let qty = cells[start + 1];
+        let n = readInt(qty.value);
+        if !isOk(n) { return table.at(qty, "integer"); }
+        if valueOr(n, 0) < 1 || valueOr(n, 0) > 999 { return table.at(qty, "range"); }
+        return table.at(item, "");
+    }
+}

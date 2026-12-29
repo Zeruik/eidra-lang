@@ -1,0 +1,30 @@
+edition 1;
+import rules;
+import table;
+module ledger {
+    export type Report = Result<List<rules.Decision>>;
+
+    fn audit(source: Text) -> Report {
+        try cells = csvTable(source);
+        let starts = table.starts(cells);
+        if len(starts) == 0 { fail "empty"; }
+        if len(starts) > 64 { fail "batch"; }
+        var stop = len(cells);
+        if len(starts) > 1 { set stop = starts[1]; }
+        var rows = [rules.inspect(cells, 0, stop, false)];
+        for start, i in starts {
+            if i == 0 { continue; }
+            set stop = len(cells);
+            if i + 1 < len(starts) { set stop = starts[i + 1]; }
+            var taken = false;
+            for prior, j in rows {
+                if prior.units > 0 && cells[starts[j]].value == cells[start].value {
+                    set taken = true;
+                    break;
+                }
+            }
+            set rows = push(rows, rules.inspect(cells, start, stop, taken));
+        }
+        succeed rows;
+    }
+}

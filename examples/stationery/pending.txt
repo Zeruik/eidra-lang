@@ -1,0 +1,9 @@
+R2 C2 @17 integer - enter an integer
+R4 C1 @23 duplicate - item already accepted
+R4 C2 @35 range - use 1..999
+R4 C3 @37 extra - remove extra fields
+R5 C1 @43 name - enter item
+R5 C2 @44 integer - enter an integer
+R5 C3 @48 extra - remove extra fields
+R6 C2 @55 missing - add quantity
+Accepted 3/7 | units 9 | issues 8

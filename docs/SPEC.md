@@ -84,3 +84,7 @@ The guarded profile changes finite admission only. Edition 1 and EIB 1 stay unch
 [Project 1](PROJECTS.md) extends link headers only. The edition 1 execution grammar is unchanged.
 
 See [bounded nested records](NESTED.md) for development limits and compatibility.
+
+## Development · CSV profile 1
+
+[CSV text profile](CSV.md) defines the original four pure, shadowable extensions and limits. Edition 1 and the existing bytecode layout are unchanged. No filesystem capability or proof profile is added. See [positioned cells](RECOVERY.md) for the csvTable extension and total cell bound.

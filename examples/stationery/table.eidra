@@ -1,0 +1,16 @@
+edition 1;
+module table {
+    export type Cell = Record(end: Int, field: Int, offset: Int, row: Int, value: Text);
+    export type Issue = Record(code: Text, field: Int, offset: Int, row: Int);
+    fn at(c: Cell, code: Text) -> Issue {
+        return record(code: code, field: c.field, offset: c.offset, row: c.row);
+    }
+    fn missing(c: Cell) -> Issue {
+        return record(code: "missing", field: c.field + 1, offset: c.end, row: c.row);
+    }
+    fn index(n: Int, c: Cell) -> Int { if c.field != 1 { return -1; } return n - 1; }
+    fn first(n: Int, indexValue: Int) -> Bool { return indexValue >= 0; }
+    fn starts(cells: List<Cell>) -> List<Int> {
+        return collect(-> index, cells, -> first);
+    }
+}

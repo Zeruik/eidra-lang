@@ -1,0 +1,12 @@
+edition 1;
+import exhibit;
+module register {
+    export type Catalogue = Result<List<exhibit.Item>>;
+    fn load(source: Text) -> Catalogue
+    ensures complete: match(result, .ok(items) -> len(items) > 0, .err(reason) -> reason != "");
+    {
+        try rows = csvRows(source);
+        if len(rows) == 0 { fail "empty_document"; }
+        return gather(-> exhibit.parse, rows);
+    }
+}

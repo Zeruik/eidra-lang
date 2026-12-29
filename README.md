@@ -1,6 +1,8 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.16.0-alpha.1
+# Eidra Language · 0.17.0-alpha.1
+
+[Order repair workshop / 订单纠错实验](docs/WORKSHOP.md) · [Recoverable orders / 逐行校验](docs/RECOVERY.md) · [CSV text profile / 表格文本](docs/CSV.md) · [Catalogue / 展品目录](examples/catalogue) · [Evaluation preview / 评估预览](docs/PREVIEW-017.md)
 
 [Typed outcomes / 带类型的结果](docs/TYPED-RESULTS.md) · [Batch outcomes / 整批校验](docs/BATCH.md)
 
