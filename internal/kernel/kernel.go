@@ -106,6 +106,9 @@ func (a *audit) bodyOK(body []*core.Stmt) bool {
 }
 
 func derive(p *core.Program, name string) (rec witness.Receipt, d *core.Diagnostic) {
+	if f := p.ByName[name]; f != nil && f.Generic() {
+		return deriveSelector(p, f)
+	}
 	return deriveTable(p, name, nil)
 }
 func deriveTable(p *core.Program, name string, output *policyTable) (rec witness.Receipt, d *core.Diagnostic) {

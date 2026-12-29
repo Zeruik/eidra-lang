@@ -4,6 +4,7 @@ package witness
 import "encoding/json"
 
 const (
+	SelectorRule = "finite-role-selector/1"
 	Schema       = "eidra.receipt/1"
 	Rule         = "finite-int-bool/1"
 	OutcomeRule  = "finite-int-result/1"
@@ -19,6 +20,10 @@ type Dependency struct {
 	Indices       []int  `json:"indices"`
 }
 
+type Selector struct {
+	Helper   string   `json:"helper"`
+	Alphabet []string `json:"alphabet"`
+}
 type Receipt struct {
 	Schema      string      `json:"schema"`
 	Rule        string      `json:"rule"`
@@ -29,6 +34,7 @@ type Receipt struct {
 	Size        int         `json:"domainSize"`
 	Accepted    int         `json:"admissible"`
 	Rows        []string    `json:"rows"`
+	Selector    *Selector   `json:"selector,omitempty"`
 	Dependency  *Dependency `json:"dependency,omitempty"`
 }
 

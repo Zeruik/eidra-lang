@@ -1,5 +1,7 @@
 # Eidra core · edition 1
 
+[Finite role selectors](FINITE-SELECTOR.md) specifies one receipt rule for the generic subset in dev.2. Previous general limitations continue outside that subset.
+
 [Role postconditions](ROLE-LAWS.md) amend only the equality rule in generic ensures in this development tree.
 
 [Static role instances](ROLE-INSTANCES.md) defines per-entry propagation and its dev.3 limit.

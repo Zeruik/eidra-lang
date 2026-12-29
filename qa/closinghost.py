@@ -3,7 +3,7 @@ from pathlib import Path
 import json,os,shutil,subprocess as sp,sys
 exe=Path(sys.argv[1]).resolve(strict=True)
 root=Path.cwd()
-cases={'closinghost':'closing','stockhost':'stock','packinghost':'packing'}
+cases={'closinghost':'closing','stockhost':'stock','packinghost':'packing','receivinghost':'receiving'}
 for test in [sys.argv[2] if len(sys.argv)>2 else 'closinghost']:
  example=cases[test]
  d=root/'.local'/test
@@ -25,5 +25,6 @@ for test in [sys.argv[2] if len(sys.argv)>2 else 'closinghost']:
     r=sp.run(args,stdout=log,stderr=sp.STDOUT,timeout=115,**opts)
  report=json.loads((d/(test+'.json')).read_bytes())
  print(test,r.returncode,report['version'],report.get('success'),len(report['steps']),flush=True)
- assert r.returncode==0 and report['success'] and any('E1301' in step for step in report['steps'])
+ expected='E2101' if test=='receivinghost' else 'E1301'
+ assert r.returncode==0 and report['success'] and any(expected in step for step in report['steps'])
  assert any('proof_unknown' in step for step in report['steps'])

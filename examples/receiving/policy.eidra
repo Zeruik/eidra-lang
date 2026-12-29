@@ -1,0 +1,18 @@
+edition 1;
+expose reconcile;
+module policy {
+    fn select<T: role>(older: T, newer: T) -> T {
+        return newer;
+    }
+
+    fn reconcile<T: role>(base: Result<T>, patch: Result<T>, locked: Bool) -> Result<T>
+    requires ready: !locked || isOk(base);
+    ensures keep: (!locked && isOk(base)) || result == base;
+    ensures revise: locked || !isOk(base) || result == patch;
+    {
+        if locked { return base; }
+        try a = base;
+        try b = patch;
+        succeed select(a, b);
+    }
+}

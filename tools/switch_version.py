@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse, hashlib, os, subprocess, tempfile
 
 OLD = "0.21.0-alpha.1"
-NEW = "0.22.0-dev.1"
+NEW = "0.22.0-dev.2"
 SUFFIX = ".exe" if os.name == "nt" else ""
 
 def select(root, version):

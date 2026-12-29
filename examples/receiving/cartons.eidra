@@ -1,0 +1,12 @@
+edition 1;
+expose read;
+expose units;
+module cartons {
+    export type Count = distinct Int;
+    fn read(n: Int) -> Result<Count> {
+        if n < 0 { fail "cartons_low"; }
+        if n > 500 { fail "cartons_high"; }
+        succeed wrap(-> Count, n);
+    }
+    fn units(x: Count) -> Int { return unwrap(-> Count, x); }
+}

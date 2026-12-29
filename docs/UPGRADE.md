@@ -1,15 +1,15 @@
-# Portable migration · 0.22.0-dev.1
+# Portable migration · 0.22.0-dev.2
 
-Local development only. Keep 0.21 for rollback. Its checker supports generic declarations but rejects role equality in postconditions and images embedding it. Retain both executables and the exact linked snapshot. Retain old sources for rollback. The candidate keeps edition 1, EIR 1, EIB 1 and finite-int-bool/1 unchanged. The command `eidra inspect old.eib --json` validates an image and reports its digest and declaration count without running main. The loader still rechecks the embedded source. A valid image can fail at runtime or have a false contract.
+Local development only. Keep 0.21 for rollback. Its checker supports generic declarations but rejects role equality in postconditions and images embedding it. Retain both executables and the exact linked snapshot. Retain old sources for rollback. The candidate keeps edition 1, EIR 1, EIB 1 and finite-int-bool/1 unchanged. The new finite-role-selector/1 rule is accepted only by the development auditor. Preserve the linked source alongside each receipt. The command `eidra inspect old.eib --json` validates an image and reports its digest and declaration count without running main. The loader still rechecks the embedded source. A valid image can fail at runtime or have a false contract.
 
 ## Side-by-side upgrade
 
-1. Check both archives against trusted hashes and verify the files listed by each MANIFEST.sha256. Unpack each archive into its own folder named exactly 0.21.0-alpha.1 or 0.22.0-dev.1 under a private, user-owned installation root. Keep application data and the probe in a separate workspace. Do not run untrusted source. The helper uses the chosen EIB as an actual smoke test.
+1. Check both archives against trusted hashes and verify the files listed by each MANIFEST.sha256. Unpack each archive into its own folder named exactly 0.21.0-alpha.1 or 0.22.0-dev.2 under a private, user-owned installation root. Keep application data and the probe in a separate workspace. Do not run untrusted source. The helper uses the chosen EIB as an actual smoke test.
 2. From the workspace compile a small, trusted edition 1 program using the old executable. Use a relative path such as probe.eib. Keep its expected output. For the first switch create a plain ASCII file named active under the installation root containing the old version. Only one process may change this selection at a time.
 3. Run the reviewed Python 3.12 helper with the installation root, target version, trusted SHA-256 of the target CLI executable, and relative probe path. Use the digest from the already validated manifest. For example, in a shell with these two variables set:
 
 ```sh
-python3 -I -B tools/switch_version.py "$ROOT" 0.22.0-dev.1 "$CLI_SHA256" probe.eib
+python3 -I -B tools/switch_version.py "$ROOT" 0.22.0-dev.2 "$CLI_SHA256" probe.eib
 "$ROOT/$(cat "$ROOT/active")/bin/eidra" run probe.eib
 ```
 
@@ -21,7 +21,7 @@ The marker replacement is atomic on a compatible local filesystem. The entire op
 
 Use a clean committed candidate checkout with the SHA-256-verified Go 1.27.5 archive from toolchains.lock.json in a project-local tool directory. Use private caches and temp paths. Run `python3 -I -B tools/reproduce.py` with that go first on the process PATH. Requires Git and Python 3.12. The script builds sequentially with one Go worker, no cgo, no proxy or automatic toolchain download. It compares the working checkout and a Git archive of its commit, then builds the packages twice and compares hashes. The toolchain and build cache are shared. This does not certify independent bootstrap or compiler correctness. Keep Python and zlib versions fixed for byte-identical compression.
 
-The output is .local/release-0.22.0-dev.1 with SHA256SUMS, reproduction.json and two archives with companion CycloneDX files. SHA256SUMS covers all four files. The embedded inventories bind the application hashes, original evaluation license and source revision. The companion inventories also bind the enclosing archive digest. The packager consumes all four binary hashes from the reproduction process before writing archives. This guards against stale binaries with identical version strings. It assumes trusted local tools and inputs. SOURCE_COMMIT and MANIFEST.sha256 are inside each. Never replace dist from the previous alpha. Check permissions and all archive contents before public distribution. No publication or signing is performed.
+The output is .local/release-0.22.0-dev.2 with SHA256SUMS, reproduction.json and two archives with companion CycloneDX files. SHA256SUMS covers all four files. The embedded inventories bind the application hashes, original evaluation license and source revision. The companion inventories also bind the enclosing archive digest. The packager consumes all four binary hashes from the reproduction process before writing archives. This guards against stale binaries with identical version strings. It assumes trusted local tools and inputs. SOURCE_COMMIT and MANIFEST.sha256 are inside each. Never replace dist from the previous alpha. Check permissions and all archive contents before public distribution. No publication or signing is performed.
 
 ## 中文操作要点
 

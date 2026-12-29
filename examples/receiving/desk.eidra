@@ -1,0 +1,14 @@
+edition 1;
+import intake;
+fn report(a: Int, b: Int, c: Int, d: Int, lock: Bool) -> Text {
+    return match(intake.balance(a, b, c, d, lock), .ok(v) -> text(v), .err(e) -> e);
+}
+fn main() -> List<Text> {
+    return [report(12, 15, 16, 17, false), report(12, 15, 16, 17, true), report(-1, 501, 2, 3, false), report(4, 3, 2, 501, false)];
+}
+test receiving {
+    assert adjusted: main()[0] == "2";
+    assert frozen: main()[1] == "4";
+    assert original: main()[2] == "cartons_low";
+    assert invalid: main()[3] == "inserts_high";
+}

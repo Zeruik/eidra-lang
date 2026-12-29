@@ -1,0 +1,37 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "intake.eidra",
+      "E1601"
+    ],
+    [
+      "intake.eidra",
+      "clean"
+    ],
+    "definition and hover reconcile",
+    "definition and hover reconcile",
+    "balance proof_unknown",
+    "24/32 finite representatives",
+    [
+      "intake.eidra",
+      "W4102"
+    ],
+    [
+      "policy.eidra",
+      "W4102"
+    ],
+    [
+      "policy.eidra",
+      "E2101"
+    ],
+    "policy.reconcile(ok(0), ok(1), false)",
+    [
+      "policy.eidra",
+      "W4102"
+    ],
+    "receipt reproduced"
+  ],
+  "activationMs": 141,
+  "success": true
+}

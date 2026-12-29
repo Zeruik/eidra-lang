@@ -40,21 +40,23 @@ type Coverage struct {
 	Called   int `json:"called"`
 }
 type Report struct {
-	Coverage       *Coverage `json:"coverage,omitempty"`
-	nodes          int
-	rows           []string
-	Dependency     *witness.Dependency `json:"dependency,omitempty"`
-	Function       string              `json:"function"`
-	Status         string              `json:"status"`
-	Rule           string              `json:"rule"`
-	Size           int                 `json:"domainSize"`
-	Checked        int                 `json:"visited"`
-	Accepted       int                 `json:"admissible"`
-	Obligations    []string            `json:"obligations,omitempty"`
-	Counterexample *Failure            `json:"counterexample,omitempty"`
-	ReceiptDigest  string              `json:"receiptSha256,omitempty"`
-	Receipt        []byte              `json:"-"`
-	Diagnostic     *core.Diagnostic    `json:"diagnostic,omitempty"`
+	ReplayModule, ReplayCall string            `json:"-"`
+	Selector                 *witness.Selector `json:"selector,omitempty"`
+	Coverage                 *Coverage         `json:"coverage,omitempty"`
+	nodes                    int
+	rows                     []string
+	Dependency               *witness.Dependency `json:"dependency,omitempty"`
+	Function                 string              `json:"function"`
+	Status                   string              `json:"status"`
+	Rule                     string              `json:"rule"`
+	Size                     int                 `json:"domainSize"`
+	Checked                  int                 `json:"visited"`
+	Accepted                 int                 `json:"admissible"`
+	Obligations              []string            `json:"obligations,omitempty"`
+	Counterexample           *Failure            `json:"counterexample,omitempty"`
+	ReceiptDigest            string              `json:"receiptSha256,omitempty"`
+	Receipt                  []byte              `json:"-"`
+	Diagnostic               *core.Diagnostic    `json:"diagnostic,omitempty"`
 }
 
 func (r Report) unknown(loc core.Span, reason string) Report {
@@ -92,7 +94,7 @@ func Verify(p *core.Program, name string) Report {
 	r.Function = target
 	f := p.ByName[target]
 	if f.Generic() {
-		return r.unknown(f.RoleRefs[0], "role-polymorphic functions have no finite receipt rule")
+		return verifySelector(p, f, r)
 	}
 	tagged := f.Return == core.IntResult
 	if tagged {

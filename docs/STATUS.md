@@ -1,3 +1,7 @@
+# 0.22.0-dev.2 · [Finite selector receipts](FINITE-SELECTOR.md)
+
+Development source only. Adds one abstract table over two checked inputs with independently reconstructed rows. Public 0.21 remains unchanged. The runtime-only findings below still apply to list laws and unsupported generic functions.
+
 # 0.22.0-dev.1 · [Ordered role laws](ROLE-LAWS.md)
 
 Development branch only. Windows source build, two engines and VS Code exercised. The 0.21 preview is still the published baseline.

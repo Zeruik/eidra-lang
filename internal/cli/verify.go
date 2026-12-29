@@ -23,6 +23,9 @@ func verify(o Options, r Report, p *core.Program) Report {
 	if d := proof.Diagnostic; d != nil {
 		if proof.Counterexample != nil {
 			r.Plain = "counterexample: " + proof.Counterexample.Call + "\n"
+			if proof.Selector != nil {
+				r.Plain += "Finite representative row only. Use replay to construct a synthetic role.\n"
+			}
 			r.Trust = "witness"
 			return r.Failure(d.At(p.Source), 1)
 		}
@@ -41,6 +44,9 @@ func verify(o Options, r Report, p *core.Program) Report {
 		}
 	}
 	msg := fmt.Sprintf("proved-in-subset %s | %d/%d admissible | independent replay OK\n", proof.Function, proof.Accepted, proof.Size)
+	if s := proof.Selector; s != nil {
+		msg += fmt.Sprintf("%s representatives %v | helper %s | no owner or caller proof\n", proof.Rule, s.Alphabet, s.Helper)
+	}
 	if c := proof.Coverage; c != nil {
 		msg += fmt.Sprintf("%d excluded | %d early returns | %d policy calls\n", c.Excluded, c.Bypassed, c.Called)
 	}
@@ -76,7 +82,11 @@ func replay(o Options, r Report, p *core.Program) Report {
 		return r.Failure(core.Error("E4002", "replay", core.Span{}, "no counterexample to replay"), 1)
 	}
 	name := "regression_" + r.Digest[:12]
-	block := fmt.Sprintf("\ntest %s {\n    let observed = %s;\n}\n", name, proof.Counterexample.Call)
+	call := proof.Counterexample.Call
+	if proof.ReplayCall != "" {
+		call = proof.ReplayCall
+	}
+	block := proof.ReplayModule + fmt.Sprintf("\ntest %s {\n    let observed = %s;\n}\n", name, call)
 	full := p.Source + "\n" + block
 	if _, d := core.Analyze(full); d != nil {
 		return r.Failure(d, 1)
@@ -89,5 +99,5 @@ func replay(o Options, r Report, p *core.Program) Report {
 			return r.Failure(d, 2)
 		}
 	}
-	return r.OK("generated", "regression", block, map[string]any{"test": block, "call": proof.Counterexample.Call, "sourceWithTestSha256": core.Digest(full)})
+	return r.OK("generated", "regression", block, map[string]any{"test": block, "call": call, "sourceWithTestSha256": core.Digest(full)})
 }

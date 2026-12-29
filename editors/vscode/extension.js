@@ -321,6 +321,10 @@ async function activate(context) {
             let message = failure ? failure.call + ' - ' + v.diagnostic.message :
                 v.diagnostic ? 'Unproved - ' + v.diagnostic.message :
                 v.function + ' verified on ' + v.admissible + '/' + v.domainSize + ' inputs under its preconditions. Source subset only.';
+            if (v.selector) {
+                message += ' Finite role representatives ' + v.selector.alphabet.join(', ') +
+                    '. Helper ' + v.selector.helper + '. No constructor or caller proof.';
+            }
             if (v.coverage) {
                 const c = v.coverage;
                 message += ' ' + c.excluded + ' excluded, ' + c.bypassed + ' early returns, ' + c.called + ' policy calls.';

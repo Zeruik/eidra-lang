@@ -1,6 +1,8 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.22.0-dev.1
+# Eidra Language · 0.22.0-dev.2
+
+[Finite selector receipts / 有限选择器回执](docs/FINITE-SELECTOR.md) · [Receiving / 入库修订](examples/receiving) · Development only / 开发检查点
 
 [Postconditions for opaque roles / 不透明角色后置条件](docs/ROLE-LAWS.md) · [Packing corrections / 装箱修订](examples/packing) · Development only / 开发检查点
 

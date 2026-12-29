@@ -1,5 +1,7 @@
 # Ordered value laws for opaque roles · Edition 1 development draft
 
+This describes dev.1. The [dev.2 finite selector rule](FINITE-SELECTOR.md) now covers a separate two-outcome fragment. All list laws here remain outside it.
+
 ## Need and alternatives
 
 In stock, a private helper can choose the first observation instead of the last. The static instance set and all types remain identical. A length check misses both reordering and substitution. A second bug can preserve successful values while replacing a failure reason. The public generic function needs a way to state both obligations without depending on the owner module.

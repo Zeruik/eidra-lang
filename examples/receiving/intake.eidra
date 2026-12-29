@@ -1,0 +1,15 @@
+edition 1;
+import policy;
+import cartons;
+import inserts;
+expose balance;
+module intake {
+    fn balance(box: Int, nextBox: Int, card: Int, nextCard: Int, locked: Bool) -> IntResult {
+        let boxes = cartons.read(box);
+        let cards = inserts.read(card);
+        if locked && (!isOk(boxes) || !isOk(cards)) { fail "invalid_lock"; }
+        try accepted = policy.reconcile(boxes, cartons.read(nextBox), locked);
+        try printed = policy.reconcile(cards, inserts.read(nextCard), locked);
+        succeed inserts.units(printed) - cartons.units(accepted);
+    }
+}
