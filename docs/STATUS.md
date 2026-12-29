@@ -1,3 +1,7 @@
+# 0.13.0-alpha.1 · TechABJ
+
+[Review workflow](REVIEW.md) · [Editor observations](review-host.json). The source checks cover static rejection, incomplete proof, finite witness, stale digest, matched failure and recovery. An initial file collision affected guard and compare during development. Their original implementation was restored and both commands were exercised. Mixed line endings prevented matching a historical marker. Tests now use the archived bytes. Historical milestones follow.
+
 # Coordinated migration · 0.13.0-dev.1 · TechABJ
 
 Candidate b00ff10f1e7cb9191d8b4ffcca0bcfc8f7b71b78. [Semantics and reproduction](COORDINATED.md) · [Native Linux](https://github.com/Zeruik/eidra-lang/actions/runs/52421658686). The public main branch and v0.12.0-alpha.1 remain at 027b608. No release or anonymous candidate download. The temporary CI branch was removed. No changes to licensing or dependency pins.

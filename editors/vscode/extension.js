@@ -131,8 +131,71 @@ class Client {
     }
 }
 
+// Render a historical report. Never run commands, resolve paths or load imports from JSON.
+function registerReview(context) {
+    const checks = vscode.languages.createDiagnosticCollection('eidra-review');
+    const panel = vscode.window.createOutputChannel('Eidra Review');
+    let displayed = false;
+    function clear() {
+        if (!displayed) return;
+        displayed = false;
+        checks.clear();
+        panel.appendLine('Editor state changed. Historical markers cleared. Re-run the CLI before relying on this report.');
+    }
+    context.subscriptions.push(checks, panel,
+        vscode.workspace.onDidCloseTextDocument(clear),
+        vscode.workspace.onDidChangeTextDocument(e => { if (e.contentChanges.length) clear(); }),
+        vscode.commands.registerCommand('eidra.showReview', () => {
+            clear();
+            const doc = vscode.window.activeTextEditor?.document;
+            if (!doc || doc.getText().length > 4194304) throw Error('Open an Eidra review JSON document up to 4 Mi characters.');
+            const report = JSON.parse(doc.getText());
+            const data = report?.data, e = data?.evidence;
+            if (report?.command !== 'review' || e?.schema !== 'eidra.review/1' ||
+                !/^[a-f0-9]{64}$/.test(data.reportSha256)) throw Error('Expected eidra review --json output.');
+            const lines = ['Historical report, not authenticated. Replay with --expect ' + data.reportSha256,
+                'Caller compilation accepted: ' + e.impact.accepted, 'Behavior equivalence and logical implication unknown.'];
+            const markers = new Map();
+            if (e.rejection) lines.push(e.impact.file + ' ' + e.rejection.code + ' ' + e.rejection.message);
+            for (const row of e.impact.entries) lines.push(row.entry + ' ' + row.status + ' | old evidence ' + row.evidence);
+            for (const side of ['before','after']) {
+                const snap = e[side];
+                if (!snap) { lines.push(side + ' not run'); continue; }
+                const f = snap.finite;
+                lines.push(side + ' ' + f.function + ' ' + f.status + ' ' + f.admissible + '/' + f.domainSize);
+                if (f.counterexample) lines.push('Witness ' + f.counterexample.call);
+                for (const test of snap.projectTests) {
+                    const d = test.diagnostic, loc = test.data?.location;
+                    lines.push(test.command + ' ' + test.status + (d ? ' ' + d.code + ' ' + (d.obligation || d.message) : ''));
+                    if (!d?.start || !loc || !/^[a-z][a-z0-9_]{0,79}$/.test(loc.unit)) continue;
+                    const matches = vscode.workspace.textDocuments.filter(t => supported(t) &&
+                        path.basename(t.fileName) === loc.unit + '.eidra' &&
+                        require('node:crypto').createHash('sha256').update(t.getText()).digest('hex') === loc.unitSha256);
+                    if (matches.length !== 1) { lines.push('No unique open source with matching digest.'); continue; }
+                    const target = matches[0], line = d.start.line - 1;
+                    if (!Number.isInteger(line) || line < 0 || line >= target.lineCount) continue;
+                    const note = new vscode.Diagnostic(target.lineAt(line).range,
+                        'Historical ' + side + ' ' + test.command + ' ' + (d.obligation || d.message),
+                        vscode.DiagnosticSeverity.Information);
+                    note.code = d.code;
+                    note.source = 'eidra-review';
+                    if (!markers.has(target)) markers.set(target, []);
+                    markers.get(target).push(note);
+                }
+            }
+            lines.push('Baseline receipt on candidate: ' + e.baselineReceiptOnCandidate);
+            panel.clear();
+            for (const line of lines) panel.appendLine(line.replace(/[\u0000-\u001f\u007f]/g, ' '));
+            panel.show(true);
+            displayed = true;
+            for (const [target, notes] of markers) checks.set(target.uri, notes);
+            return lines;
+        }));
+}
+
 async function activate(context) {
     if (!vscode.workspace.isTrusted) return;
+    registerReview(context);
     const settings = vscode.workspace.getConfiguration('eidra').inspect('executable');
     const executable = settings?.globalValue;
     if (!executable) return;

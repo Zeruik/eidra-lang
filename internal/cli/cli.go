@@ -22,6 +22,7 @@ Usage: eidra COMMAND [OPTIONS] FILE
   fmt           preview, --check or --out FILE.eidra
   check         resolve names and types
   build         build NAME.eidrap [--changed a,b] (new entry images only)
+  review        run trusted tests and finite checks: review NAME.eidrap --replace lib=trial --function entry:lib.fn [--expect SHA256]
   project       project NAME.eidrap [--replace lib=trial,lib2=trial2] | use --project NAME.eidrap with check, compile, link, run or test
   link          link ENTRY.eidra --units a,b --out FILE.eidra
   inspect       validate an EIB image without running it
@@ -42,10 +43,10 @@ Supply relative paths inside the current directory. No network required.
 `
 
 type Options struct {
-	Command, File, Other, Engine, Out, Function, Receipt, Units, Project, Changed, Replace string
-	Image                                                                                  *bytecode.Image
-	JSON, Check                                                                            bool
-	Fuel                                                                                   int
+	Command, File, Other, Engine, Out, Function, Receipt, Units, Project, Changed, Replace, Expect string
+	Image                                                                                          *bytecode.Image
+	JSON, Check                                                                                    bool
+	Fuel                                                                                           int
 }
 type Report struct {
 	Schema     string           `json:"schema"`
@@ -111,13 +112,15 @@ func parse(args []string) (Options, *core.Diagnostic) {
 		case "--json":
 		case "--check":
 			o.Check = true
-		case "--replace", "--changed", "--project", "--units", "--fuel", "--engine", "--out", "--function", "--receipt":
+		case "--expect", "--replace", "--changed", "--project", "--units", "--fuel", "--engine", "--out", "--function", "--receipt":
 			i++
 			if i == len(args) || args[i] == "" || strings.HasPrefix(args[i], "-") {
 				return o, usage("missing option value")
 			}
 			v := args[i]
 			switch arg {
+			case "--expect":
+				o.Expect = v
 			case "--replace":
 				o.Replace = v
 			case "--changed":
@@ -155,8 +158,8 @@ func parse(args []string) (Options, *core.Diagnostic) {
 		}
 	}
 	allowed := map[string]string{
-		"--replace": " project ", "--changed": " build ", "--fuel": " run test ", "--engine": " run test ", "--units": " link ", "--project": " link check compile run test ", "--out": " link compile ir fmt verify replay ",
-		"--function": " verify audit replay compare ", "--receipt": " audit ", "--check": " fmt ",
+		"--expect": " review ", "--replace": " project review ", "--changed": " build ", "--fuel": " run test ", "--engine": " run test ", "--units": " link ", "--project": " link check compile run test ", "--out": " link compile ir fmt verify replay ",
+		"--function": " verify audit replay compare review ", "--receipt": " audit ", "--check": " fmt ",
 	}
 	for flag, commands := range allowed {
 		if seen[flag] && !strings.Contains(commands, " "+o.Command+" ") {
@@ -228,7 +231,7 @@ func Main(args []string, in io.Reader, out, errout io.Writer) int {
 
 func Dispatch(o Options) Report {
 	r := New(o.Command)
-	if o.Command == "build" || o.Command == "test" && strings.HasSuffix(o.File, ".eidrap") || o.Command == "project" || o.Project != "" {
+	if o.Command == "review" || o.Command == "build" || o.Command == "test" && strings.HasSuffix(o.File, ".eidrap") || o.Command == "project" || o.Project != "" {
 		return project(o, r)
 	}
 	if o.Command == "link" {

@@ -131,6 +131,7 @@ func impact(o Options, r Report, roots, names []string, roles, texts map[string]
 	}
 	var plain, details strings.Builder
 	rows := []map[string]any{}
+	next := map[string]*linker.Program{}
 	providers := map[string]*linker.Program{}
 	var first *core.Diagnostic
 	data := map[string]any{"schema": "eidra.impact/2", "behavior": "unknown", "proof": "not-run"}
@@ -160,6 +161,7 @@ func impact(o Options, r Report, roots, names []string, roles, texts map[string]
 			fmt.Fprintf(&details, "%s rejected via %s.eidra: %s %s\n", entry, file, err.D.Code, err.D.Message)
 			continue
 		}
+		next[entry] = g
 		for _, u := range g.Units {
 			providers[u.Name] = g
 		}
@@ -225,6 +227,16 @@ func impact(o Options, r Report, roots, names []string, roles, texts map[string]
 	}
 	data["entries"] = rows
 	data["accepted"] = first == nil
+	if o.Command == "review" {
+		candidate := map[string]string{}
+		for n, body := range texts {
+			candidate[n] = body
+		}
+		for n := range plan {
+			candidate[n] = allowed[n]
+		}
+		return projectReview(o, r, roots, graphs, next, texts, candidate, data, first, plain.String()+details.String())
+	}
 	r.Plain = plain.String() + details.String() + "behavior unknown | proof not run\n"
 	r.Data = data
 	if first != nil {

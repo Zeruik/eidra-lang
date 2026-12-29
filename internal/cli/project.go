@@ -22,7 +22,7 @@ func ordinary(name string) bool {
 // root's reachable graph is passed to that handler.
 func project(o Options, r Report) Report {
 	manifest := o.Project
-	all := o.Command == "project" || o.Command == "build" || o.Command == "test" && strings.HasSuffix(o.File, ".eidrap")
+	all := o.Command == "review" || o.Command == "project" || o.Command == "build" || o.Command == "test" && strings.HasSuffix(o.File, ".eidrap")
 	if all {
 		if manifest != "" {
 			return r.Failure(usage("unexpected --project with manifest input"), 2)
@@ -106,6 +106,13 @@ func project(o Options, r Report) Report {
 		if !used[name] {
 			return r.Failure(usage("unreachable library "+name), 2)
 		}
+	}
+	if o.Command == "review" {
+		entry, target, ok := strings.Cut(o.Function, ":")
+		if !ok || graphs[entry] == nil || !validTarget(target) || o.Replace == "" || !validDigest(o.Expect) {
+			return r.Failure(usage("review needs --replace, --function entry:target and optional lowercase --expect SHA256"), 2)
+		}
+		r.Digest = core.Digest(raw)
 	}
 	if o.Replace != "" {
 		return impact(o, r, roots, names, roles, texts, graphs, affected, left)

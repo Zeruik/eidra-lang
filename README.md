@@ -1,8 +1,8 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.13.0-dev.1
+# Eidra Language · 0.13.0-alpha.1
 
-Development build · 开发候选 · [Coordinated library preview / 多库联合预检](docs/COORDINATED.md) · [Single library](docs/API-IMPACT.md)
+[Replayable migration review / 可重放迁移审查](docs/REVIEW.md) · [Coordinated library preview / 多库联合预检](docs/COORDINATED.md) · [Single library](docs/API-IMPACT.md)
 
 **Define what must hold. Build what can be checked.**
 
