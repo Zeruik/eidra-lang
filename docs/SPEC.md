@@ -67,3 +67,7 @@ See [verification](VERIFICATION.md) for the finite proof fragment. Runtime check
 ## Source composition
 
 [link/1](LINK.md) accepts explicit imports at the project boundary. Edition 1 execution and EIB 1 consume the generated single-file snapshot.
+
+## [Guarded consumers](GUARDED.md) · development
+
+The guarded profile changes finite admission only. Edition 1 and EIB 1 stay unchanged.

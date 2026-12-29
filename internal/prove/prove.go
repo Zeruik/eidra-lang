@@ -88,14 +88,23 @@ func Verify(p *core.Program, name string) Report {
 		r.Rule = witness.OutcomeRule
 	}
 	var consumer *core.Expr
+	var guard *core.Stmt
 	if !tagged && f.FirstMatch.End != 0 {
 		// A built-in constructor is not a named policy. Preserve the original
 		// first-match diagnostic for unsupported forms and earlier contracts.
-		if len(f.Body) == 1 && f.Body[0].Op == "return" {
-			x := f.Body[0].Value
+		tail := f.Body
+		if len(tail) == 2 && tail[0].Op == "if" && len(tail[0].Else) == 0 && len(tail[0].Then) == 1 && tail[0].Then[0].Op == "return" {
+			guard = tail[0]
+			tail = tail[1:]
+		}
+		if len(tail) == 1 && tail[0].Op == "return" {
+			x := tail[0].Value
 			if x.Op == "match" && x.NameLoc == f.FirstMatch && x.Args[0].Op == "call" && p.ByName[x.Args[0].Value] != nil {
 				consumer = x
 				r.Rule = witness.ConsumerRule
+				if guard != nil {
+					r.Rule = witness.GuardedRule
+				}
 			}
 		}
 		if consumer == nil {
@@ -222,6 +231,12 @@ func Verify(p *core.Program, name string) Report {
 	var leaf *core.Func
 	var rows []string
 	if consumer != nil {
+		if guard != nil {
+			work += 2
+			if !expr(guard.Value) || !expr(guard.Then[0].Value) {
+				return r.unknown(guard.Loc, "guard and bypass must be scalar and call-free")
+			}
+		}
 		call := consumer.Args[0]
 		leaf = p.ByName[call.Value]
 		if leaf == nil || leaf.Return != core.IntResult || leaf.Task || leaf.Test {
@@ -264,7 +279,7 @@ func Verify(p *core.Program, name string) Report {
 		Function: f.Key(), Obligations: r.Obligations, Size: total,
 	}
 	successes := 0
-	var usedOK, usedError bool
+	var usedOK, usedError, bypass bool
 	args := make([]value.Value, len(f.Params))
 	for row := 0; row < total; row++ {
 		k := row
@@ -277,7 +292,7 @@ func Verify(p *core.Program, name string) Report {
 				args[j] = value.Int(f.Params[j].Range.Lo + int64(v))
 			}
 		}
-		res, excluded := ref.Trial(p, target, args, core.MaxSteps)
+		res, excluded, called := ref.TraceTrial(p, target, args, core.MaxSteps)
 		r.Checked++
 		if res.Err != nil {
 			if res.Err.Phase == "limit" {
@@ -301,7 +316,10 @@ func Verify(p *core.Program, name string) Report {
 			rec.Rows = append(rec.Rows, "-")
 			continue
 		}
-		if consumer != nil {
+		if guard != nil && !called {
+			bypass = true
+			r.Dependency.Indices = append(r.Dependency.Indices, -2)
+		} else if consumer != nil {
 			idx := 0
 			for j, arg := range consumer.Args[0].Args {
 				v := args[arg.Slot]
@@ -338,6 +356,9 @@ func Verify(p *core.Program, name string) Report {
 	}
 	if tagged && (successes == 0 || successes == r.Accepted) {
 		return r.unknown(f.NameLoc, "finite-int-result/1 needs both success and error among admitted inputs")
+	}
+	if guard != nil && !bypass {
+		return r.unknown(guard.Loc, "no admitted bypass")
 	}
 	if consumer != nil && !(usedOK && usedError) {
 		return r.unknown(consumer.Loc, "caller must reach both policy outcomes")

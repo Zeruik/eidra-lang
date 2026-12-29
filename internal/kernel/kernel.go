@@ -147,7 +147,8 @@ func deriveTable(p *core.Program, name string, output *policyTable) (rec witness
 			}
 		}
 	}
-	if f.Return != core.IntResult && len(f.Body) == 1 && f.Body[0].Op == "return" && f.Body[0].Value.Op == "match" {
+	n := len(f.Body)
+	if f.Return != core.IntResult && (n == 1 || n == 2) && f.Body[n-1].Op == "return" && f.Body[n-1].Value.Op == "match" {
 		if d := a.prepare(p, int(size.Int64())); d != nil {
 			return rec, d
 		}
@@ -162,6 +163,9 @@ func deriveTable(p *core.Program, name string, output *policyTable) (rec witness
 		}
 	} else if a.consumer != nil {
 		rec.Rule = witness.ConsumerRule
+		if n == 2 {
+			rec.Rule = witness.GuardedRule
+		}
 		rec.Dependency = &a.consumer.edge
 	}
 	defer func() {
@@ -208,7 +212,7 @@ func deriveTable(p *core.Program, name string, output *policyTable) (rec witness
 	if f.Return == core.IntResult && !(a.sawOK && a.sawError) {
 		return witness.Receipt{}, invalid("both admitted outcome variants are required")
 	}
-	if c := a.consumer; c != nil && (!c.ok || !c.err || len(c.edge.Indices) != rec.Size) {
+	if c := a.consumer; c != nil && (!c.ok || !c.err || (n == 2 && !c.bypass) || len(c.edge.Indices) != rec.Size) {
 		return witness.Receipt{}, invalid("incomplete consumption")
 	}
 	return rec, nil
@@ -293,8 +297,13 @@ func (a *audit) block(body []*core.Stmt) (scalar, bool) {
 			}
 			return a.eval(x.Args[0]), true
 		}
-		if a.consumer != nil {
-			return a.consume(s.Value), true
+		if a.consumer != nil && s.Op == "return" {
+			if s.Value.Op == "match" {
+				return a.consume(s.Value), true
+			}
+			a.consumer.bypass = true
+			a.consumer.edge.Indices = append(a.consumer.edge.Indices, -2)
+			return a.eval(s.Value), true
 		}
 		v := a.eval(s.Value)
 		switch s.Op {

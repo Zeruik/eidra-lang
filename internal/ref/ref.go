@@ -7,6 +7,7 @@ import (
 )
 
 type frame struct {
+	called *bool
 	p      *core.Program
 	f      *core.Func
 	b      *value.Budget
@@ -21,12 +22,20 @@ func Run(p *core.Program, name string, args []value.Value, fuel int) value.Resul
 // Trial excludes an input only when the function's own precondition returns false.
 // A trap in a precondition or a nested call is an error, never an exclusion.
 func Trial(p *core.Program, name string, args []value.Value, fuel int) (value.Result, bool) {
-	excluded := false
-	r := value.Run(fuel, func(b *value.Budget) value.Value { return call(p, b, name, args, true, &excluded) })
+	r, excluded, _ := TraceTrial(p, name, args, fuel)
 	return r, excluded
 }
 
-func call(p *core.Program, b *value.Budget, name string, args []value.Value, trial bool, excluded *bool) value.Value {
+// TraceTrial reports whether the target invoked a user function directly.
+func TraceTrial(p *core.Program, name string, args []value.Value, fuel int) (value.Result, bool, bool) {
+	var t trialTrace
+	r := value.Run(fuel, func(b *value.Budget) value.Value { return call(p, b, name, args, true, &t) })
+	return r, t.excluded, t.called
+}
+
+type trialTrace struct{ excluded, called bool }
+
+func call(p *core.Program, b *value.Budget, name string, args []value.Value, trial bool, trace *trialTrace) value.Value {
 	f := p.ByName[name]
 	if f == nil || len(args) != len(f.Params) {
 		panic(core.Error("E2203", "runtime", core.Span{}, "invalid entry or argument count"))
@@ -34,6 +43,9 @@ func call(p *core.Program, b *value.Budget, name string, args []value.Value, tri
 	b.Enter(f.NameLoc, len(f.Slots))
 	defer b.Leave()
 	fr := frame{p: p, b: b, f: f, slots: make([]value.Value, len(f.Slots))}
+	if trace != nil {
+		fr.called = &trace.called
+	}
 	for i, param := range f.Params {
 		if args[i].T != param.Type {
 			panic(core.Error("E2204", "runtime", param.Loc, "argument type mismatch"))
@@ -44,7 +56,7 @@ func call(p *core.Program, b *value.Budget, name string, args []value.Value, tri
 	for _, c := range f.Requires {
 		v := fr.eval(c.Value)
 		if trial && !v.B {
-			*excluded = true
+			trace.excluded = true
 			return value.Value{}
 		}
 		value.Check("requires", f.Obligation(c.ID), v, c.Loc)
@@ -137,6 +149,9 @@ func (fr *frame) eval(e *core.Expr) value.Value {
 		}
 		if core.Builtin(e.Value) {
 			return fr.b.Builtin(e.Loc, e.Value, args)
+		}
+		if fr.called != nil {
+			*fr.called = true
 		}
 		return call(fr.p, fr.b, e.Value, args, false, nil)
 	case "neg", "!":

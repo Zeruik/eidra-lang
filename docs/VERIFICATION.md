@@ -39,3 +39,7 @@ eidra-audit examples/signal.eidra normalize signal.receipt.json
 ```
 
 Guard compares protected typed syntax, with whitespace and ordinary comments removed. It flags changed signatures, preconditions, postconditions, assertions, measures, loop invariants and tests. New declarations are listed. A clean guard does not establish unchanged behavior. Compare requires identical signatures and complete independently replayed tables on both sides. A dash in a difference denotes a precondition exclusion. Both commands use exit 4 for a change that needs review. A human still has to decide which behavior matches the intended requirement.
+
+## [Guarded consumers](GUARDED.md) · development
+
+The development profile finite-guarded/1 requires an admitted early exit and both reached tags. A reached precondition failure is a counterexample.

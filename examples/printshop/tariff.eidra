@@ -1,0 +1,11 @@
+edition 1;
+module tariff {
+    fn price(pages: Int in 0..12, color: Bool) -> IntResult
+    requires nonempty: pages > 0;
+    ensures exact: match(result, .ok(n) -> pages <= 10 && ((color && n == pages * 8) || (!color && n == pages * 3)), .err(c) -> pages > 10 && c == "split");
+    {
+        if pages > 10 { return errInt("split"); }
+        if color { return okInt(pages * 8); }
+        return okInt(pages * 3);
+    }
+}

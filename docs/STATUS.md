@@ -1,3 +1,13 @@
+# 0.11.0-dev.1 · local development only
+
+[Guarded consumers](GUARDED.md) · [Four-unit print shop](../examples/printshop) · [Isolated editor run](guarded-host.json)
+
+The published 0.10 CLI ran this batch but returned E4000 at the guarded match. On Windows the new development CLI and independent audit tool accepted invoice.charge (56 rows, 4 excluded, 28 bypasses, 24 calls) and dispatch.split (26 rows, 2 bypasses, 24 calls). The linked receipts occupied 853 and 697 bytes. The shared tariff is rechecked twice. Python checked rows and indices separately. The decoded VM and reference interpreter agreed on all 82 inputs. Both tools produced identical EIB and tariff receipt bytes across versions. The old auditor rejected the new rule.
+
+An initial test wrongly expected an always-free implementation to yield unknown. It violates the postcondition at one page. Both engines replayed that failure and the missing zero-page guard. Separate domain restrictions test missing coverage. Five existing match refusal contexts still pass. VS Code 1.135.0 invalidated both callers on a shared policy edit and kept the unrelated result when only the invoice changed. Host logs included unavailable internal agent channels and a suppressed workspace trust prompt. The extension test exited 0. No trust settings were changed.
+
+No release. Independent Linux, portable migration, distribution review and refreshed SBOMs remain pending. Keep the 0.10 packaging scripts pinned until integration. Next evaluate two successive guards and their work bound before generalizing.
+
 # 0.10.0-alpha.1 · TechABJ
 
 [Consumer contract](CONSUMER.md) · [Review queue](../examples/returns/queue.eidra) · [VS Code evidence](consumer-host.json)

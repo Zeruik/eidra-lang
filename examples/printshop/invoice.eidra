@@ -1,0 +1,13 @@
+edition 1;
+import tariff;
+module invoice {
+    fn charge(pages: Int in -1..12, color: Bool, proof: Bool) -> Int
+    requires valid: pages >= 0;
+    ensures total: ((proof || pages == 0) && result == 0) ||
+        (!proof && pages > 10 && result == -1) ||
+        (!proof && pages > 0 && pages <= 10 && ((color && result == pages * 8 + 5) || (!color && result == pages * 3 + 5)));
+    {
+        if proof || pages == 0 { return 0; }
+        return match(tariff.price(pages, color), .ok(n) -> n + 5, .err(c) -> -1);
+    }
+}

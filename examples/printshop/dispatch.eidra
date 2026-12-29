@@ -1,0 +1,10 @@
+edition 1;
+import tariff;
+module dispatch {
+    fn split(pages: Int in 0..12, color: Bool) -> Bool
+    ensures exact: result == (pages > 10);
+    {
+        if pages == 0 { return false; }
+        return match(tariff.price(pages, color), .ok(n) -> false, .err(c) -> c == "split");
+    }
+}

@@ -7,6 +7,7 @@ const (
 	Schema       = "eidra.receipt/1"
 	Rule         = "finite-int-bool/1"
 	OutcomeRule  = "finite-int-result/1"
+	GuardedRule  = "finite-guarded/1"
 	ConsumerRule = "finite-consumer/1"
 	MaxCases     = 4096
 	MaxWork      = 1000000

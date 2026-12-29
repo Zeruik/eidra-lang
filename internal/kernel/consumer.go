@@ -13,13 +13,21 @@ type policyTable struct {
 }
 
 type consumption struct {
-	policy  policyTable
-	edge    witness.Dependency
-	ok, err bool
+	policy          policyTable
+	edge            witness.Dependency
+	ok, err, bypass bool
 }
 
 func (a *audit) prepare(p *core.Program, size int) *core.Diagnostic {
-	x := a.f.Body[0].Value
+	body := a.f.Body
+	if len(body) == 2 {
+		g := body[0]
+		if g.Op != "if" || len(g.Then) != 1 || g.Then[0].Op != "return" || len(g.Else) != 0 || !a.exprOK(g.Value) || !a.exprOK(g.Then[0].Value) {
+			return invalid("invalid early exit")
+		}
+		a.nodes += 2
+	}
+	x := body[len(body)-1].Value
 	if len(x.Args) != 3 || x.Args[0].Op != "call" || x.Args[0].Type != core.IntResult {
 		return invalid("expected a policy call")
 	}

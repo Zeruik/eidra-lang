@@ -1,0 +1,65 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "invoice.eidra",
+      "E1601"
+    ],
+    [
+      "invoice.eidra",
+      "clean"
+    ],
+    [
+      "dispatch.eidra",
+      "clean"
+    ],
+    "jump price",
+    [
+      "invoice.eidra",
+      "finite-guarded/1"
+    ],
+    [
+      "dispatch.eidra",
+      "finite-guarded/1"
+    ],
+    [
+      "invoice.eidra",
+      "W4102"
+    ],
+    [
+      "invoice.eidra",
+      "E4000"
+    ],
+    [
+      "dispatch.eidra",
+      "W4102"
+    ],
+    [
+      "dispatch.eidra",
+      "E4000"
+    ],
+    [
+      "dispatch.eidra",
+      "finite-guarded/1"
+    ],
+    [
+      "invoice.eidra",
+      "finite-guarded/1"
+    ],
+    [
+      "invoice.eidra",
+      "E2101"
+    ],
+    "invoice.charge(0, false, false)",
+    [
+      "dispatch.eidra",
+      "finite-guarded/1"
+    ],
+    [
+      "invoice.eidra",
+      "finite-guarded/1"
+    ]
+  ],
+  "activationMs": 490,
+  "success": true
+}
