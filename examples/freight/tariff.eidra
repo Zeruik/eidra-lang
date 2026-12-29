@@ -1,0 +1,12 @@
+edition 1;
+import manifest;
+module tariff {
+    fn cents(shipment: manifest.Shipment) -> IntResult {
+        try boxes = shipment;
+        var price = 0;
+        for box in boxes {
+            set price = price + 30 + (box.grams + 499) / 500 * 15;
+        }
+        succeed price;
+    }
+}

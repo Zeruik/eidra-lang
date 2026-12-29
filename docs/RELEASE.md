@@ -1,5 +1,7 @@
 # Release gates · 发布关卡
 
+0.16 combines [typed outcomes](TYPED-RESULTS.md) and [batch validation](BATCH.md). Run qa/outcomes.py and qa/batch.py with new then 0.15 bin directories, qa/migration.py in reverse order. Check the two editor scripts in isolated profiles. Prior development evidence covers an earlier snapshot.
+
 0.15 combines [traversal](TRAVERSAL.md) with [checked exits](EXITS.md). Run qa/traverse.py and qa/exits.py with new then 0.14 bin directories. Run qa/migration.py in reverse order. Exercise qa/exits.test.js in a fresh profile. Keep the development evidence separate.
 
 0.14.0-alpha.1 requires qa/aliases.py and qa/nested.py against 0.13, plus qa/migration.py in old-to-new order. Verify a fresh editor profile with qa/aliases.test.js. See [aliases](ALIASES.md) and [nested records](NESTED.md).

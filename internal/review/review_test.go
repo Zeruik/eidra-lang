@@ -132,3 +132,12 @@ func TestReviewLoopTransfers(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewMapperIdentity(t *testing.T) {
+	parse := func(name string) *core.Program {
+		return checked(t, "edition 1;fn a(i:Int,x:Int)->IntResult{return okInt(i);} fn b(i:Int,x:Int)->IntResult{return okInt(x);} fn main()->Result<List<Int>>{return gather(->"+name+",[5]);}")
+	}
+	if changes := Diff(parse("a"), parse("b")); len(changes) != 1 || changes[0].Key != "main/body" {
+		t.Fatal(changes)
+	}
+}

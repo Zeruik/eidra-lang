@@ -130,19 +130,22 @@ func (p *parser) typ() Type {
 	if p.is("name") && p.here().Raw == "Result" && p.t[p.i+1].Kind == "<" {
 		p.i += 2
 		loc := p.here().Loc
-		if p.is("List") || (p.here().Raw == "Result" && p.t[p.i+1].Kind == "<") {
-			panic(Error("E1325", "type", loc, "Result requires a scalar or record payload"))
+		if p.here().Raw == "Result" && p.t[p.i+1].Kind == "<" {
+			panic(Error("E1325", "type", loc, "Result requires a scalar, record or list payload"))
 		}
-		t := p.fieldType(1)
+		t := p.listOrLeaf()
 		p.need(">")
-		if !t.Scalar() && !t.Record() {
-			panic(Error("E1325", "type", loc, "Result requires a scalar or record payload, found %s", t))
+		if !t.Scalar() && !t.Record() && t.Item() == "" {
+			panic(Error("E1325", "type", loc, "Result requires a scalar, record or list payload, found %s", t))
 		}
 		if t == Int {
 			return IntResult
 		}
 		return "Result<" + t + ">"
 	}
+	return p.listOrLeaf()
+}
+func (p *parser) listOrLeaf() Type {
 	list := p.match("List")
 	if list {
 		p.need("<")

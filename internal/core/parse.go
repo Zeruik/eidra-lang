@@ -397,7 +397,7 @@ func (p *parser) prefix() *Expr {
 		p.i++
 		e.Op = "name"
 		if t.Kind == "name" {
-			if t.Raw == "collect" && p.is("(") && p.t[p.i+1].Kind == "->" {
+			if (t.Raw == "collect" || t.Raw == "gather") && p.is("(") && p.t[p.i+1].Kind == "->" {
 				p.collectExpr(e)
 			} else if t.Raw == "foldBy" && p.is("(") && p.t[p.i+1].Kind == "." {
 				p.foldExpr(e)

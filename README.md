@@ -1,8 +1,10 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.16.0-dev.1
+# Eidra Language · 0.16.0-alpha.1
 
-[Typed outcomes / 带类型的结果](docs/TYPED-RESULTS.md) · Development only
+[Typed outcomes / 带类型的结果](docs/TYPED-RESULTS.md) · [Batch outcomes / 整批校验](docs/BATCH.md)
+
+[Room requests / 会议室预约](examples/rooms) · [Freight manifest / 货单验收](examples/freight)
 
 [Snapshot traversal / 有界快照遍历](docs/TRAVERSAL.md) · [Checked exits / 受检循环退出](docs/EXITS.md)
 

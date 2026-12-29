@@ -49,7 +49,7 @@ exports.run=async()=>{
   }
   await bad('venue.find(fields[0])','false','E1327','false');
   await bad('fail "shape"','fail 9','E1301','9');
-  await bad('Result<Ticket>','Result<List<Int>>','E1325','List');
+  await bad('Result<Ticket>','Result<Result<Int>>','E1325','Result');
   await inspect('> room.seats',3,doc,'room','room: Record(');
   await v.commands.executeCommand('workbench.action.files.revert');
   report.success=true;save();

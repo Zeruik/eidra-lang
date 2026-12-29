@@ -16,7 +16,7 @@ func Format(src string) (string, *Diagnostic) {
 	depth := 0
 	prev := ""
 	prevEnd := 0
-	unary, angle := false, false
+	unary, angle := false, 0
 	for i, t := range ts {
 		k := t.Kind
 		if k == "eof" {
@@ -51,14 +51,14 @@ func Format(src string) (string, *Diagnostic) {
 					tight = true
 				}
 				if k == "<" && (prev == "List" || resultAngle(ts, i)) {
-					angle = true
+					angle++
 					tight = true
 				}
-				if angle && (prev == "<" || k == ">") {
+				if angle > 0 && (prev == "<" || k == ">") {
 					tight = true
 				}
-				if k == ">" && angle {
-					angle = false
+				if k == ">" && angle > 0 {
+					angle--
 				}
 				if !tight {
 					out.WriteByte(' ')

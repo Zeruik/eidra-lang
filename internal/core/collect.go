@@ -8,12 +8,12 @@ func (p *parser) collectExpr(e *Expr) {
 	plan := &Collection{Mapper: p.target()}
 	p.need(",")
 	e.Args = []*Expr{p.expr(1)}
-	if p.match(",") {
+	if e.Value != "gather" && p.match(",") {
 		p.need("->")
 		plan.Keep = p.target()
 	}
 	p.need(")")
-	e.Op = "collect"
+	e.Op = e.Value
 	e.Collect = plan
 }
 
@@ -21,11 +21,19 @@ func (c *checker) checkCollect(e *Expr) {
 	src := e.Args[0]
 	elem := src.Type.Item()
 	if src.Type == Text || elem == "" {
-		panic(Error("E1318", "type", src.Loc, "collect needs a list, found %s", src.Type))
+		panic(Error("E1318", "type", src.Loc, "%s needs a list, found %s", e.Op, src.Type))
 	}
 	plan := e.Collect
-	mapper := c.pureTarget(&plan.Mapper, "collect")
+	mapper := c.pureTarget(&plan.Mapper, e.Op)
 	out := mapper.Return
+	if e.Op == "gather" {
+		payload := out.Payload()
+		if !matchesOrdinal(mapper, elem) || !(payload.Scalar() || payload.Record()) {
+			panic(Error("E1328", "type", plan.Mapper.Loc, "gather expects (Int, %s) -> Result<T> with scalar or record T, found %s", elem, Signature(mapper)))
+		}
+		e.Type = "Result<" + List(payload) + ">"
+		return
+	}
 	if !matchesOrdinal(mapper, elem) || !(out.Scalar() || out.Record()) {
 		panic(Error("E1319", "type", plan.Mapper.Loc, "expected mapper (Int, %s) -> scalar or Record, found %s", elem, Signature(mapper)))
 	}

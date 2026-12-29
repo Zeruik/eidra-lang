@@ -1,0 +1,42 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "manifest.eidra",
+      "E1601"
+    ],
+    [
+      "manifest.eidra",
+      "clean"
+    ],
+    "definition and hover boxes",
+    "definition and hover decode",
+    [
+      "manifest.eidra",
+      "E1328"
+    ],
+    [
+      "manifest.eidra",
+      "clean"
+    ],
+    [
+      "manifest.eidra",
+      "E1318"
+    ],
+    [
+      "manifest.eidra",
+      "clean"
+    ],
+    [
+      "manifest.eidra",
+      "E1325"
+    ],
+    [
+      "manifest.eidra",
+      "clean"
+    ],
+    "definition and hover decode"
+  ],
+  "activationMs": 139,
+  "success": true
+}

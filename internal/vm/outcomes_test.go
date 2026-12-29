@@ -61,7 +61,7 @@ func TestOutcomeRejections(t *testing.T) {
 		{"Result<Text>{try x=effect();succeed x;}", "E1401"},
 		{"Result<Text>{if true{try x=readInt(\"1\");}succeed text(x);}", "E1205"},
 		{"Result<Result<Text>>{fail \"x\";}", "E1325"},
-		{"Result<List<Int>>{fail \"x\";}", "E1325"},
+		{"Result<List<List<Int>>>{fail \"x\";}", "E1107"},
 		{"Result<IntResult>{fail \"x\";}", "E1325"},
 		{"Result<Text>{fail \"x\";succeed \"bad\";}", "E1302"},
 		{"Result<Text>{succeed valueOr(raw(),false);}", "E1301"},

@@ -1,0 +1,18 @@
+edition 1;
+import carton;
+module manifest {
+    export type Boxes = List<carton.Box>;
+    export type Shipment = Result<Boxes>;
+    fn load(lines: List<Text>, capacity: Int) -> Shipment
+    requires positive: capacity > 0;
+    ensures complete: match(result, .ok(items) -> len(items) == len(lines), .err(reason) -> reason != "");
+    {
+        try boxes = gather(-> carton.decode, lines);
+        var total = 0;
+        for box in boxes {
+            set total = total + box.grams;
+            if total > capacity { fail "capacity"; }
+        }
+        succeed boxes;
+    }
+}

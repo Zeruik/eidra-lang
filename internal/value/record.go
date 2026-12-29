@@ -35,6 +35,10 @@ func (v Value) recordJSON() string {
 // Stop before expanding a batch of repeated references into a large JSON tree.
 func (b *Budget) checkRecords(v Value) {
 	left := core.MaxOutput - b.buf.Len()
+	if v.B && strings.HasPrefix(string(v.T.Payload()), "List<") {
+		left -= len(`{"ok":}`)
+		v = v.Payload()
+	}
 	if v.T.Record() || v.T.Payload() != "" {
 		left -= len(v.recordJSON())
 	} else {

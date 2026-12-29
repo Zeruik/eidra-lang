@@ -33,6 +33,9 @@ func expression(x *core.Expr) any {
 		return nil
 	}
 	parts := []any{x.Op, x.Type, x.Value}
+	if x.Collect != nil {
+		parts = append(parts, x.Collect.Mapper.Name, x.Collect.Keep.Name)
+	}
 	if x.Op == "list" || x.Op == "index" {
 		parts[2] = ""
 	}

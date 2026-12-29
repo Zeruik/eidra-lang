@@ -264,7 +264,7 @@ func (c *checker) expr(e *Expr, pure bool) Type {
 		e.Type = b.Type
 	case "record":
 		c.checkRecord(e)
-	case "collect":
+	case "collect", "gather":
 		c.checkCollect(e)
 	case "fold":
 		c.checkFold(e)

@@ -2,7 +2,7 @@
 
 A room planner needs either an actual reservation or a reason why none exists. A generic Pair<T, Text> would allow an error and a made-up success value together. General polymorphic functions would additionally need type parameter identity, instantiation limits and a calling convention. Instead use a closed, single-payload result with exactly one active branch, extending the existing IntResult convention.
 
-* Result<T> accepts Int, Bool, Text or a legal bounded record, including transparent aliases. Result<Int> is exactly IntResult. Only Result followed by an opening angle in type position is special. A pre-existing alias called Result remains legal. In this profile no list payloads, direct result payloads or new result types inside fields or lists. Existing IntResult fields remain legal. Ordinary record limits still apply.
+* Result<T> accepts Int, Bool, Text or a legal bounded record, including transparent aliases. Result<Int> is exactly IntResult. Only Result followed by an opening angle in type position is special. A pre-existing alias called Result remains legal. The [batch profile](BATCH.md) also accepts list payloads. No direct result payloads or new result types inside fields or lists. Existing IntResult fields remain legal. Ordinary record limits still apply.
 * In functions and tasks returning a result, succeed expression returns a checked success. fail expression returns a Text code matching the same lowercase ASCII grammar as errInt. Invalid codes trap. Ordinary return still takes the exact declared result type.
 * try name = expression evaluates one result once. Success binds its exact payload immutably for the rest of this block. Failure returns immediately from this function with the same code, even when the output has a different success type. Later calls, loop heads and statements do not run. Check the enclosing postconditions on all exits. No implicit catching of contract violations, runtime traps or resource exhaustion. Effects already performed are retained on a normal error result, like any other return.
 * match still requires exactly two equal-typed arms. Bind the payload only in .ok and Text only in .err. isOk, errorCode and eager valueOr follow the payload type. Existing user functions take priority. Output uses one JSON key, ok or error. Charge 96 logical bytes for the success cell of each non-integer result. Existing IntResult representation and costs are preserved.
@@ -12,7 +12,7 @@ A room planner needs either an actual reservation or a reason why none exists. A
 
 ## Room requests · 会议室预约
 
-From examples/rooms with the development CLI on PATH run
+From examples/rooms with the 0.16 CLI on PATH run
 
 ```
 eidra test rooms.eidrap
@@ -32,6 +32,6 @@ succeed record(room: room, slot: slot, people: people);
 
 To reproduce from a package with .local present, run python3 -I -B qa/outcomes.py bin ../old/bin with 0.15 in ../old. The independent table includes 96 numeric boundaries and nine malformed or conflicting cases. The old image test compares contents using the filename each compiler returns. For Ash|x|0|9, exchanging the first two bindings gives syntax instead of room. Both outcomes are well typed and satisfy fits. The project test precedence detects the change. Rejecting room in the outer postcondition separately triggers booking.reserve#fits during propagation.
 
-Open all four documents in VS Code. Follow room in people > room.seats to the try binding. Follow find to the venue module. Replacing the lookup with false reports E1327. A numeric failure code gives E1301 and a Result<List<Int>> payload gives E1325. Restore the original line after each edit.
+Open all four documents in VS Code. Follow room in people > room.seats to the try binding. Follow find to the venue module. Replacing the lookup with false reports E1327. A numeric failure code gives E1301 and a Result<Result<Int>> type gives E1325. Restore the original line after each edit.
 
 示例按半小时计时，独立计算每个请求，不保存预约，也不检查请求间的冲突。七条样例中两条成功。把时间解析移到房间查询之前，非法房间和非法时间同时出现时，错误优先级会改变。静态类型与当前后置条件均允许这一变化，项目测试会将它检出。

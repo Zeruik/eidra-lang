@@ -1,0 +1,18 @@
+edition 1;
+import manifest;
+import tariff;
+
+task main() -> manifest.Shipment {
+    let shipment = manifest.load(["INK|500", "PAD|501", "INK|999"], 2000);
+    let bill = tariff.cents(shipment);
+    show match(bill, .ok(n) -> "cents " + text(n), .err(code) -> "reject " + code);
+    return shipment;
+}
+
+test rejection {
+    assert identity: match(manifest.load(["A|500", "B|501"], 1001), .ok(boxes) -> boxes[1].sku == "B", .err(code) -> false);
+    assert first: errorCode(manifest.load(["A|0", "B|x"], 1)) == "weight";
+    assert priority: errorCode(manifest.load(["A|200", "B|x"], 1)) == "syntax";
+    assert propagate: errorCode(tariff.cents(manifest.load(["A|200"], 1))) == "capacity";
+    assert exact: valueOr(tariff.cents(manifest.load(["A|500", "B|501"], 1001)), 0) == 105;
+}

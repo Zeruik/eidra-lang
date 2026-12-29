@@ -1,0 +1,13 @@
+edition 1;
+module carton {
+    export type Box = Record(row: Int, sku: Text, grams: Int);
+    fn decode(row: Int, line: Text) -> Result<Box>
+    ensures tagged: match(result, .ok(box) -> box.row == row && box.grams > 0, .err(code) -> code != "");
+    {
+        let parts = split(line, "|");
+        if len(parts) != 2 || parts[0] == "" { fail "label"; }
+        try grams = readInt(parts[1]);
+        if grams < 1 || grams > 20000 { fail "weight"; }
+        succeed record(row: row, sku: parts[0], grams: grams);
+    }
+}

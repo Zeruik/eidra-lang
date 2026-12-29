@@ -1,3 +1,7 @@
+# Typed and batch outcomes · 0.16.0-alpha.1
+
+[Ordered batch semantics](BATCH.md) · [Editor](batch-host.json). Of 100 two-carton combinations, eight succeeded and 92 gave the expected first error. Replacing every SKU with INK preserves 165 cents but fails the identity test. The 0.16 development restriction on list payloads is superseded. No new witness profile.
+
 # Typed outcomes · 0.16.0-dev.1
 
 [Design and reproduction](TYPED-RESULTS.md) · [Editor](outcomes-host.json). Room planning uses four files and propagates the first failure. The 105 synthetic requests produced 16 reservations and 89 expected errors. A changed evaluation order failed the precedence test. The older cut list rebuilt to identical bytecode. No new proof profile, release or commercial grant.

@@ -34,6 +34,7 @@ type Fold struct {
 	StateSlot int    `json:"stateSlot"`
 }
 type Collection struct {
+	Gather bool   `json:"gather,omitempty"`
 	Mapper string `json:"mapper"`
 	Keep   string `json:"keep,omitempty"`
 }
@@ -240,10 +241,10 @@ func (b *builder) expr(e *core.Expr) {
 		b.add("store", core.Text, e.Match.Err.Slot, "", e.Match.Err.Loc)
 		b.expr(e.Args[2])
 		b.mark(join, e.Loc)
-	case "collect":
+	case "collect", "gather":
 		b.expr(e.Args[0])
 		plan := e.Collect
-		b.f.Code = append(b.f.Code, Instruction{Op: "collect", Type: e.Type, Loc: e.Loc, Collect: &Collection{Mapper: plan.Mapper.Name, Keep: plan.Keep.Name}})
+		b.f.Code = append(b.f.Code, Instruction{Op: "collect", Type: e.Type, Loc: e.Loc, Collect: &Collection{Gather: e.Op == "gather", Mapper: plan.Mapper.Name, Keep: plan.Keep.Name}})
 	case "fold":
 		b.expr(e.Args[0])
 		f := e.Fold
