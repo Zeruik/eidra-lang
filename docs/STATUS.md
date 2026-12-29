@@ -1,3 +1,9 @@
+# API impact development · TechABJ
+
+[Design and reproduction](API-IMPACT.md) · [VS Code](impact-host.json) · [Native Linux](https://github.com/Zeruik/eidra-lang/actions/runs/52420489128)
+
+Source 089612dc909d8c988c9b97556acaead9f34e408e. Windows and independent Linux exercised real assembly against a second build, unchanged outputs, direct and indirect callers, field shapes, removal of a dependency, rejected calls and receipt expiration. The Windows fixture initially normalized line endings when restoring a dependency. Byte-preserving restoration fixed the false mismatch. Initial editor automation serialized a hover wrapper. Checking its Markdown contents directly confirmed the updated range in Windows VS Code 1.135.0. Local WSL failed to mount its disk. The native CI job ran from the reviewed candidate plus a temporary workflow. No new release. Next investigate simultaneous provider migrations and explicit contract change reports.
+
 # 0.12.0-alpha.1 · TechABJ
 
 [Studio](../examples/studio) · [Editor evidence](studio-host.json) · [Project rules](PROJECTS.md)

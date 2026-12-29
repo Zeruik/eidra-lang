@@ -1,0 +1,38 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "labels.eidra",
+      "E1601"
+    ],
+    [
+      "labels.eidra",
+      "clean"
+    ],
+    "jump boxes",
+    "jump boxes",
+    [
+      "labels.eidra",
+      "E1401"
+    ],
+    [
+      "padding.eidra",
+      "E1401"
+    ],
+    [
+      "labels.eidra",
+      "clean"
+    ],
+    [
+      "padding.eidra",
+      "clean"
+    ],
+    "hover 1..90",
+    "jump boxes"
+  ],
+  "activationMs": 119,
+  "hover": [
+    "\n```eidra\nfn cartons.boxes(items: Int in 1..90) -> Int\n```\n"
+  ],
+  "success": true
+}
