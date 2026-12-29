@@ -91,6 +91,9 @@ func Verify(p *core.Program, name string) Report {
 	}
 	r.Function = target
 	f := p.ByName[target]
+	if f.Generic() {
+		return r.unknown(f.RoleRefs[0], "role-polymorphic functions have no finite receipt rule")
+	}
 	tagged := f.Return == core.IntResult
 	if tagged {
 		r.Rule = witness.OutcomeRule

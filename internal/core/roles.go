@@ -5,11 +5,11 @@ import "strings"
 // The only canonical name of a bare role is module.Type. Check the
 // outer constructor before interpreting any qualifier inside a payload.
 func (t Type) Role() bool {
-	return !strings.ContainsAny(string(t), "<(") && strings.Contains(string(t), ".")
+	return t == roleVar || !strings.ContainsAny(string(t), "<(") && strings.Contains(string(t), ".")
 }
 
 // Only nominal leaves retain a qualifier after alias expansion.
-func (t Type) ContainsRole() bool { return strings.Contains(string(t), ".") }
+func (t Type) ContainsRole() bool { return t.openRole() || strings.Contains(string(t), ".") }
 
 // Representation is used only after source checking. Never compare erased APIs.
 func (t Type) Representation() Type {
@@ -69,6 +69,9 @@ func roleMismatch(got, want Type, path string) string {
 func (c *checker) checkRole(e *Expr) {
 	t := Type(e.Value)
 	owner, _, _ := strings.Cut(e.Value, ".")
+	if t == roleVar {
+		panic(Error("E1338", "type", e.NameLoc, "T is opaque: %s requires a concrete role in its defining module", e.Op))
+	}
 	if !t.Role() {
 		panic(Error("E1334", "type", e.NameLoc, "%s requires a distinct Int declaration, found %s", e.Op, t))
 	}

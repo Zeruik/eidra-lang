@@ -44,13 +44,13 @@ func Format(src string) (string, *Diagnostic) {
 			} else {
 				tight := prev == "(" || prev == "[" || prev == "." || prev == ".." || unary ||
 					k == ")" || k == "]" || k == "," || (k == "." && prev != ",") || k == ".." || k == ";" || k == ":"
-				if k == "(" && prev == "name" {
+				if k == "(" && (prev == "name" || prev == ">" && i >= 7 && ts[i-7].Kind == "fn" && ts[i-5].Kind == "<") {
 					tight = true
 				}
 				if k == "[" && canEnd(prev) {
 					tight = true
 				}
-				if k == "<" && (prev == "List" || resultAngle(ts, i)) {
+				if k == "<" && (prev == "List" || resultAngle(ts, i) || i >= 2 && ts[i-2].Kind == "fn") {
 					angle++
 					tight = true
 				}

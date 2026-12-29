@@ -67,6 +67,9 @@ func apiDiff(before, after map[string]*core.Func) []apiDelta {
 					add("now-pure")
 				}
 			}
+			if a.Generic() != b.Generic() {
+				add("role-parameter")
+			}
 			if a.Return != b.Return {
 				add("return-type")
 			}

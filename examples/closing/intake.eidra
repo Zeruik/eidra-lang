@@ -1,0 +1,13 @@
+edition 1;
+import counts;
+expose deposits;
+expose faults;
+module intake {
+    fn deposits(raw: List<Text>) -> Result<counts.Receipts> {
+        return gather(-> counts.returned, raw);
+    }
+
+    fn faults(raw: List<Text>) -> Result<counts.Rejects> {
+        return gather(-> counts.damaged, raw);
+    }
+}

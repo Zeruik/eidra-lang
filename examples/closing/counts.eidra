@@ -1,0 +1,42 @@
+edition 1;
+expose returned;
+expose damaged;
+expose credit;
+expose loss;
+module counts {
+    export type Returned = distinct Int;
+    export type Damaged = distinct Int;
+    export type Receipts = List<Returned>;
+    export type Rejects = List<Damaged>;
+
+    fn checked(i: Int, raw: Text) -> IntResult {
+        let read = readInt(raw);
+        let prefix = "row_" + text(i) + "_";
+        if !isOk(read) { fail prefix + errorCode(read); }
+        let n = valueOr(read, 0);
+        if n < 0 || n > 500 { fail prefix + "range"; }
+        succeed n;
+    }
+
+    fn returned(i: Int, raw: Text) -> Result<Returned> {
+        try n = checked(i, raw);
+        succeed wrap(-> Returned, n);
+    }
+
+    fn damaged(i: Int, raw: Text) -> Result<Damaged> {
+        try n = checked(i, raw);
+        succeed wrap(-> Damaged, n);
+    }
+
+    fn credit(xs: Receipts) -> Int {
+        var n = 0;
+        for x in xs { set n = n + unwrap(-> Returned, x); }
+        return n;
+    }
+
+    fn loss(xs: Rejects) -> Int {
+        var n = 0;
+        for x in xs { set n = n + unwrap(-> Damaged, x); }
+        return n;
+    }
+}

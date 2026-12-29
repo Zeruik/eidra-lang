@@ -106,6 +106,9 @@ func (p *parser) recordAt(depth int) Type {
 		id := p.label(seen)
 		t := p.here()
 		typ := p.fieldType(depth + 1)
+		if typ == roleVar {
+			panic(Error("E1338", "type", t.Loc, "T is not supported in record fields"))
+		}
 		if !typ.Scalar() && typ != IntResult && !typ.Role() && !typ.Record() {
 			panic(Error("E1313", "type", t.Loc, "record fields need Int, Bool, Text, distinct Int, IntResult or Record, found %s", typ))
 		}
@@ -136,6 +139,9 @@ func (c *checker) checkRecord(e *Expr) {
 	labels := strings.Split(e.Value, ",")
 	var fields []Field
 	for i, x := range e.Args {
+		if x.Type == roleVar {
+			panic(Error("E1338", "type", x.Loc, "T is not supported in record fields"))
+		}
 		if !x.Type.Scalar() && x.Type != IntResult && !x.Type.Role() && !x.Type.Record() {
 			panic(Error("E1313", "type", x.Loc, "field %s needs Int, Bool, Text, distinct Int, IntResult or Record", labels[i]))
 		}

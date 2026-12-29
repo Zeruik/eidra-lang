@@ -1,6 +1,8 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.21.0-dev.1
+# Eidra Language · 0.21.0-dev.2
+
+[Shared role functions / 受限角色参数](docs/ROLE-PARAMETER.md) · [Closing / 退瓶补录](examples/closing)
 
 [Direct role lists / 独立角色列表](docs/ROLE-LISTS.md) · [Return depot / 退瓶核算](examples/returnsbin) · Development only / 开发检查点
 

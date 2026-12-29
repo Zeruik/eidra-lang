@@ -25,6 +25,9 @@ func Check(p *Program) (d *Diagnostic) {
 		f.FirstMatch = Span{}
 		c := checker{p: p, f: f, names: map[string]Binding{}, ids: map[string]bool{}}
 		c.functionRef(f.NameLoc, f)
+		for _, loc := range f.RoleRefs {
+			p.Refs = append(p.Refs, Reference{loc, f.RoleRefs[0], "T", "T: opaque distinct integer role", AliasScope, false})
+		}
 		if f.Key() == "main" && f.Return.ContainsRole() {
 			return Error("E1335", "type", f.NameLoc, "main must project %s through a module function before returning", f.Return)
 		}
@@ -94,7 +97,11 @@ func Signature(f *Func) string {
 			args[i] += fmt.Sprintf(" in %d..%d", r.Lo, r.Hi)
 		}
 	}
-	return fmt.Sprintf("%s %s(%s) -> %s", kind, f.Key(), strings.Join(args, ", "), f.Return)
+	name := f.Key()
+	if f.Generic() {
+		name += "<T: role>"
+	}
+	return fmt.Sprintf("%s %s(%s) -> %s", kind, name, strings.Join(args, ", "), f.Return)
 }
 func (c *checker) functionRef(loc Span, f *Func) {
 	c.p.Refs = append(c.p.Refs, Reference{loc, f.NameLoc, f.Name, Signature(f), c.f.Key(), true})
@@ -407,6 +414,9 @@ func (c *checker) call(e *Expr, pure bool) Type {
 	}
 	count(len(f.Params))
 	c.checkLabels(e, f)
+	if f.Generic() {
+		return c.roleCall(e, f)
+	}
 	for i, b := range f.Params {
 		require(e.Args[i].Loc, e.Args[i].Type, b.Type)
 	}

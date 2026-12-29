@@ -50,6 +50,9 @@ func (c *checker) pureTarget(r *Target, form string) *Func {
 	if f.Task {
 		panic(Error("E1401", "effect", r.Loc, "%s requires a pure function, found task %s", form, r.Name))
 	}
+	if f.Generic() {
+		panic(Error("E1338", "type", r.Loc, "%s requires a concrete target, found %s", form, Signature(f)).Suggest("Call the generic function from a concrete wrapper."))
+	}
 	c.functionRef(r.Loc, f)
 	return f
 }

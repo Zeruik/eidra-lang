@@ -94,6 +94,10 @@ func (p *parser) namedType() Type {
 	id := p.need("name")
 	mod := p.module
 	qualified := p.is(".")
+	if p.generic != nil && !qualified && id.Raw == "T" {
+		p.generic.RoleRefs = append(p.generic.RoleRefs, id.Loc)
+		return roleVar
+	}
 	if p.match(".") {
 		mod = id.Raw
 		id = p.need("name")

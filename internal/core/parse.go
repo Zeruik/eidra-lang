@@ -5,6 +5,7 @@ import (
 )
 
 type parser struct {
+	generic    *Func
 	t          []Token
 	i, depth   int
 	module     string
@@ -145,6 +146,10 @@ func (p *parser) function(mod string) *Func {
 	}
 	name := p.need("name")
 	f := &Func{Module: mod, Name: name.Raw, NameLoc: name.Loc, Task: task}
+	if p.match("<") {
+		p.roleBinder(f)
+		defer func() { p.generic = nil }()
+	}
 	p.need("(")
 	if !p.match(")") {
 		for {
@@ -172,6 +177,15 @@ func (p *parser) function(mod string) *Func {
 	}
 	p.need("->")
 	f.Return = p.typ()
+	if f.Generic() {
+		found := false
+		for _, b := range f.Params {
+			found = found || b.Type.openRole()
+		}
+		if !found {
+			panic(Error("E1336", "type", f.RoleRefs[0], "cannot infer T: use T in at least one input parameter"))
+		}
+	}
 	for p.is("requires") || p.is("ensures") {
 		pre := p.match("requires")
 		if !pre {

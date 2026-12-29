@@ -1,0 +1,14 @@
+edition 1;
+import counts;
+import intake;
+import batch;
+expose refund;
+module settle {
+    fn refund(incoming: List<Text>, broken: List<Text>, late: Text, loss: Text) -> IntResult {
+        try receipts = batch.close(intake.deposits(incoming), counts.returned(len(incoming) + 1, late));
+        try rejects = batch.close(intake.faults(broken), counts.damaged(len(broken) + 1, loss));
+        let usable = counts.credit(receipts) - counts.loss(rejects);
+        if usable < 0 { fail "excess_damage"; }
+        succeed usable * 25;
+    }
+}

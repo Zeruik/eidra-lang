@@ -1,5 +1,7 @@
 # Eidra core · edition 1
 
+[One opaque role parameter](ROLE-PARAMETER.md) specifies the development-only function binder, inference and representation.
+
 [Direct role lists](ROLE-LISTS.md) extend eligible elements in the development tree. Prior list restrictions describe the earlier tools.
 
 [Role-bearing records](ROLE-FIELDS.md) extend permitted field types in 0.20. Earlier role restrictions apply to the releases documented below.

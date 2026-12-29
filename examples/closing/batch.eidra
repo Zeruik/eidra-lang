@@ -1,0 +1,16 @@
+edition 1;
+expose close;
+module batch {
+    fn append<T: role>(xs: List<T>, patch: Result<T>) -> Result<List<T>> {
+        if len(xs) >= 4096 { fail "full"; }
+        try item = patch;
+        succeed push(xs, item);
+    }
+
+    fn close<T: role>(base: Result<List<T>>, patch: Result<T>) -> Result<List<T>>
+    ensures size: match(result, .ok(rows) -> match(base, .ok(xs) -> len(rows) == len(xs) + 1, .err(e) -> false), .err(code) -> code != "");
+    {
+        try xs = base;
+        return append(xs, patch);
+    }
+}

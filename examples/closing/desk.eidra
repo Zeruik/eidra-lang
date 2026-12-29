@@ -1,0 +1,18 @@
+edition 1;
+import settle;
+
+fn ticket(late: Text, loss: Text) -> Text {
+    return match(settle.refund(["9", "4"], ["2"], late, loss), .ok(n) -> text(n), .err(code) -> code);
+}
+
+fn main() -> List<Text> {
+    return [ticket("3", "1"), ticket("0", "12"), ticket("501", "bad"), ticket("0", "bad")];
+}
+
+test closing {
+    assert refund: main()[0] == "325";
+    assert shortage: main()[1] == "excess_damage";
+    assert first: main()[2] == "row_3_range";
+    assert malformed: main()[3] == "row_2_syntax";
+    assert earlier: errorCode(settle.refund(["x"], ["999"], "-1", "0")) == "row_1_syntax";
+}

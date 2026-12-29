@@ -1,3 +1,7 @@
+# 0.21.0-dev.2 · [Shared role functions](ROLE-PARAMETER.md)
+
+Local development checkpoint. Windows and WSL2 Ubuntu CLI, Windows VS Code. Separate Linux host and Linux editor pending. No assets or tag.
+
 # 0.21.0-dev.1 · [Direct role lists](ROLE-LISTS.md)
 
 Local development evidence only. No release assets.

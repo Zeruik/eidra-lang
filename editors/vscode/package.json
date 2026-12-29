@@ -1,7 +1,7 @@
 {
   "name": "eidra-lang",
   "displayName": "Eidra Language",
-  "version": "0.21.0-dev.1",
+  "version": "0.21.0-dev.2",
   "publisher": "TechABJ",
   "description": "Offline tooling for Eidra edition 1. Requires a trusted local Eidra alpha installation.",
   "license": "SEE LICENSE IN LICENSE",

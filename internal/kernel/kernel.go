@@ -110,7 +110,7 @@ func derive(p *core.Program, name string) (rec witness.Receipt, d *core.Diagnost
 }
 func deriveTable(p *core.Program, name string, output *policyTable) (rec witness.Receipt, d *core.Diagnostic) {
 	f := p.ByName[name]
-	if f == nil || f.Task || f.Test || len(f.Ensures) == 0 || (f.Return != core.Int && f.Return != core.Bool && f.Return != core.IntResult) {
+	if f == nil || f.Generic() || f.Task || f.Test || len(f.Ensures) == 0 || (f.Return != core.Int && f.Return != core.Bool && f.Return != core.IntResult) {
 		return rec, invalid("ineligible function")
 	}
 	a := audit{output: output, f: f, nodes: 1, env: make(map[string]scalar)}
