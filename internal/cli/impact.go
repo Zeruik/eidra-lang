@@ -177,6 +177,10 @@ func impact(o Options, r Report, roots, names []string, roles, texts map[string]
 		row["artifactSha256"] = core.Digest(string(raw))
 		row["evidence"] = evidence
 		fmt.Fprintf(&details, "%s compiled | evidence %s | linked %s\n", entry, evidence, strings.Join(unitNames(g), ", "))
+		beforePaths, afterPaths := contractPaths(old.AST, g.AST), contractPaths(g.AST, old.AST)
+		row["contractDependencies"] = map[string]pathReport{"before": beforePaths, "after": afterPaths}
+		describePaths(&details, "baseline", beforePaths)
+		describePaths(&details, "candidate", afterPaths)
 	}
 	if first == nil {
 		for _, n := range names {

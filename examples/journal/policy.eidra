@@ -1,0 +1,34 @@
+edition 1;
+import counts;
+expose agrees;
+module policy {
+    export type Line = Record(number: Int, sku: Text, movement: counts.Movement);
+
+    fn issue(n: IntResult) -> Text {
+        if !isOk(n) { return errorCode(n); }
+        if valueOr(n, 0) < 0 { return "negative"; }
+        if valueOr(n, 0) > 999 { return "limit"; }
+        return "";
+    }
+
+    fn expected(parts: List<Text>) -> Text {
+        if len(parts) != 3 { return "0_width"; }
+        if parts[0] == "" { return "1_sku"; }
+        let a = issue(readInt(parts[1]));
+        if a != "" { return "2_" + a; }
+        let b = issue(readInt(parts[2]));
+        if b != "" { return "3_" + b; }
+        return "";
+    }
+
+    fn same(i: Int, parts: List<Text>, row: Line) -> Bool {
+        let pair = counts.observe(row.movement);
+        return row.number == i && row.sku == parts[0] && pair.received == valueOr(readInt(parts[1]), -1) && pair.shipped == valueOr(readInt(parts[2]), -1);
+    }
+
+    fn agrees(i: Int, raw: Text, actual: Result<Line>) -> Bool {
+        let parts = split(raw, "|");
+        let problem = expected(parts);
+        return match(actual, .ok(row) -> problem == "" && same(i, parts, row), .err(reason) -> problem != "" && reason == "r" + text(i) + "_c" + problem);
+    }
+}

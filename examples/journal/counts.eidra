@@ -1,0 +1,16 @@
+edition 1;
+expose classify;
+expose observe;
+module counts {
+    export type Incoming = distinct Int;
+    export type Outgoing = distinct Int;
+    export type Movement = Record(received: Incoming, shipped: Outgoing);
+
+    fn classify(a: Int in 0..999, b: Int in 0..999) -> Movement {
+        return record(received: wrap(-> Incoming, a), shipped: wrap(-> Outgoing, b));
+    }
+
+    fn observe(m: Movement) -> Record(received: Int, shipped: Int) {
+        return record(received: unwrap(-> Incoming, m.received), shipped: unwrap(-> Outgoing, m.shipped));
+    }
+}

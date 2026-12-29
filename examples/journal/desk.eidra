@@ -1,0 +1,52 @@
+edition 1;
+import posting;
+import counts;
+import policy;
+
+fn load(raw: List<Text>) -> Result<List<policy.Line>> {
+    return gather(-> posting.parse, raw);
+}
+
+fn balance(raw: List<Text>, sku: Text) -> IntResult {
+    try rows = load(raw);
+    var net = 0;
+    for row in rows {
+        if row.sku == sku {
+            let pair = counts.observe(row.movement);
+            set net = net + pair.received - pair.shipped;
+        }
+    }
+    succeed net;
+}
+
+fn report(raw: List<Text>) -> Text {
+    return match(balance(raw, "茶"), .ok(n) -> text(n), .err(code) -> code);
+}
+
+fn crates(units: Int in 0..999) -> Int
+ensures fit: result * 12 >= units;
+ensures minimal: (result - 1) * 12 < units;
+{
+    return (units + 11) / 12;
+}
+
+fn inbound(rows: List<Text>) -> IntResult {
+    try items = load(rows);
+    var total = 0;
+    for row in items {
+        set total = total + crates(counts.observe(row.movement).received);
+    }
+    succeed total;
+}
+
+fn main() -> List<Text> {
+    return [report(["茶|9|2", "灯|2|9", "茶|1|3"]), report(["茶|0|0", "灯|-1|bad", "broken"]), report(["茶|3|1000"])];
+}
+
+test journal {
+    assert net: report(["茶|9|2", "灯|2|9", "茶|1|3"]) == "5";
+    assert priority: report(["茶|0|0", "灯|-1|bad", "broken"]) == "r2_c2_negative";
+    assert outgoing: report(["茶|3|1000"]) == "r1_c3_limit";
+    assert packing: valueOr(inbound(["茶|999|0", "灯|12|3"]), 0) == 85;
+    assert malformed: report(["bad"]) == "r1_c0_width";
+}

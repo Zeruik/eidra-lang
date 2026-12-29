@@ -1,6 +1,6 @@
 # 0.20.0-dev.1 · [Typed movement batches and evidence](ROLE-FIELDS.md)
 
-Local development checkpoint. No package or release.
+Local development checkpoint. [Journal and dependency review](JOURNAL.md) covers native Windows and WSL2 CLI, VS Code on Windows and Linux Vim quickfix with a separate LSP process. No package or release.
 
 # 0.19.0-alpha.1 · [Stock and invoices](PREVIEW-019.md)
 

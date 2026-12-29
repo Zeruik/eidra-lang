@@ -1,0 +1,27 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "posting.eidra",
+      "E1601"
+    ],
+    [
+      "posting.eidra",
+      "clean"
+    ],
+    "definition and hover agrees",
+    "definition and hover classify",
+    [
+      "posting.eidra",
+      "E1301"
+    ],
+    [
+      "posting.eidra",
+      "clean"
+    ],
+    "definition and hover Line",
+    "parse proof_unknown"
+  ],
+  "activationMs": 853,
+  "success": true
+}

@@ -1,0 +1,27 @@
+edition 1;
+import policy;
+import counts;
+expose parse;
+module posting {
+    fn quantity(prefix: Text, field: Text) -> IntResult {
+        let n = readInt(field);
+        if !isOk(n) { fail prefix + errorCode(n); }
+        let value = valueOr(n, 0);
+        if value < 0 { fail prefix + "negative"; }
+        if value > 999 { fail prefix + "limit"; }
+        succeed value;
+    }
+
+    fn parse(i: Int, raw: Text) -> Result<policy.Line>
+    ensures faithful: policy.agrees(i, raw, result);
+    {
+        let parts = split(raw, "|");
+        let prefix = "r" + text(i) + "_c";
+        if len(parts) != 3 { fail prefix + "0_width"; }
+        if parts[0] == "" { fail prefix + "1_sku"; }
+        try received = quantity(prefix + "2_", parts[1]);
+        try shipped = quantity(prefix + "3_", parts[2]);
+        let movement = counts.classify(received, shipped);
+        succeed record(number: i, sku: parts[0], movement: movement);
+    }
+}
