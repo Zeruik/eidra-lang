@@ -75,7 +75,7 @@ with tempfile.TemporaryDirectory(dir='.local') as d:
     # Accidental double trim still type checks. The finite count contract survives.
     p=root/'bundles.eidra'
     p.write_bytes(p.read_bytes().replace(b'cut(length)',b'cut(length - 10)'))
-    snapshot('double',new)
+    snapshot('doublelinked',new)
     for engine in ('ref','vm'):
         run('test',m,'--engine',engine,rc=1)
     assert run('run','dispatch.eidra','--project',m)['data']['value']==1
