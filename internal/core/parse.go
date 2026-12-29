@@ -223,6 +223,12 @@ func (p *parser) block() []*Stmt {
 func (p *parser) statement() *Stmt {
 	t := p.here()
 	s := &Stmt{Op: t.Kind}
+	if t.Kind == "name" && (t.Raw == "break" || t.Raw == "continue") {
+		p.i++
+		p.need(";")
+		s.Op, s.Loc = t.Raw, t.Loc.To(p.prev())
+		return s
+	}
 	if t.Kind == "name" && t.Raw == "for" {
 		p.i++
 		s.Op = "for"

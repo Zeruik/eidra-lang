@@ -1,0 +1,22 @@
+edition 1;
+import stock;
+module order {
+    fn cost(line: Text) -> IntResult
+    ensures valid: valueOr(result, 1) > 0;
+    {
+        let parts = split(line, ":");
+        if len(parts) != 2 { return errInt("shape"); }
+        let parsed = readInt(parts[1]);
+        if !isOk(parsed) { return parsed; }
+        let size = valueOr(parsed, 0);
+        if size < 1 || size > 10000 { return errInt("length"); }
+        var loss = 0;
+        for grade in stock.grades() {
+            if grade.code != parts[0] { continue; }
+            set loss = grade.loss;
+            break;
+        }
+        if loss == 0 { return errInt("grade"); }
+        return okInt(size + loss);
+    }
+}

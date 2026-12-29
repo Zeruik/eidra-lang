@@ -1,0 +1,41 @@
+edition 1;
+import order;
+
+task plan(lines: List<Text>, capacity: Int) -> Record(cut: Int, left: Int, bad: Int, hold: Int)
+requires stock: capacity >= 0;
+ensures remaining: result.left >= 0 && result.left <= capacity;
+{
+    var cut = 0;
+    var left = capacity;
+    var bad = 0;
+    var hold = 0;
+    for line, row in lines
+    invariant accounted: cut + bad + hold == row;
+    invariant available: left >= 0;
+    {
+        let cost = order.cost(line);
+        if !isOk(cost) {
+            show text(row + 1) + " " + errorCode(cost);
+            set bad = bad + 1;
+            continue;
+        }
+        let needed = valueOr(cost, 0);
+        if needed > left {
+            set hold = 1;
+            break;
+        }
+        set left = left - needed;
+        set cut = cut + 1;
+    }
+    return record(left: left, cut: cut, bad: bad, hold: hold);
+}
+
+task main() -> Record(cut: Int, left: Int, bad: Int, hold: Int) {
+    return plan(["P:100", "X:40", "Q:95", "P:0", "Q:18", "P:1", "bad"], 220);
+}
+
+test grades {
+    assert first: valueOr(order.cost("P:100"), 0) == 102;
+    assert second: valueOr(order.cost("Q:95"), 0) == 98;
+    assert missing: errorCode(order.cost("R:5")) == "grade";
+}

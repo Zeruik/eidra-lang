@@ -76,6 +76,9 @@ func outline(p *core.Program) map[string]string {
 			for i, s := range ss {
 				here := fmt.Sprintf("%s/%d", path, i)
 				x := expression(s.Value)
+				if s.Op == "break" || s.Op == "continue" {
+					out[name+"/transfer/"+here] = hash(s.Op)
+				}
 				if s.Op == "assert" {
 					clause("assert", s.ID, here, s.Value)
 				}

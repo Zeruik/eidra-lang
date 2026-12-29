@@ -25,6 +25,7 @@ stmt    = ("let" | "var") name [ ":" type ] "=" expr ";"
         | "return" expr ";" | "show" expr ";"
         | "if" expr block [ "else" block ]
         | "for" name [ "," name ] "in" expr { "invariant" clause } block
+        | ( "break" | "continue" ) ";"
         | "while" expr { "invariant" clause } [ "decreases" expr ";" ] block
 expr    = prefix { operator prefix }
 prefix  = ("!" | "-") prefix | primary { "[" expr "]" | "." name }
@@ -59,7 +60,7 @@ See [Key-preserving folds](FOLD.md) for foldBy, pure reducers, key preservation 
 
 ## Names and effects
 
-The contextual for statement follows [snapshot traversal](TRAVERSAL.md) from 0.15 development. See [module aliases](ALIASES.md) for expansion and visibility rules. Restrictions on list elements and fields apply after expansion. Declarations are available throughout their module. Qualified calls use module.function. A module's unqualified calls resolve locally. Modules have no loading behavior. Parameters and let bindings are immutable. Assignment is explicit with set. Inner blocks cannot shadow a visible variable. Each function returns on every path. Tests run in isolation without return. An entry is an argument-free top-level main. A pure fn cannot call tasks or use show. A task may call pure functions or other tasks and emit text. No other host effect exists. A failed request discards buffered output.
+The contextual for statement follows [snapshot traversal](TRAVERSAL.md) and [checked loop exits](EXITS.md) from 0.15. See [module aliases](ALIASES.md) for expansion and visibility rules. Restrictions on list elements and fields apply after expansion. Declarations are available throughout their module. Qualified calls use module.function. A module's unqualified calls resolve locally. Modules have no loading behavior. Parameters and let bindings are immutable. Assignment is explicit with set. Inner blocks cannot shadow a visible variable. Each function returns on every path. Tests run in isolation without return. An entry is an argument-free top-level main. A pure fn cannot call tasks or use show. A task may call pure functions or other tasks and emit text. No other host effect exists. A failed request discards buffered output.
 
 ## Contracts
 

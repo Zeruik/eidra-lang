@@ -1,0 +1,7 @@
+edition 1;
+module stock {
+    export type Grade = Record(code: Text, loss: Int);
+    fn grades() -> List<Grade> {
+        return [record(code: "P", loss: 2), record(code: "Q", loss: 3)];
+    }
+}

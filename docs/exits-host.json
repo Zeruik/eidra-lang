@@ -1,0 +1,43 @@
+{
+  "version": "1.135.0",
+  "steps": [
+    [
+      "bench.eidra",
+      "E1601"
+    ],
+    [
+      "bench.eidra",
+      "clean"
+    ],
+    "definition and hover line",
+    "definition and hover row",
+    "definition and hover cost",
+    [
+      "bench.eidra",
+      "E1324"
+    ],
+    [
+      "bench.eidra",
+      "clean"
+    ],
+    [
+      "bench.eidra",
+      "E1302"
+    ],
+    [
+      "bench.eidra",
+      "clean"
+    ],
+    [
+      "bench.eidra",
+      "E1205"
+    ],
+    [
+      "bench.eidra",
+      "clean"
+    ],
+    "definition and hover line"
+  ],
+  "activationMs": 963,
+  "success": true
+}

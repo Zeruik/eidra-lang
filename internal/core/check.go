@@ -6,6 +6,7 @@ import (
 )
 
 type checker struct {
+	loops int
 	p     *Program
 	f     *Func
 	names map[string]Binding
@@ -125,11 +126,18 @@ func (c *checker) clause(r Clause) {
 	c.ids[r.ID] = true
 	require(r.Value.Loc, c.expr(r.Value, true), Bool)
 }
+func (c *checker) loopBody(s *Stmt) {
+	c.loops++
+	c.block(s.Then)
+	c.loops--
+}
+
+// block reports no fallthrough. Only return can escape an entire function.
 func (c *checker) block(stmts []*Stmt) bool {
 	var locals []string
-	returns := false
+	stops := false
 	for _, s := range stmts {
-		if returns {
+		if stops {
 			panic(Error("E1302", "type", s.Loc, "unreachable statement"))
 		}
 		switch s.Op {
@@ -156,7 +164,7 @@ func (c *checker) block(stmts []*Stmt) bool {
 				panic(Error("E1304", "type", s.Loc, "a test cannot return a value"))
 			}
 			require(s.Value.Loc, c.expr(s.Value, false), c.f.Return)
-			returns = true
+			stops = true
 		case "show":
 			if !c.f.Task {
 				panic(Error("E1400", "effect", s.Loc, "show requires a task"))
@@ -165,7 +173,7 @@ func (c *checker) block(stmts []*Stmt) bool {
 		case "if":
 			require(s.Value.Loc, c.expr(s.Value, false), Bool)
 			a, b := c.block(s.Then), c.block(s.Else)
-			returns = a && b
+			stops = a && b
 		case "for":
 			t := c.expr(s.Value, false)
 			if t == Text || t.Item() == "" {
@@ -189,7 +197,7 @@ func (c *checker) block(stmts []*Stmt) bool {
 			}
 			s.Binding.Type = t.Item()
 			c.bind(&s.Binding)
-			c.block(s.Then)
+			c.loopBody(s)
 			delete(c.names, s.Binding.Name)
 			if index.Name != "" {
 				delete(c.names, index.Name)
@@ -202,13 +210,18 @@ func (c *checker) block(stmts []*Stmt) bool {
 			if s.Decreases != nil {
 				require(s.Decreases.Loc, c.expr(s.Decreases, true), Int)
 			}
-			c.block(s.Then)
+			c.loopBody(s)
+		case "break", "continue":
+			if c.loops == 0 {
+				panic(Error("E1324", "type", s.Loc, "%s requires an enclosing loop in this function", s.Op))
+			}
+			stops = true
 		}
 	}
 	for _, name := range locals {
 		delete(c.names, name)
 	}
-	return returns
+	return stops
 }
 
 func (c *checker) expr(e *Expr, pure bool) Type {

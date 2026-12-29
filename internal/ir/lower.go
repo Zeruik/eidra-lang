@@ -46,7 +46,9 @@ type Instruction struct {
 	Text    string      `json:"text,omitempty"`
 	Loc     core.Span   `json:"span"`
 }
+type destinations struct{ next, stop int }
 type builder struct {
+	loop         *destinations
 	f            *Function
 	labels, exit int
 }
@@ -82,6 +84,42 @@ func (b *builder) contract(kind string, r core.Clause) {
 	b.expr(r.Value)
 	b.add(kind, core.Bool, 0, b.f.Name+"#"+r.ID, r.Loc)
 }
+func (b *builder) advance(pos int, at core.Span) {
+	b.add("load", core.Int, pos, "", at)
+	b.add("literal", core.Int, 0, "1", at)
+	b.add("binary", core.Int, 0, "+", at)
+	b.add("store", core.Int, pos, "", at)
+}
+
+// Allocate labels on demand to preserve existing instruction streams.
+func (b *builder) iteration(s *core.Stmt, head, end int) {
+	outer := b.loop
+	targets := destinations{}
+	if s.Op == "while" {
+		targets.next = head
+	}
+	b.loop = &targets
+	b.body(s.Then)
+	b.loop = outer
+	if s.Op == "for" {
+		if targets.next != 0 {
+			b.mark(targets.next, s.Loc)
+		}
+		b.advance(s.Traversal.Position.Slot, s.Loc)
+	}
+	b.add("jump", "", head, "", s.Loc)
+	if targets.stop != 0 {
+		b.mark(targets.stop, s.Loc)
+		if s.Op == "for" {
+			b.advance(s.Traversal.Position.Slot, s.Loc)
+			b.add("tick", "", 0, "", s.Loc)
+		}
+		for _, c := range s.Invariants {
+			b.contract("invariant", c)
+		}
+	}
+	b.mark(end, s.Loc)
+}
 func (b *builder) body(ss []*core.Stmt) {
 	for _, s := range ss {
 		b.add("tick", "", 0, "", s.Loc)
@@ -107,6 +145,15 @@ func (b *builder) body(ss []*core.Stmt) {
 			b.mark(no, s.Loc)
 			b.body(s.Else)
 			b.mark(done, s.Loc)
+		case "break", "continue":
+			target := &b.loop.stop
+			if s.Op == "continue" {
+				target = &b.loop.next
+			}
+			if *target == 0 {
+				*target = b.label()
+			}
+			b.add("jump", "", *target, "", s.Loc)
 		case "for":
 			head, end := b.label(), b.label()
 			src, pos := s.Traversal.Snapshot, s.Traversal.Position.Slot
@@ -129,13 +176,7 @@ func (b *builder) body(ss []*core.Stmt) {
 			b.add("load", core.Int, pos, "", at)
 			b.add("binary", s.Binding.Type, 0, "index", at)
 			b.add("store", s.Binding.Type, s.Binding.Slot, "", at)
-			b.body(s.Then)
-			b.add("load", core.Int, pos, "", at)
-			b.add("literal", core.Int, 0, "1", at)
-			b.add("binary", core.Int, 0, "+", at)
-			b.add("store", core.Int, pos, "", at)
-			b.add("jump", "", head, "", at)
-			b.mark(end, at)
+			b.iteration(s, head, end)
 		case "while":
 			head, end := b.label(), b.label()
 			measure := b.f.Measures
@@ -153,9 +194,7 @@ func (b *builder) body(ss []*core.Stmt) {
 				b.expr(e)
 				b.add("decrease", core.Int, measure, b.f.Name+"#decreases", e.Loc)
 			}
-			b.body(s.Then)
-			b.add("jump", "", head, "", s.Loc)
-			b.mark(end, s.Loc)
+			b.iteration(s, head, end)
 		default:
 			panic("unhandled statement")
 		}

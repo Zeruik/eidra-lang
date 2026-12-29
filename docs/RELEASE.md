@@ -1,5 +1,7 @@
 # Release gates · 发布关卡
 
+0.15 combines [traversal](TRAVERSAL.md) with [checked exits](EXITS.md). Run qa/traverse.py and qa/exits.py with new then 0.14 bin directories. Run qa/migration.py in reverse order. Exercise qa/exits.test.js in a fresh profile. Keep the development evidence separate.
+
 0.14.0-alpha.1 requires qa/aliases.py and qa/nested.py against 0.13, plus qa/migration.py in old-to-new order. Verify a fresh editor profile with qa/aliases.test.js. See [aliases](ALIASES.md) and [nested records](NESTED.md).
 
 0.13.0-alpha.1 的新增门槛见 [REVIEW.md](REVIEW.md)、qa/review.py、qa/loom.py 和 qa/impact.py。版本切换必须检验 0.12 的四类证书和跨版本工程字节码。每次候选需记录完整源码清单、依赖锁和许可、构建选项、双平台验收、发布物 SHA-256、已知限制、可重现命令和远端确认结果。

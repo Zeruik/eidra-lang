@@ -68,7 +68,21 @@ func call(p *core.Program, b *value.Budget, name string, args []value.Value, tri
 	return fr.result
 }
 
-func (fr *frame) body(ss []*core.Stmt) bool {
+type flow uint8
+
+const (
+	fall flow = iota
+	returned
+	stopped
+	skipped
+)
+
+func (fr *frame) invariants(s *core.Stmt) {
+	for _, c := range s.Invariants {
+		value.Check("invariant", fr.f.Obligation(c.ID), fr.eval(c.Value), c.Loc)
+	}
+}
+func (fr *frame) body(ss []*core.Stmt) flow {
 	for _, s := range ss {
 		fr.b.Tick(s.Loc)
 		switch s.Op {
@@ -78,7 +92,11 @@ func (fr *frame) body(ss []*core.Stmt) bool {
 			value.Check("assert", fr.f.Obligation(s.ID), fr.eval(s.Value), s.Loc)
 		case "return":
 			fr.result = fr.eval(s.Value)
-			return true
+			return returned
+		case "break":
+			return stopped
+		case "continue":
+			return skipped
 		case "show":
 			fr.b.Show(s.Loc, fr.eval(s.Value).S)
 		case "if":
@@ -86,46 +104,54 @@ func (fr *frame) body(ss []*core.Stmt) bool {
 			if fr.eval(s.Value).B {
 				branch = s.Then
 			}
-			if fr.body(branch) {
-				return true
+			if f := fr.body(branch); f != fall {
+				return f
 			}
 		case "for":
 			rows := fr.eval(s.Value).L
 			for pos := 0; ; pos++ {
 				fr.b.Tick(s.Loc)
 				fr.slots[s.Traversal.Position.Slot] = value.Int(int64(pos))
-				for _, c := range s.Invariants {
-					value.Check("invariant", fr.f.Obligation(c.ID), fr.eval(c.Value), c.Loc)
-				}
+				fr.invariants(s)
 				if pos == len(rows) {
 					break
 				}
 				fr.slots[s.Binding.Slot] = rows[pos]
-				if fr.body(s.Then) {
-					return true
+				f := fr.body(s.Then)
+				if f == returned {
+					return f
+				}
+				if f == stopped {
+					fr.b.Tick(s.Loc)
+					fr.slots[s.Traversal.Position.Slot] = value.Int(int64(pos + 1))
+					fr.invariants(s)
+					break
 				}
 			}
 		case "while":
 			prev := int64(-1)
 			for {
-				for _, c := range s.Invariants {
-					value.Check("invariant", fr.f.Obligation(c.ID), fr.eval(c.Value), c.Loc)
-				}
+				fr.invariants(s)
 				if !fr.eval(s.Value).B {
 					break
 				}
 				if e := s.Decreases; e != nil {
 					value.Decrease(e.Loc, fr.f.Obligation("decreases"), &prev, fr.eval(e).I)
 				}
-				if fr.body(s.Then) {
-					return true
+				f := fr.body(s.Then)
+				if f == returned {
+					return f
+				}
+				if f == stopped {
+					fr.invariants(s)
+					break
 				}
 			}
 		default:
 			panic("bad statement")
 		}
 	}
-	return false
+	return fall
 }
 
 func (fr *frame) eval(e *core.Expr) value.Value {

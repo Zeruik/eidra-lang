@@ -31,7 +31,7 @@
     },
     {
       "name": "keyword.control.eidra",
-      "match": "\\b(edition|module|fn|task|test|if|else|while|for|let|var|set|return|show|in|decreases)\\b"
+      "match": "\\b(edition|module|fn|task|test|if|else|while|for|break|continue|let|var|set|return|show|in|decreases)\\b"
     },
     {
       "name": "storage.type.eidra",

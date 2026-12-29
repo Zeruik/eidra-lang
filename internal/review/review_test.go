@@ -114,3 +114,21 @@ func TestTraversalChangesContractContext(t *testing.T) {
 		t.Fatal(changes)
 	}
 }
+
+func TestReviewLoopTransfers(t *testing.T) {
+	parse := func(condition, op string) *core.Program {
+		return checked(t, "edition 1;fn main()->Int{for x in [1,2]{if "+condition+"{"+op+";}}return 0;}")
+	}
+	start := parse("x==1", "break")
+	for _, next := range []*core.Program{parse("x==1", "continue"), parse("x==2", "break")} {
+		found := false
+		for _, c := range Diff(start, next) {
+			if strings.Contains(c.Key, "/transfer/") && c.Review {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal("missed a change to guarded loop control")
+		}
+	}
+}

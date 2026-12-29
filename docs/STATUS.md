@@ -1,3 +1,7 @@
+# Checked loop exits and traversal · 0.15.0-alpha.1
+
+[Rules and counterexamples](EXITS.md) · [Editor](exits-host.json) · [Prior development checks](TRAVERSAL-CHECKS.md). The 15 capacity cases agree with an independent prefix calculation. Changing break to continue can preserve accounting but violate order. The new statements add no finite proof coverage. The following history describes earlier snapshots.
+
 # Snapshot traversal · 0.15.0-dev.1
 
 [Semantics and reproduction](TRAVERSAL.md) · [Editor evidence](traverse-host.json). Windows development run matched the manual 0.14 implementation and direct rate table for the six-row manifest and 27 boundary cases. The old gallery project rebuilt identically. An omitted increment failed the runtime invariant. No new finite profile. No release tag for this development step.

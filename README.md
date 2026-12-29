@@ -1,8 +1,10 @@
 <img src="assets/mark.svg" width="84" alt="Eidra">
 
-# Eidra Language · 0.15.0-dev.1
+# Eidra Language · 0.15.0-alpha.1
 
-[Snapshot traversal / 有界快照遍历](docs/TRAVERSAL.md) · Development only
+[Snapshot traversal / 有界快照遍历](docs/TRAVERSAL.md) · [Checked exits / 受检循环退出](docs/EXITS.md)
+
+[Dispatch board / 分区邮费](examples/dispatchboard) · [Cut list / 顺序裁料](examples/cutlist)
 
 [Bounded nested records / 有界嵌套记录](docs/NESTED.md) · [Timetable / 时刻表](examples/timetable) · [Module aliases / 模块类型别名](docs/ALIASES.md)
 
