@@ -1,0 +1,31 @@
+edition 1;
+import ticket;
+import slip;
+import agreement;
+
+fn quote(source: Text, marks: Text) -> IntResult {
+    try order = ticket.read(source);
+    try issued = slip.read(marks);
+    let counts = ticket.counts(order);
+    return agreement.due(seats = counts.seats, bags = counts.bags,
+        issuedSeats = issued.seats, issuedBags = issued.bags);
+}
+
+fn describe(decision: IntResult) -> Text {
+    return match(decision, .ok(price) -> text(price), .err(reason) -> reason);
+}
+
+fn main() -> List<Text> {
+    let normal = "bags,1\nseats,3";
+    let reversed = "bags,3\nseats,1";
+    let slipMarks = "S|S|S|B";
+    return [describe(quote(normal, slipMarks)), describe(quote(reversed, slipMarks)),
+        describe(quote(reversed, "S|B|B|B")), describe(quote(normal, ""))];
+}
+
+test intake {
+    assert quoted: valueOr(quote("seats,3\nbags,1", "S|B|S|S"), -1) == 23;
+    assert mixed: errorCode(quote("seats,1\nbags,3", "S|S|S|B")) == "both_mismatch";
+    assert noSlip: errorCode(quote("bags,1\nseats,3", "")) == "missing_marks";
+    assert orderFirst: errorCode(quote("bags,1", "")) == "missing_k1";
+}

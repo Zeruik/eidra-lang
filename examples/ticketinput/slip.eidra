@@ -1,0 +1,37 @@
+edition 1;
+expose read;
+module slip {
+    export type Count = Record(seats: Int, bags: Int);
+
+    fn consistent(marks: Text, observed: Result<Count>) -> Bool {
+        if marks == "" { return errorCode(observed) == "missing_marks"; }
+        if len(marks) > 29 { return errorCode(observed) == "marks_limit"; }
+        let slots = split(marks, "|");
+        for slot in slots {
+            if len(slot) != 1 { return errorCode(observed) == "bad_mark"; }
+        }
+        let seats = len(split(marks, "S")) - 1;
+        let bags = len(split(marks, "B")) - 1;
+        if seats + bags != len(slots) { return errorCode(observed) == "bad_mark"; }
+        if seats < 1 || seats > 9 || bags > 6 { return errorCode(observed) == "marks_range"; }
+        return match(observed, .ok(c) -> c.seats == seats && c.bags == bags, .err(code) -> false);
+    }
+
+    fn read(marks: Text) -> Result<Count>
+    ensures fromMarks: consistent(marks, result);
+    {
+        if marks == "" { fail "missing_marks"; }
+        if len(marks) > 29 { fail "marks_limit"; }
+        var seats = 0;
+        var bags = 0;
+        for mark in split(marks, "|") {
+            if mark == "S" { set seats = seats + 1; }
+            else {
+                if mark != "B" { fail "bad_mark"; }
+                set bags = bags + 1;
+            }
+        }
+        if seats < 1 || seats > 9 || bags > 6 { fail "marks_range"; }
+        succeed record(seats: seats, bags: bags);
+    }
+}

@@ -1,0 +1,18 @@
+edition 1;
+expose due;
+module agreement {
+    fn due(seats: Int in 1..9, bags: Int in 0..6, issuedSeats: Int in 1..9, issuedBags: Int in 0..6) -> IntResult
+    ensures reconcile: match(result,
+        .ok(amount) -> seats == issuedSeats && bags == issuedBags && amount == 7 * issuedSeats + 2 * issuedBags,
+        .err(code) -> (seats != issuedSeats && bags != issuedBags && code == "both_mismatch") ||
+            (seats != issuedSeats && bags == issuedBags && code == "seats_mismatch") ||
+            (seats == issuedSeats && bags != issuedBags && code == "bags_mismatch"));
+    {
+        if seats != issuedSeats {
+            if bags != issuedBags { return errInt("both_mismatch"); }
+            return errInt("seats_mismatch");
+        }
+        if bags != issuedBags { return errInt("bags_mismatch"); }
+        return okInt(seats * 7 + bags * 2);
+    }
+}
