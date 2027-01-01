@@ -1,6 +1,15 @@
 edition 1;
 expose read;
+expose tagged;
+expose number;
 module slip {
+    export type Marked = distinct Int;
+    fn tagged(marks: Text) -> Result<Marked> {
+        try observed = read(marks);
+        succeed wrap(-> Marked, observed.bags);
+    }
+    fn number(n: Marked) -> Int { return unwrap(-> Marked, n); }
+
     export type Count = Record(seats: Int, bags: Int);
 
     fn consistent(marks: Text, observed: Result<Count>) -> Bool {

@@ -15,6 +15,18 @@ fn describe(decision: IntResult) -> Text {
     return match(decision, .ok(price) -> text(price), .err(reason) -> reason);
 }
 
+fn checkBag(source: Text, marks: Text) -> IntResult
+    ensures nonnegative: valueOr(result, 0) >= 0;
+{
+    try order = ticket.read(source);
+    try current = slip.tagged(marks);
+    let item = order.bags.units;
+    if !agreement.paired(ordered = item, marked = current) {
+        fail "bags_mismatch";
+    }
+    succeed ticket.bagValue(item);
+}
+
 fn main() -> List<Text> {
     let normal = "bags,1\nseats,3";
     let reversed = "bags,3\nseats,1";
@@ -28,4 +40,26 @@ test intake {
     assert mixed: errorCode(quote("seats,1\nbags,3", "S|S|S|B")) == "both_mismatch";
     assert noSlip: errorCode(quote("bags,1\nseats,3", "")) == "missing_marks";
     assert orderFirst: errorCode(quote("bags,1", "")) == "missing_k1";
+}
+
+test sourceAgreement {
+    assert missingBag: errorCode(checkBag("bags,1\nseats,1", "S")) == "bags_mismatch";
+    assert extraBag: errorCode(checkBag("seats,1\nbags,0", "S|B")) == "bags_mismatch";
+    assert same: valueOr(checkBag("seats,1\nbags,1", "S|B"), -1) == 1;
+}
+
+fn inspectBag(origin: Text, epoch: Int, raw: Text) -> Text {
+    let expected = record(origin: "bayA", epoch: 8, raw: "S|B");
+    let shown = record(origin: origin, epoch: epoch, raw: raw);
+    return match(ticket.read("seats,1\nbags,1"),
+        .ok(order) -> agreement.inspect(order.bags.units, expected, shown),
+        .err(code) -> code);
+}
+
+test snapshots {
+    assert same: inspectBag("bayA", 8, "S|B") == "consistent_unknown";
+    assert earlier: inspectBag("bayA", 7, "S|B") == "generation_conflict";
+    assert elsewhere: inspectBag("bayB", 8, "S|B") == "source_conflict";
+    assert reordered: inspectBag("bayA", 8, "B|S") == "content_conflict";
+    assert absent: inspectBag("", 8, "S|B") == "unknown";
 }

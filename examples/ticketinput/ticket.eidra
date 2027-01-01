@@ -4,7 +4,9 @@ expose read;
 expose charge;
 expose trace;
 expose counts;
+expose bagValue;
 module ticket {
+    fn bagValue(n: Bags) -> Int { return unwrap(-> Bags, n); }
     export type Seats = distinct Int;
     export type Bags = distinct Int;
     type SeatField = Record(units: Seats, row: Int, offset: Int, end: Int);

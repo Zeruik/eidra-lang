@@ -65,3 +65,17 @@ the marks gives 13. The final quote has no marks.
   a behavioral change.
 
 TechABJ · [个人本地评估许可 / Personal evaluation license](../../LICENSE)
+
+## 角色与凭条版本 · Roles and slip revisions
+
+运行上面的项目测试，查看三个测试组。原入口和计价结果保持不变。
+
+* `intake` 检查原计价流程。`sourceAgreement` 单独检查行李数量。把订单数量填入凭条参数时，即便参数名正确，`ticket.Bags` 与 `slip.Marked` 的类型差异也会触发 E1301。已有整数函数 `sameBag` 只能比较给定的数，无法判断调用者取数是否正确。
+* `snapshots` 将预期凭条与展示凭条对照。这里的规则要求来源、代际和原文完全相同。所以即使行李总数相等，B|S 与 S|B 仍有区别。缺少标记时返回 `unknown`。即使返回 `consistent_unknown`，上游仍可能给旧数据贴上新标签。这个例子没有可信时钟或来源认证。
+* `inspect` 的运行时后置条件只约束声明一致的返回路径。程序的 `unknown` 是业务值。验证器对 `agreement.inspect` 返回的 `proof_unknown` 表示未证明。更新模块后重新链接并生成回执，旧回执只适用旧源码。
+
+Run the project test above. The original entry and fare results stay unchanged.
+
+* `intake` exercises pricing. `sourceAgreement` checks bags separately. Supplying the order quantity in the marked slot raises E1301 even with correct argument labels because `ticket.Bags` and `slip.Marked` differ. The integer helper `sameBag` can compare supplied numbers but cannot establish where the caller got them.
+* `snapshots` compares an expected slip with the presented slip. This example requires exact origin, revision and text, so B|S differs from S|B even at equal counts. Missing metadata yields `unknown`. Even `consistent_unknown` cannot rule out a relabeled old slip. No trusted clock or origin authentication is assumed.
+* The runtime postcondition on `inspect` constrains only the consistent outcome. Application `unknown` is a business value. Verifier `proof_unknown` for `agreement.inspect` means unproved. Relink and issue a fresh receipt after changing modules. The old receipt applies only to the old source.
