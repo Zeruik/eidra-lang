@@ -1,0 +1,137 @@
+name: Eidra public ticket example on native x64 hosts
+on:
+  push:
+    branches: [check-ticketinput-82fa973a]
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.repository == 'Zeruik/eidra-lang' && github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Build the exact public PR source and replay the receipt
+        shell: python
+        run: |
+          import hashlib, json, os, pathlib, subprocess, sys
+          from pathlib import Path
+          if not __debug__: raise RuntimeError("Assertions required")
+          def cmd(*args):
+              subprocess.run(args, check=True)
+          def sha(p):
+              with open(p,'rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+          rev = '82fa973a5b864df1e56c16aba526d0245e72fec5'
+          cmd('git','init','-q','.')
+          cmd('git','fetch','-q','--no-tags','--depth=2','https://github.com/Zeruik/eidra-lang.git',rev)
+          cmd('git','-c','core.autocrlf=false','checkout','-q','--detach',rev)
+          assert subprocess.check_output(['git','rev-parse','HEAD']).decode().strip() == rev
+          assert subprocess.check_output(['git','rev-parse','HEAD^{tree}']).decode().strip() == '18630d37e669a59211ff118c8ba443abca500fa3'
+          print('Public source',rev,sys.platform,flush=True)
+          win = sys.platform == 'win32'
+          platform = 'windows' if win else 'linux'
+          expected = {'windows':'d32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1847','linux':'174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91'}
+          url = 'https://dl.google.com/go/go1.27.5.'+platform+'-amd64.'+('zip' if win else 'tar.gz')
+          lock = json.loads(Path('toolchains.lock.json').read_text())
+          assert lock['modules']==[] and lock['go'][platform+'-amd64']==dict(url=url,sha256=expected[platform])
+          cmd('curl','-q','-fsSL','--proto','=https','--proto-redir','=https','--max-time','150',url,'-o','sdk')
+          assert sha('sdk')==expected[platform]
+          cmd('tar','-xf','sdk')
+          os.environ.update(GOENV='off',GOWORK='off',GOTOOLCHAIN='local',GOPROXY='off',CGO_ENABLED='0',GOMAXPROCS='1',GOROOT=str(Path('go').resolve()),GOFLAGS='-trimpath -buildvcs=false -p=1 -mod=readonly')
+          ext='.exe' if win else ''
+          go=str(Path('go/bin/go'+ext).resolve())
+          assert subprocess.check_output([go,'version']).decode().strip()=='go version go1.27.5 '+platform+'/amd64'
+          for app in ['eidra','eidra-audit']:
+              cmd(go,'build','-o',app+ext,'./cmd/'+app)
+          cli=str(Path('eidra'+ext).resolve())
+          audit=str(Path('eidra-audit'+ext).resolve())
+          old = '0f9104a2cc25673d6fe42cece1068407425fd322'
+          def git(*a):
+              return subprocess.check_output(['git',*a])
+          assert git('rev-parse','HEAD^').decode().strip()==old
+          assert git('rev-parse',old+'^{tree}').decode().strip()=='fce090a38b814ee14418a61d2a6f5eccfc365f17'
+          folder='examples/ticketinput/'
+          assert set(git('diff','--name-only',old,rev).decode().splitlines())=={folder+n for n in ['README.md','ticket.eidra','slip.eidra','agreement.eidra','settle.eidra']}
+          root=Path.cwd()
+          previous=root/'previous'
+          previous.mkdir()
+          for name in ['named.eidra','ticket.eidra','slip.eidra','agreement.eidra','settle.eidra','settle.eidrap']:
+              (previous/name).write_bytes(git('show',old+':'+folder+name))
+          def report(*args,code=0,checker=False):
+              command=[audit,*args] if checker else [cli,*args,'--json']
+              r=subprocess.run(command,stdout=subprocess.PIPE,timeout=45)
+              j=json.loads(r.stdout)
+              assert r.returncode==j['exit']==code, (r.returncode,j.get('diagnostic'))
+              return j
+          args=['settle.eidra','--project','settle.eidrap']
+          def observe(source,*a):
+              v=report('run',*a)
+              assert v['sourceSha256']==source and v['data']['value']==['23','both_mismatch','13','missing_marks']
+          def stale(src,receipt):
+              v=report(src,'agreement.due',receipt,checker=True,code=1)
+              assert v['status']=='rejected' and v['diagnostic']['code']=='E4101'
+          oldsrc='680bc7bb695435e23e10a77e31441172a206546b0a40fee133549004449967ba'
+          src='3e3b3c0196fc8d6901c658481556aa8c9389550825d2754e1bb3f0ad7116de76'
+          os.chdir(previous)
+          report('compile',*args,'--out','old.eib')
+          assert sha('old.eib')=='e3810fbe08b97b8e90b1bd6f88250b30c0f792aef3d2f0edf0e725718627067e'
+          observe(oldsrc,'old.eib')
+          report('link',*args,'--out','old.eidra')
+          assert sha('old.eidra')==oldsrc
+          report('verify','old.eidra','--function','agreement.due','--out','old.receipt.json')
+          assert sha('old.receipt.json')=='32bb61e77d384a27071a71eeaabf0e7d54a879f68c5bde8a8433f40a08a1563e'
+          print('Parent bytecode and receipt match baseline',flush=True)
+          os.chdir(root/folder)
+          Path('old.receipt.json').write_bytes((previous/'old.receipt.json').read_bytes())
+          report('link',*args,'--out','linked.eidra')
+          assert sha('linked.eidra')==src
+          for engine in ['ref','vm']:
+              tests=report('test','settle.eidrap','--engine',engine)['data']['entries']
+              assert len(tests)==1 and tests[0]['entry']=='settle' and tests[0]['sourceSha256']==src
+              group=tests[0]['report']
+              assert group['engine']==engine and group['tests']==['intake','sourceAgreement','snapshots']
+              observe(src,*args,'--engine',engine)
+              print('Groups and entry',engine,group['tests'],flush=True)
+          report('compile',*args,'--out','new.eib')
+          assert sha('new.eib')=='b6ddd1d614bf5dc950e5bd1181be26a886af8cc7914b18753ed521d992e0633d'
+          observe(src,'new.eib')
+          print('Linked and image',src,sha('new.eib'),flush=True)
+          stale('linked.eidra','old.receipt.json')
+          report('verify','linked.eidra','--function','agreement.due','--out','due.receipt.json')
+          receipt='3413f20a474ca0afeb298163f47707a7698bb61fd85807236f1f51d537617d25'
+          assert sha('due.receipt.json')==receipt
+          v=report('linked.eidra','agreement.due','due.receipt.json',checker=True)
+          assert v['sourceSha256']==src and v['receiptSha256']==receipt and v['status']=='accepted'
+          assert v['rule']=='finite-int-result/1' and v['admissible']==v['domainSize']==3969
+          u=report('verify','linked.eidra','--function','agreement.inspect','--out','absent.receipt.json',code=3)
+          assert u['status']=='proof_unknown' and u['diagnostic']['code']=='E4000' and u['data']['visited']==0
+          assert not Path('absent.receipt.json').exists()
+          print('Old receipt E4101, inspect unknown, due accepted',receipt,flush=True)
+          for file,needle,replacement,code,line,col in [
+              ('settle.eidra',b'marked = current',b'marked = item','E1301',24,51),
+              ('agreement.eidra',b'        if expected.epoch != shown.epoch { return "generation_conflict"; }\n',b'','E2101',12,13)]:
+              p=Path(file)
+              original=p.read_bytes()
+              assert original.count(needle)==1
+              p.write_bytes(original.replace(needle,replacement))
+              for engine in ['ref','vm']:
+                  result=report('test','settle.eidrap','--engine',engine,code=1)
+                  d=result['diagnostic']
+                  assert d['code']==code and d['start']==dict(line=line,column=col)
+                  if code=='E2101':
+                      assert d['obligation']=='agreement.inspect#coupled' and result['data']['location']['unit']=='agreement'
+                  else:
+                      assert d['message']=='expected slip.Marked, found ticket.Bags' and result['data']['unit']=='settle'
+                  print('Control',engine,file,code,line,col,flush=True)
+              p.write_bytes(original)
+          p=Path('named.eidra')
+          b=p.read_bytes()
+          assert b.count(b'"unknown_r"')==1
+          p.write_bytes(b.replace(b'"unknown_r"',b'"unlisted_r"'))
+          report('link',*args,'--out','changed.eidra')
+          stale('changed.eidra','due.receipt.json')
+          print('Changed dependency E4101',flush=True)
