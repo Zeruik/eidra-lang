@@ -1,0 +1,75 @@
+name: Eidra public ticket example on native x64 hosts
+on:
+  push:
+    branches: [check-ticketinput-0f9104a2]
+permissions:
+  contents: read
+jobs:
+  replay:
+    if: github.repository == 'Zeruik/eidra-lang' && github.event.repository.private == false
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Build the exact public PR source and replay the receipt
+        shell: python
+        run: |
+          import hashlib, json, os, pathlib, subprocess, sys
+          from pathlib import Path
+          if not __debug__: raise RuntimeError("Assertions required")
+          def cmd(*args):
+              subprocess.run(args, check=True)
+          def sha(p):
+              with open(p,'rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
+          rev = '0f9104a2cc25673d6fe42cece1068407425fd322'
+          cmd('git','init','-q','.')
+          cmd('git','fetch','-q','--no-tags','--depth=1','https://github.com/Zeruik/eidra-lang.git',rev)
+          cmd('git','-c','core.autocrlf=false','checkout','-q','--detach',rev)
+          assert subprocess.check_output(['git','rev-parse','HEAD']).decode().strip() == rev
+          assert subprocess.check_output(['git','rev-parse','HEAD^{tree}']).decode().strip() == 'fce090a38b814ee14418a61d2a6f5eccfc365f17'
+          print('Public source',rev,sys.platform,flush=True)
+          win = sys.platform == 'win32'
+          platform = 'windows' if win else 'linux'
+          expected = {'windows':'d32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1847','linux':'174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91'}
+          url = 'https://dl.google.com/go/go1.27.5.'+platform+'-amd64.'+('zip' if win else 'tar.gz')
+          lock = json.loads(Path('toolchains.lock.json').read_text())
+          assert lock['modules']==[] and lock['go'][platform+'-amd64']==dict(url=url,sha256=expected[platform])
+          cmd('curl','-q','-fsSL','--proto','=https','--proto-redir','=https','--max-time','150',url,'-o','sdk')
+          assert sha('sdk')==expected[platform]
+          cmd('tar','-xf','sdk')
+          os.environ.update(GOENV='off',GOWORK='off',GOTOOLCHAIN='local',GOPROXY='off',CGO_ENABLED='0',GOMAXPROCS='1',GOROOT=str(Path('go').resolve()),GOFLAGS='-trimpath -buildvcs=false -p=1 -mod=readonly')
+          ext='.exe' if win else ''
+          go=str(Path('go/bin/go'+ext).resolve())
+          assert subprocess.check_output([go,'version']).decode().strip()=='go version go1.27.5 '+platform+'/amd64'
+          for app in ['eidra','eidra-audit']:
+              cmd(go,'build','-o',app+ext,'./cmd/'+app)
+          cli=str(Path('eidra'+ext).resolve())
+          audit=str(Path('eidra-audit'+ext).resolve())
+          os.chdir('examples/ticketinput')
+          args=['settle.eidra','--project','settle.eidrap']
+          cmd(cli,'test','settle.eidrap')
+          def run(*a):
+              data=json.loads(subprocess.check_output([cli,'run',*a,'--json']))
+              assert data['data']['value']==['23','both_mismatch','13','missing_marks']
+              print(data['data']['value'],flush=True)
+          for engine in ['ref','vm']: run(*args,'--engine',engine)
+          cmd(cli,'compile',*args,'--out','settle.eib')
+          run('settle.eib')
+          print('Image',sha('settle.eib'),flush=True)
+          cmd(cli,'link',*args,'--out','linked.eidra')
+          assert sha('linked.eidra')=='680bc7bb695435e23e10a77e31441172a206546b0a40fee133549004449967ba'
+          cmd(cli,'verify','linked.eidra','--function','agreement.due','--out','due.receipt.json')
+          assert sha('due.receipt.json')=='32bb61e77d384a27071a71eeaabf0e7d54a879f68c5bde8a8433f40a08a1563e'
+          cmd(audit,'linked.eidra','agreement.due','due.receipt.json')
+          p=Path('named.eidra')
+          src=p.read_bytes()
+          assert src.count(b'"unknown_r"')==1
+          p.write_bytes(src.replace(b'"unknown_r"',b'"unlisted_r"'))
+          cmd(cli,'link',*args,'--out','changed.eidra')
+          result=subprocess.run([audit,'changed.eidra','agreement.due','due.receipt.json'],stdout=subprocess.PIPE)
+          assert result.returncode==1 and json.loads(result.stdout)['diagnostic']['code']=='E4101'
+          print('Stale receipt rejected E4101',flush=True)
