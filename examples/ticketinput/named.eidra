@@ -1,0 +1,77 @@
+edition 1;
+expose read;
+module named {
+    type Cell = Record(end: Int, field: Int, offset: Int, row: Int, value: Text);
+    export type Field = Record(key: Text, value: Text, row: Int, offset: Int, end: Int);
+
+    fn contains(keys: List<Text>, key: Text) -> Bool {
+        for candidate in keys {
+            if candidate == key { return true; }
+        }
+        return false;
+    }
+
+    fn belongs(cells: List<Cell>, key: Text, f: Field) -> Bool {
+        if f.row < 1 || f.row > len(cells) / 2 { return false; }
+        let i = 2 * (f.row - 1);
+        let label = cells[i];
+        let data = cells[i + 1];
+        return label.field == 1 && data.field == 2 && label.row == f.row && data.row == f.row
+            && key == label.value && f.key == key && f.value == data.value
+            && f.offset == data.offset && f.end == data.end;
+    }
+
+    fn locate(cells: List<Cell>, key: Text, slot: Int) -> Result<Field>
+    ensures origin: match(result, .ok(f) -> belongs(cells, key, f), .err(e) -> e == "missing_k" + text(slot));
+    {
+        for cell, i in cells {
+            if cell.field == 1 && cell.value == key {
+                let data = cells[i + 1];
+                succeed record(key: cell.value, value: data.value, row: data.row, offset: data.offset, end: data.end);
+            }
+        }
+        fail "missing_k" + text(slot);
+    }
+
+    fn follows(fields: List<Field>, keys: List<Text>) -> Bool {
+        if len(fields) != len(keys) { return false; }
+        for f, i in fields {
+            if f.key != keys[i] { return false; }
+        }
+        return true;
+    }
+
+    fn read(source: Text, keys: List<Text>) -> Result<List<Field>>
+    ensures schema: match(result, .ok(fields) -> follows(fields, keys), .err(e) -> true);
+    {
+        if len(keys) < 1 || len(keys) > 8 { fail "schema_size"; }
+        for key, i in keys {
+            if key == "" { fail "schema_empty"; }
+            for prior, j in keys {
+                if j == i { break; }
+                if prior == key { fail "schema_duplicate"; }
+            }
+        }
+        try cells = csvTable(source);
+        if len(cells) > 16 { fail "cell_limit"; }
+        for label, i in cells {
+            if label.field != 1 { continue; }
+            if i + 1 >= len(cells) || cells[i + 1].field != 2 || (i + 2 < len(cells) && cells[i + 2].field > 2) {
+                fail "width_r" + text(label.row);
+            }
+            if !contains(keys, label.value) { fail "unknown_r" + text(label.row); }
+            for earlier, j in cells {
+                if j == i { break; }
+                if earlier.field == 1 && earlier.value == label.value { fail "duplicate_r" + text(label.row); }
+            }
+        }
+        try first = locate(cells, keys[0], 1);
+        var fields = [first];
+        for name, i in keys {
+            if i == 0 { continue; }
+            try field = locate(cells, name, i + 1);
+            set fields = push(fields, field);
+        }
+        succeed fields;
+    }
+}

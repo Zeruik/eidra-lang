@@ -1,0 +1,55 @@
+edition 1;
+import ticket;
+import slip;
+expose paired;
+expose due;
+expose sameBag;
+expose inspect;
+module agreement {
+    export type Snapshot = Record(origin: Text, epoch: Int, raw: Text);
+
+    fn inspect(ordered: ticket.Bags, expected: Snapshot, shown: Snapshot) -> Text
+    ensures coupled: result != "consistent_unknown" ||
+        (expected.origin != "" && expected.origin == shown.origin &&
+         expected.epoch > 0 && expected.epoch == shown.epoch && expected.raw == shown.raw);
+    {
+        if expected.origin == "" || shown.origin == "" || expected.epoch <= 0 || shown.epoch <= 0 { return "unknown"; }
+        if expected.origin != shown.origin { return "source_conflict"; }
+        if expected.epoch != shown.epoch { return "generation_conflict"; }
+        if expected.raw != shown.raw { return "content_conflict"; }
+        return match(slip.tagged(shown.raw),
+            .ok(m) -> decide(ordered, m), .err(code) -> code);
+    }
+
+    fn decide(ordered: ticket.Bags, marked: slip.Marked) -> Text {
+        if !paired(ordered, marked) { return "bags_mismatch"; }
+        return "consistent_unknown";
+    }
+
+    type FromOrder = ticket.Bags;
+    type FromSlip = slip.Marked;
+    fn paired(ordered: FromOrder, marked: FromSlip) -> Bool {
+        return ticket.bagValue(ordered) == slip.number(marked);
+    }
+
+    fn sameBag(ordered: Int in 0..6, marked: Int in 0..6) -> Bool
+    ensures exact: result == (ordered == marked);
+    {
+        return ordered == marked;
+    }
+
+    fn due(seats: Int in 1..9, bags: Int in 0..6, issuedSeats: Int in 1..9, issuedBags: Int in 0..6) -> IntResult
+    ensures reconcile: match(result,
+        .ok(amount) -> seats == issuedSeats && bags == issuedBags && amount == 7 * issuedSeats + 2 * issuedBags,
+        .err(code) -> (seats != issuedSeats && bags != issuedBags && code == "both_mismatch") ||
+            (seats != issuedSeats && bags == issuedBags && code == "seats_mismatch") ||
+            (seats == issuedSeats && bags != issuedBags && code == "bags_mismatch"));
+    {
+        if seats != issuedSeats {
+            if bags != issuedBags { return errInt("both_mismatch"); }
+            return errInt("seats_mismatch");
+        }
+        if bags != issuedBags { return errInt("bags_mismatch"); }
+        return okInt(seats * 7 + bags * 2);
+    }
+}

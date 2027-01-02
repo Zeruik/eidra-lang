@@ -9,9 +9,13 @@ Personal local evaluation only. Keep 0.21 for rollback. Its checker supports gen
 3. Run the reviewed Python 3.12 helper with the installation root, target version, trusted SHA-256 of the target CLI executable, and relative probe path. Use the digest from the already validated manifest. For example, in a shell with these two variables set:
 
 ```sh
-python3 -I -B tools/switch_version.py "$ROOT" 0.22.0-alpha.1 "$CLI_SHA256" probe.eib
+python3 -I -B "$ROOT/0.22.0-alpha.1/tools/switch_version.py" "$ROOT" 0.22.0-alpha.1 "$CLI_SHA256" probe.eib
 "$ROOT/$(cat "$ROOT/active")/bin/eidra" run probe.eib
 ```
+
+Keep ROOT absolute and run from the probe workspace. Confirm the printed status and the active file. A missing script can also exit 2 without switching.
+
+在探针工作目录运行，ROOT 使用绝对路径。升级和回退均调用 0.22 安装目录中的脚本。核对输出状态及 active 文件。脚本路径错误也可能返回 2，不能仅凭退出码认定已回退。
 
 Use the same helper with the old version and its own digest to roll back. A hash or version mismatch refuses activation. A failing compatibility probe restores the prior selection. Exits 0, 1 and 2 respectively denote active, rejected and restored for a completed switch operation. Python argument validation or OS errors can also produce nonzero codes. Read the status and confirm the selection. This local marker only affects clients that resolve it. It does not change PATH, VS Code settings or running processes.
 

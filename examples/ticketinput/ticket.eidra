@@ -1,0 +1,115 @@
+edition 1;
+import named;
+expose read;
+expose charge;
+expose trace;
+expose counts;
+expose bagValue;
+module ticket {
+    fn bagValue(n: Bags) -> Int { return unwrap(-> Bags, n); }
+    export type Seats = distinct Int;
+    export type Bags = distinct Int;
+    type SeatField = Record(units: Seats, row: Int, offset: Int, end: Int);
+    type BagField = Record(units: Bags, row: Int, offset: Int, end: Int);
+    export type Order = Record(seats: SeatField, bags: BagField);
+
+    fn count(cell: named.Field, low: Int, high: Int) -> IntResult {
+        let prefix = cell.key + "_r" + text(cell.row) + "_";
+        let parsed = readInt(cell.value);
+        if !isOk(parsed) { fail prefix + errorCode(parsed); }
+        let n = valueOr(parsed, 0);
+        if n < low || n > high { fail prefix + "range"; }
+        succeed n;
+    }
+
+    fn same(a: named.Field, b: named.Field, order: Order) -> Bool {
+        return text(unwrap(-> Seats, order.seats.units)) == a.value
+            && text(unwrap(-> Bags, order.bags.units)) == b.value
+            && order.seats.row == a.row && order.seats.offset == a.offset && order.seats.end == a.end
+            && order.bags.row == b.row && order.bags.offset == b.offset && order.bags.end == b.end;
+    }
+
+    fn issue(a: named.Field, b: named.Field) -> Result<Order>
+    requires seatKey: a.key == "seats";
+    requires bagKey: b.key == "bags";
+    ensures attached: match(result, .ok(order) -> same(a, b, order), .err(e) -> true);
+    {
+        try s = count(a, 1, 9);
+        try t = count(b, 0, 6);
+        let seat = record(units: wrap(-> Seats, s), row: a.row, offset: a.offset, end: a.end);
+        let bag = record(units: wrap(-> Bags, t), row: b.row, offset: b.offset, end: b.end);
+        succeed record(seats: seat, bags: bag);
+    }
+
+    type Cell = Record(end: Int, field: Int, offset: Int, row: Int, value: Text);
+
+    fn traced(cells: List<Cell>, key: Text, n: Int, row: Int, start: Int, end: Int) -> Bool {
+        if len(cells) != 4 || row < 1 || row > 2 { return false; }
+        let i = (row - 1) * 2;
+        let label = cells[i];
+        let data = cells[i + 1];
+        return label.row == row && label.field == 1 && label.value == key
+            && data.row == row && data.field == 2 && data.value == text(n)
+            && start == data.offset && end == data.end;
+    }
+
+    fn reflects(cells: List<Cell>, order: Order) -> Bool {
+        let s = order.seats;
+        let b = order.bags;
+        let seats = unwrap(-> Seats, s.units);
+        let bags = unwrap(-> Bags, b.units);
+        return seats >= 1 && seats <= 9 && bags >= 0 && bags <= 6 && s.row != b.row
+            && traced(cells, "seats", seats, s.row, s.offset, s.end)
+            && traced(cells, "bags", bags, b.row, b.offset, b.end);
+    }
+
+    fn fromSource(source: Text, order: Order) -> Bool {
+        return match(csvTable(source), .ok(cells) -> reflects(cells, order), .err(e) -> false);
+    }
+
+    fn kind(fields: List<Text>) -> Text {
+        if len(fields) != 2 { return ""; }
+        let ns = parseInt(fields[1]);
+        if len(ns) != 1 { return ""; }
+        if fields[0] == "seats" && ns[0] >= 1 && ns[0] <= 9 { return "seats"; }
+        if fields[0] == "bags" && ns[0] >= 0 && ns[0] <= 6 { return "bags"; }
+        return "";
+    }
+
+    fn validPair(rows: List<Text>) -> Bool {
+        if len(rows) != 2 { return false; }
+        let a = match(csvFields(rows[0]), .ok(xs) -> kind(xs), .err(e) -> "");
+        let b = match(csvFields(rows[1]), .ok(ys) -> kind(ys), .err(e) -> "");
+        return (a == "seats" && b == "bags") || (a == "bags" && b == "seats");
+    }
+
+    fn read(source: Text) -> Result<Order>
+    ensures provenance: match(result, .ok(order) -> fromSource(source, order), .err(e) -> true);
+    ensures noFalseRejection: isOk(result) || !match(csvRows(source), .ok(rows) -> validPair(rows), .err(e) -> false);
+    {
+        try fields = named.read(source, ["seats", "bags"]);
+        return issue(fields[0], fields[1]);
+    }
+
+    fn counts(order: Order) -> Record(seats: Int, bags: Int)
+    ensures seatProjection: result.seats == unwrap(-> Seats, order.seats.units);
+    ensures bagProjection: result.bags == unwrap(-> Bags, order.bags.units);
+    {
+        return record(seats: unwrap(-> Seats, order.seats.units), bags: unwrap(-> Bags, order.bags.units));
+    }
+
+    fn charge(seats: Seats, bags: Bags) -> Int {
+        return 7 * unwrap(-> Seats, seats) + 2 * unwrap(-> Bags, bags);
+    }
+
+    fn mark(n: Int, row: Int, start: Int, end: Int) -> Text {
+        return text(n) + "@" + text(row) + ":" + text(start) + "-" + text(end);
+    }
+
+    fn trace(order: Order) -> Text {
+        let s = order.seats;
+        let b = order.bags;
+        return "seats=" + mark(unwrap(-> Seats, s.units), s.row, s.offset, s.end)
+            + "|bags=" + mark(unwrap(-> Bags, b.units), b.row, b.offset, b.end);
+    }
+}
