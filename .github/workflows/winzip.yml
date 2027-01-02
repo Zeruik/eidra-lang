@@ -1,0 +1,51 @@
+name: Verify Windows portable package provenance
+on:
+  push:
+    branches: [check-winzip-81063572]
+permissions: {}
+jobs:
+  review:
+    if: >-
+      github.repository == 'Zeruik/eidra-lang' &&
+      github.repository_owner == 'Zeruik' &&
+      github.actor == 'Zeruik' && github.triggering_actor == 'Zeruik' &&
+      github.event.repository.visibility == 'public' &&
+      github.event.repository.fork == false &&
+      github.ref == 'refs/heads/check-winzip-81063572' &&
+      github.event.forced == false && github.run_attempt == 1
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - name: Independently rebuild and compare archives only
+        if: runner.environment == 'github-hosted' && runner.os == 'Windows' && runner.arch == 'X64'
+        env:
+          HOST_KIND: ${{ runner.environment }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $false
+          if (!$IsWindows -or ![Environment]::Is64BitProcess -or $PSVersionTable.PSVersion.Major -ne 7 -or
+              $env:ImageOS -ne 'win25' -or $env:HOST_KIND -ne 'github-hosted') { throw 'HOLD host' }
+          function Protection {
+              $mp = Get-MpComputerStatus
+              if (!$mp.AntivirusEnabled -or !$mp.RealTimeProtectionEnabled -or !$mp.AMServiceEnabled) { throw 'HOLD protection' }
+          }
+          Protection
+          $base = Join-Path $env:RUNNER_TEMP ("Eidra 票务 " + [guid]::NewGuid())
+          New-Item -ItemType Directory -Path $base | Out-Null
+          Set-Location -LiteralPath $base
+          $py = (Get-Command py.exe -CommandType Application).Source
+          $scriptFile = Join-Path $base 'gate.py'
+          Invoke-WebRequest "https://raw.githubusercontent.com/Zeruik/eidra-lang/$env:GITHUB_SHA/qa/winzip_gate.py" -OutFile $scriptFile
+          if ((Get-FileHash $scriptFile).Hash -ne 'c6feaf2e2aaef23a79a3d1f9b38f9a664eee5d4945f0f4985f38f5c479b795d3') { throw 'HOLD review script' }
+          & $py -3.12 -I -B $scriptFile
+          if ($LASTEXITCODE -ne 0) { throw 'HOLD rebuild or package' }
+          Protection
+          foreach ($exe in Get-ChildItem -LiteralPath "$base\安装 根" -Filter '*.exe' -Recurse) {
+              if ((Get-AuthenticodeSignature -LiteralPath $exe.FullName).Status -ne 'NotSigned') { throw 'HOLD signature variance' }
+          }
+          Write-Host 'PROVENANCE ONLY: independently rebuilt and compared archives; no Eidra executable was launched.'
+      - name: Refuse any other runner
+        if: runner.environment != 'github-hosted' || runner.os != 'Windows' || runner.arch != 'X64'
+        shell: pwsh
+        run: throw 'HOLD runner'
