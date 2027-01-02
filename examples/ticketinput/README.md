@@ -6,6 +6,10 @@
 Use Eidra 0.22.0-alpha.1 in a fresh copy of this directory. The sample uses
 only synthetic strings in the source. Output files stay in this directory.
 
+此示例在审核分支中，旧压缩包不含此目录。先单独复制本目录的五个 .eidra 文件和 settle.eidrap。若未配置 PATH，在当前终端临时将已核验安装目录的 bin 加入 PATH，或把下方两个命令名换成各自的绝对路径。切换 active 不会改变 PATH。
+
+This example is on the review branch. The older archives lack this directory. Copy the five .eidra files and settle.eidrap into a separate workspace. In this shell only, prepend the verified installation’s bin directory to PATH or use absolute paths for both commands. Changing active leaves PATH unchanged.
+
 ```sh
 eidra test settle.eidrap
 eidra run settle.eidra --project settle.eidrap --engine ref --json
